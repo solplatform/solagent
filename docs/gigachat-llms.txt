@@ -1,0 +1,95 @@
+# GigaChat API
+
+> Интерфейс для интеграции нейросети GigaChat в ваши продукты и сервисы.
+
+Файл содержит ссылки на разделы документации согласно стандарту llmstxt.org.
+
+## Содержание
+
+- [Описание ошибок](https://developers.sber.ru/docs/ru/gigachat/api/errors-description.md): На этой странице вы найдете краткое описание ошибок API GigaChat, примеры и причины их возникновения, а также возможные способы решения.
+- [Установка сертификатов для соединений gRPC](https://developers.sber.ru/docs/ru/gigachat/api/grpc/certificates-grpc.md): Руководство по установке сертификатов для взаимодействия с GigaChat API по протоколу gRPC.
+- [Ошибки gRPC](https://developers.sber.ru/docs/ru/gigachat/api/grpc/grpc-errors.md): На этой странице вы найдете краткое описание ошибок gRPC API GigaChat.
+- [Описание сервисов](https://developers.sber.ru/docs/ru/gigachat/api/grpc/grpc-methods.md): На этой странице вы найдете описание сервисов gRPC API GigaChat и примеры ответов.
+- [Справка GigaChat API](https://developers.sber.ru/docs/ru/gigachat/api/main.md): Спаравочная документация GigaChat API, которая содержит описание методов, примеры запросов и ответов.
+- [Удалить файл](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/file-delete.md): Переводит статус файла в значение `deleted`.
+- [Хранилище файлов](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/files-storage.md): Хранилище файлов
+- [Валидировать функцию](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/function-validation.md): Проверяет переданное описание функции на соответствие формату функций GigaChat.
+- [Получить остаток токенов](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/get-balance.md): Возвращает доступный остаток токенов для каждой из моделей.
+- [Статус пакетной задачи](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/get-batches.md): Возвращает информацию о существующих задачах для асинхронной обработки. Если у пользователя нет задач, возвращается пустой список. Если передан pat...
+- [Скачать файл](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/get-file-id.md): Возвращает файл сохраненный в хранилище.
+- [Информация о файле](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/get-file.md): Возвращает объект с описанием указанного файла.
+- [Список доступных файлов](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/get-files.md): Возвращает массив объектов с данными доступных файлов.
+- [Список моделей](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/get-models.md): Возвращает массив объектов с данными доступных моделей.
+- [Gigachat Api](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api.md): Справочная документация по REST API нейросетевой модели GigaChat.
+- [Проверить текст на ИИ](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-ai-check.md): Проверяет текст на русском языке на наличие сгенерированного с помощью нейросетевых моделей контента.
+- [Пакет запросов](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-batches.md): Создает задачу на обработку большого пакета запросов в асинхронном режиме.
+- [Сгенерировать ответ V2](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-chat-v-2.md): Возвращает ответ модели, сгенерированный на основе переданных сообщений.
+- [Сгенерировать ответ](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-chat.md): Возвращает ответ модели, сгенерированный на основе переданных сообщений.
+- [Создать эмбеддинг](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-embeddings.md): Возвращает векторные представления соответствующих текстовых запросов. Индекс объекта с векторным представлением (поле `index`) соответствует индек...
+- [Загрузить файл](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-file.md): Загружает в хранилище текстовые документы, изображения или аудиофайлы.
+- [Получить токен доступа](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-token.md): Возвращает токен доступа для авторизации запросов к API.
+- [Подсчитать количество токенов](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-tokens-count.md): Возвращает объект с информацией о количестве токенов, подсчитанных заданной моделью в строках. Строки передаются в массиве `input`.
+- [GigaChat gRPC API](https://developers.sber.ru/docs/ru/gigachat/api/reference-grpc.md): Вводный раздел справочной документации gRPC API GigaChat, который содержит proto-файл
+- [Коллекции запросов](https://developers.sber.ru/docs/ru/gigachat/api/request-collections.md): Работу с GigaChat API можно упростить с помощью уже подготовленных коллекций запросов Postman.
+- [Тарифы GigaChat API](https://developers.sber.ru/docs/ru/gigachat/api/tariffs.md): В этом разделе представлены тарифные планы GigaChat API для юридических лиц, индивидуальных предпринимателей и физических лиц, а также условия комм...
+- [Видеоуроки по работе с GigaChat API](https://developers.sber.ru/docs/ru/gigachat/api/video-tutorials.md): В этом разделе собраны обучающие материалы по работе с GigaChat API.
+- [Использование сертификатов Минцифры в GigaChat](https://developers.sber.ru/docs/ru/gigachat/certificates.md): Раздел содержит инструкции по установке НУЦ Минцифры в разных операционных системах. Установка нужна, чтобы сохранить возможность работы с сервисом...
+- [История обновлений GigaChat API](https://developers.sber.ru/docs/ru/gigachat/changelog.md): Документация для разработчиков. История обновлений GigaChat API и GigaChain
+- [Создание и скачивание 3D-моделей](https://developers.sber.ru/docs/ru/gigachat/guides/3d-models-generation.md): С помощью моделей GigaChat можно создавать 3D-модели в формате FBX на основе текстового описания.
+- [Обработка задач в пакетном режиме](https://developers.sber.ru/docs/ru/gigachat/guides/batches.md): Пакетный режим предназначен для асинхронной обработки большого объема данных. Подходит для задач, которые не требуют немедленного ответа, например:
+- [Совместимость с OpenAI](https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai.md): Для работы с GigaChat API рекомендуется использовать [библиотеки GigaChain](/ru/gigachain/overview).
+- [Подсчет токенов](https://developers.sber.ru/docs/ru/gigachat/guides/counting-tokens.md): Раздел содержит информацию и примеры ипользования способов оценки количества токенов в запросах.
+- [Векторное представление текста](https://developers.sber.ru/docs/ru/gigachat/guides/embeddings.md): Руководству по созданию и использованию векторного представления текста (эмбеддинга) с помощью GigaChat API
+- [Обращение к встроенным функциям](https://developers.sber.ru/docs/ru/gigachat/guides/functions/calling-builtin-functions.md): Руководство и примеры вызова встроенных функций GigaChat для генерации изображений и 3D-моделей, и обработки текстовых документов.
+- [Описание пользовательских функций](https://developers.sber.ru/docs/ru/gigachat/guides/functions/describing-custom-function.md): Примеры описания собственных функций для генерации аргументов с помощью GigaChat API.
+- [Режимы работы с функциями](https://developers.sber.ru/docs/ru/gigachat/guides/functions/function-calling-modes.md): Описание режимов работы с функциями GigaChat API
+- [Генерация аргументов](https://developers.sber.ru/docs/ru/gigachat/guides/functions/generating-arguments-for-custom-functions.md): В этом разделе вы найдете примеры генерации аргументов для пользовательских функций в различных режимах, а также узнаете, как работает генерация ар...
+- [Работа с функциями](https://developers.sber.ru/docs/ru/gigachat/guides/functions/overview.md): В этом разделе собраны руководства и примеры работы с функцями GigaChat API.
+- [Создание изображений](https://developers.sber.ru/docs/ru/gigachat/guides/images-generation.md): Руководство по генерации изображений с помощью моделей GigaChat.
+- [Работа с историей чата](https://developers.sber.ru/docs/ru/gigachat/guides/keeping-context.md): Передача истории чата позволяет GigaChat работать с результатами прошлых запросов пользователя.
+- [Руководства GigaChat API](https://developers.sber.ru/docs/ru/gigachat/guides/main.md): В этом разделе вы узнаете как создавать изображения, работать с функциями GigaChat API, а также как создавать точные промпты для работы с большими ...
+- [Потоковая генерация токенов](https://developers.sber.ru/docs/ru/gigachat/guides/response-token-streaming.md): Руководство и примеры работы с подтоковой генерацие токенов (streaming).
+- [Выбор модели для генерации](https://developers.sber.ru/docs/ru/gigachat/guides/selecting-a-model.md): Пример как указать конкретную модель в запросе к GigaChat API.
+- [Генерация структурированных данных](https://developers.sber.ru/docs/ru/gigachat/guides/structured-output.md): Модели GigaChat могут генерировать структурированные данные в соответствии с переданной в запросе JSON-схемой или регулярным выражением.
+- [Мониторинг статистики потребления GigaChat API](https://developers.sber.ru/docs/ru/gigachat/guides/token-consumption.md): Изучить статистику потребления в проектах GigaChat API можно в двух разделах личного кабинета Studio: **Биллинг** и **Статистика**. В разделе **Бил...
+- [Работа с документацией в LLM и агентах](https://developers.sber.ru/docs/ru/gigachat/guides/using-docs-with-llm.md): Модели или агенты, которые помогают при разработке, могут отвечать на вопросы по документации GigaChat API.
+- [Использование SDK](https://developers.sber.ru/docs/ru/gigachat/guides/using-sdks.md): Руководство и примеры использования SDK, для работы с GigaChat API.
+- [Работа с файлами](https://developers.sber.ru/docs/ru/gigachat/guides/working-with-files.md): В этом разделе описана генерация ответов на основе файлов, такжен работа с хранилищем файлов и ограничеия и форматы файлов, которые можно сохранять...
+- [Быстрый старт для физических лиц](https://developers.sber.ru/docs/ru/gigachat/individuals-quickstart.md): Следуйте инструкциям в этом разделе, чтобы узнать как:
+- [Быстрый старт для ИП и юридических лиц](https://developers.sber.ru/docs/ru/gigachat/legal-quickstart.md): Вы можете использовать и оплачивать работу с моделями GigaChat на платформе [cloud.ru](https://cloud.ru/products/evolution-ai-factory/catalog-found...
+- [Квоты и ограничения](https://developers.sber.ru/docs/ru/gigachat/limitations.md): Описание ограничений, которые накладываются на обмен сообщениями с GigaChat API
+- [Embeddings-2](https://developers.sber.ru/docs/ru/gigachat/models/embeddings-2.md): <DocPageHeadline title="Embeddings-2" iconHref="https://cdn-app.sberdevices.ru/asset/q70/aHR0cHM6Ly9jZG4tYXBwLnNiZXJkZXZpY2VzLnJ1L21pc2MvMC4wLjAvYX...
+- [GigaEmbeddings-3B-2025-09](https://developers.sber.ru/docs/ru/gigachat/models/embeddings-3b-2025-09.md): <DocPageHeadline title="GigaEmbeddings-3B-2025-09" iconHref="https://cdn-app.sberdevices.ru/asset/q70/aHR0cHM6Ly9jZG4tYXBwLnNiZXJkZXZpY2VzLnJ1L21pc...
+- [EmbeddingsGigaR](https://developers.sber.ru/docs/ru/gigachat/models/embeddings-giga-r.md): <DocPageHeadline title="EmbeddingsGigaR" iconHref="https://cdn-app.sberdevices.ru/asset/q70/aHR0cHM6Ly9jZG4tYXBwLnNiZXJkZXZpY2VzLnJ1L21pc2MvMC4wLjA...
+- [Embeddings](https://developers.sber.ru/docs/ru/gigachat/models/embeddings.md): <DocPageHeadline title="Embeddings" iconHref="https://cdn-app.sberdevices.ru/asset/q70/aHR0cHM6Ly9jZG4tYXBwLnNiZXJkZXZpY2VzLnJ1L21pc2MvMC4wLjAvYXNz...
+- [GigaChat 2 Lite](https://developers.sber.ru/docs/ru/gigachat/models/gigachat-2-lite.md): <DocPageHeadline title="GigaChat 2 Lite" iconHref="https://cdn-app.sberdevices.ru/asset/q70/aHR0cHM6Ly9jZG4tYXBwLnNiZXJkZXZpY2VzLnJ1L21pc2MvMC4wLjA...
+- [GigaChat 2 Max](https://developers.sber.ru/docs/ru/gigachat/models/gigachat-2-max.md): <DocPageHeadline title="GigaChat 2 Max" iconHref="https://cdn-app.sberdevices.ru/asset/q70/aHR0cHM6Ly9jZG4tYXBwLnNiZXJkZXZpY2VzLnJ1L21pc2MvMC4wLjAv...
+- [GigaChat 2 Pro](https://developers.sber.ru/docs/ru/gigachat/models/gigachat-2-pro.md): <DocPageHeadline title="GigaChat 2 Pro" iconHref="https://cdn-app.sberdevices.ru/asset/q70/aHR0cHM6Ly9jZG4tYXBwLnNiZXJkZXZpY2VzLnJ1L21pc2MvMC4wLjAv...
+- [GigaChat 3 Ultra](https://developers.sber.ru/docs/ru/gigachat/models/gigachat-3-ultra.md): `GigaChat-3-Ultra` — новая модель, доступная физическим лицам в рамках [Freemium-режима](/ru/gigachat/tariffs/individual-tariffs).
+- [Модели GigaChat](https://developers.sber.ru/docs/ru/gigachat/models/main.md): <DocPageHeadline title="Модели GigaChat" />
+- [Обновления моделей](https://developers.sber.ru/docs/ru/gigachat/models/updates.md): В этом разделе вы найдете информацию о качестве работы и возможностях новых версий моделей GigaChat.
+- [Создание инструкций](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/content/generate-instructions.md): Пример промпта для создания пошаговых инструкций из произвольного описания процесса.
+- [Преобразование JSON в CSV](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/content/json-to-csv-converter.md): Пример промпта для создания пошаговых инструкций из произвольного описания процесса.
+- [Генерация описания товаров](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/content/product-description.md): Пример промпта для генерации рекламного описания товара для размещения в интернет-магазине.
+- [Исправление ошибок](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/content/spelling-correction.md): Пример промпта для исправления ошибок в тексте.
+- [Генерация таблиц](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/content/table-generation.md): Пример промпта для генерации таблиц.
+- [Стилизация текста](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/content/text-rewrite.md): Пример промпта для переписывания текста с учетом заданного стиля.
+- [Перевод текста](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/content/translation.md): Пример промпта для перевода текста.
+- [Классификация обращений](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/nlp/classification.md): Пример промпта для классификации обращений.
+- [Генерация сущностей](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/nlp/entities.md): Пример промпта для генерации сущностей.
+- [Генерация интентов](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/nlp/intents.md): Пример промпта для генерации интентов.
+- [Примеры промптов для API и SDK](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/overview.md): Коллекция промптов для решения различных задач с помощью GigaChat API.
+- [Работа в песочнице промптов](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/playground.md): В личном кабинете Studio вы можете проверить, как ваши промпты работают с различными моделями и их параметрами.
+- [Объяснение кода](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/programming/code-explainer.md): Пример промпта для объяснения кода.
+- [Консультации по Git](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/programming/git-consultant.md): Пример объяснения действий в Git по запросу пользователя.
+- [Основы промпт-инжиниринга](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/prompt-engineering.md): В этом разделе вы узнаете как правильно подготовить эффективный промпт.
+- [Генерация вопросов к заданному тексту](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/qna/question-generation.md): Пример промпта для генерации различных вопросов к переданному тексту.
+- [Суммаризация](https://developers.sber.ru/docs/ru/gigachat/prompts-hub/summarization/map.md): Пример промпта для выделения из текста основных мыслей.
+- [Регистрация в личном кабинете](https://developers.sber.ru/docs/ru/gigachat/quickstart/ind-create-project.md): Инструкция по созданию проекта GigaChat API в личном кабинете.
+- [Покупка токенов](https://developers.sber.ru/docs/ru/gigachat/quickstart/ind-tokens-purchase.md): Инструкция по покупке токенов для физических лиц.
+- [Начало работы с API](https://developers.sber.ru/docs/ru/gigachat/quickstart/ind-using-api.md): В этом разделе вы узнаете как получить токен доступа и начать использовать GigaChat API.
+- [Начало работы с API](https://developers.sber.ru/docs/ru/gigachat/quickstart/legal-using-api.md): В этом разделе вы узнаете как получить токен доступа и начать использовать GigaChat API.
+- [Архив тарифов](https://developers.sber.ru/docs/ru/gigachat/tariffs/archive.md): В этом разделе вы можете скачать PDF-файлы с информацией об архивных тарифах.
+- [Коммерческое использование GigaChat API](https://developers.sber.ru/docs/ru/gigachat/tariffs/commercial.md): Бесплатный доступ (Freemium-режим) к контенту, сгенерированному с помощью GigaChat API, предоставляется исключительно для личного некоммерческого и...
+- [Тарифы GigaChat API для физлиц](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs.md): :::note
+- [Тарифы GigaChat API для юрлиц](https://developers.sber.ru/docs/ru/gigachat/tariffs/legal-tariffs.md): :::note

@@ -1,0 +1,56 @@
+name: sol_agent
+description: "SolAgent — Universal RAG agent with your LLM keys."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # State management
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # Navigation
+  go_router: ^14.6.1
+
+  # HTTP client
+  dio: ^5.7.0
+  uuid: ^4.5.1
+
+  # Secure storage (API keys)
+  flutter_secure_storage: ^9.2.2
+
+  # Shared preferences (settings, theme)
+  shared_preferences: ^2.3.3
+
+  # Theming
+  # flex_color_scheme removed — uses Flutter built-in ThemeData (Material 3)
+
+  # File picker & PDF reading
+  file_selector: ^1.0.3
+  # syncfusion_flutter_pdf: ^28.2.4  # Conflict with Flutter 3.50 + flex_color_scheme v9
+
+  # Localizations
+  flutter_localizations:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.4.13
+  riverpod_generator: ^2.6.1
+  mocktail: ^1.0.4
+
+flutter:
+  uses-material-design: true
+
+  # Translations
+  assets:
+    - assets/translations/

@@ -1,0 +1,462 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:go_router/go_router.dart';
+// TODO: Restore PDF support — syncfusion_flutter_pdf conflicts with Flutter 3.50 + flex_color_scheme v9
+// import 'package:syncfusion_flutter_pdf/pdf.dart';
+
+import '../../core/localization/app_localizations.dart';
+import '../../features/settings/settings_provider.dart';
+import 'chat_provider.dart';
+
+class ChatScreen extends ConsumerStatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  ConsumerState<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends ConsumerState<ChatScreen> {
+  final _controller = TextEditingController();
+  final _scrollController = ScrollController();
+  late AppLocalizations _l10n;
+  String? _lastDirectory;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _sendMessage() {
+    final text = _controller.text.trim();
+    if (text.isEmpty && ref.read(chatProvider).attachedFileContent == null) return;
+
+    ref.read(chatProvider.notifier).sendMessage(text);
+    _controller.clear();
+    _scrollToBottom();
+  }
+
+  Future<void> _pickFile() async {
+    final typeGroup = <XTypeGroup>[
+      const XTypeGroup(
+        label: 'Documents',
+        extensions: ['txt', 'md'],
+      ),
+    ];
+
+    final file = await openFile(
+      acceptedTypeGroups: typeGroup,
+      initialDirectory: _lastDirectory,
+    );
+    if (file == null) return;
+
+    // Запоминаем директорию для следующего открытия
+    final dir = file.path.substring(0, file.path.lastIndexOf('/'));
+    if (dir.isNotEmpty) _lastDirectory = dir;
+
+    final bytes = await file.readAsBytes();
+    final ext = file.name.split('.').last.toLowerCase();
+
+    try {
+      String content;
+      if (ext == 'pdf') {
+        // TODO: Restore PDF text extraction
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('PDF parsing not yet implemented'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        return;
+      } else {
+        content = String.fromCharCodes(bytes);
+      }
+
+      if (content.trim().isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$_l10n.file_read_error: empty file'),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+        return;
+      }
+
+      ref.read(chatProvider.notifier).setAttachedFile(file.name, content);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$_l10n.file_read_error: ${e.toString()}'),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatState = ref.watch(chatProvider);
+    final attachedContent = ref.watch(
+      chatProvider.select((state) => state.attachedFileContent),
+    );
+    final settings = ref.watch(settingsProvider);
+    _l10n = AppLocalizations.of(context)!;
+
+    ref.listen(chatProvider, (previous, next) {
+      if (previous?.messages.length != next.messages.length) {
+        _scrollToBottom();
+      }
+    });
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(settings.domain.isEmpty ? 'SolAgent' : settings.domain),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_sweep_outlined),
+            tooltip: _l10n.clear_chat,
+            onPressed: chatState.messages.isEmpty
+                ? null
+                : () => ref.read(chatProvider.notifier).clearChat(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: _l10n.settings,
+            onPressed: () => context.push('/settings'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: chatState.messages.isEmpty
+                ? _buildEmptyState(context, _l10n)
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(12),
+                    itemCount: chatState.messages.length,
+                    itemBuilder: (context, index) {
+                      return _MessageBubble(message: chatState.messages[index]);
+                    },
+                  ),
+          ),
+          if (chatState.isLoading) _buildLoadingBar(context, _l10n),
+          if (attachedContent != null)
+            _buildFilePreview(context, _l10n, attachedContent),
+          _buildInputBar(context, _l10n),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.chat_bubble_outline, size: 64, color: theme.colorScheme.outline),
+          const SizedBox(height: 16),
+          Text(
+            l10n.no_messages,
+            style: TextStyle(color: theme.colorScheme.outline, fontSize: 16),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.start_conversation,
+            style: TextStyle(
+              color: theme.colorScheme.outline.withValues(alpha: 0.6),
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingBar(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        border: Border(top: BorderSide(color: theme.dividerColor)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            l10n.thinking,
+            style: TextStyle(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilePreview(
+    BuildContext context,
+    AppLocalizations l10n,
+    String content,
+  ) {
+    // Парсим имя файла из "[Attached file: filename]"
+    final header = content.split('\n').first;
+    final fileName = header
+        .replaceAll('[Attached file: ', '')
+        .replaceAll(']', '');
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
+        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
+      ),
+      child: Stack(
+        alignment: Alignment.centerRight,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.insert_drive_file, size: 18, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  fileName,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              ref.read(chatProvider.notifier).clearAttachedFile();
+            },
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              child: const Icon(Icons.close, size: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInputBar(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, -1),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.attach_file_outlined),
+              tooltip: l10n.attach_file,
+              onPressed: _pickFile,
+            ),
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                decoration: InputDecoration(
+                  hintText: l10n.enter_message,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+                maxLines: null,
+                minLines: 1,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _sendMessage(),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Material(
+              color: theme.colorScheme.primary,
+              shape: const CircleBorder(),
+              child: IconButton(
+                icon: const Icon(Icons.send_rounded, color: Colors.white),
+                onPressed: _sendMessage,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  final ChatMessage message;
+
+  const _MessageBubble({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final isUser = message.role == MessageRole.user;
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    final backgroundColor = message.isError
+        ? theme.colorScheme.errorContainer
+        : isUser
+            ? theme.colorScheme.primary
+            : theme.colorScheme.surfaceContainerHighest;
+
+    final textColor = message.isError
+        ? theme.colorScheme.onErrorContainer
+        : isUser
+            ? theme.colorScheme.onPrimary
+            : theme.colorScheme.onSurface;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!isUser) ...[
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Icon(
+                Icons.smart_toy_outlined,
+                size: 18,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Container(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.78,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(
+                    message.text,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 15,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (!isUser && !message.isError) ...[
+                    const SizedBox(height: 6),
+                    GestureDetector(
+                      onTap: () async {
+                        await Clipboard.setData(ClipboardData(text: message.text));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(l10n.copied_to_clipboard),
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
+                        }
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.copy_rounded,
+                            size: 14,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.copy,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (isUser) ...[
+            const SizedBox(width: 8),
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: theme.colorScheme.secondaryContainer,
+              child: Icon(
+                Icons.person_outline,
+                size: 18,
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
