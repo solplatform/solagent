@@ -1,0 +1,510 @@
+{
+  "@@locale": "en",
+  "app_name": "SolAgent",
+  "@app_name": {
+    "description": "Application name"
+  },
+  "serversNavTitle": "Servers",
+  "@serversNavTitle": {
+    "description": "Navigation title for Servers screen from main app"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Settings screen title"
+  },
+  "chat": "Chat",
+  "@chat": {
+    "description": "Chat screen title"
+  },
+  "send": "Send",
+  "@send": {
+    "description": "Send button label"
+  },
+  "api_key": "API Key",
+  "@api_key": {
+    "description": "API key field label"
+  },
+  "api_key_hint": "Enter your API key",
+  "@api_key_hint": {
+    "description": "API key field hint"
+  },
+  "model": "Model",
+  "@model": {
+    "description": "Model field label"
+  },
+  "model_hint": "e.g. gpt-4o-mini, GigaChat",
+  "@model_hint": {
+    "description": "Model field hint"
+  },
+  "provider": "Provider",
+  "@provider": {
+    "description": "Provider field label"
+  },
+  "provider_gigachat": "GigaChat (Sber)",
+  "@provider_gigachat": {
+    "description": "GigaChat provider display name"
+  },
+  "provider_openai": "OpenAI",
+  "@provider_openai": {
+    "description": "OpenAI provider display name"
+  },
+  "provider_grok": "Grok (xAI)",
+  "@provider_grok": {
+    "description": "Grok provider display name"
+  },
+  "provider_openrouter": "OpenRouter",
+  "@provider_openrouter": {
+    "description": "OpenRouter provider display name"
+  },
+  "provider_custom": "Custom",
+  "@provider_custom": {
+    "description": "Custom provider display name"
+  },
+  "base_url": "Base URL",
+  "@base_url": {
+    "description": "Base URL field label"
+  },
+  "base_url_hint": "API endpoint",
+  "@base_url_hint": {
+    "description": "Base URL field hint"
+  },
+  "domain": "Domain",
+  "@domain": {
+    "description": "Domain field label"
+  },
+  "domain_hint": "Knowledge base domain",
+  "@domain_hint": {
+    "description": "Domain field hint"
+  },
+  "theme": "Theme",
+  "@theme": {
+    "description": "Theme setting label"
+  },
+  "theme_system": "System",
+  "@theme_system": {
+    "description": "System theme option"
+  },
+  "theme_light": "Light",
+  "@theme_light": {
+    "description": "Light theme option"
+  },
+  "theme_dark": "Dark",
+  "@theme_dark": {
+    "description": "Dark theme option"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Language setting label"
+  },
+  "english": "English",
+  "@english": {
+    "description": "English language option"
+  },
+  "russian": "Russian",
+  "@russian": {
+    "description": "Russian language option"
+  },
+  "enter_message": "Type a message...",
+  "@enter_message": {
+    "description": "Message input placeholder"
+  },
+  "no_messages": "No messages yet",
+  "@no_messages": {
+    "description": "Empty chat state text"
+  },
+  "start_conversation": "Start a conversation",
+  "@start_conversation": {
+    "description": "Chat start hint"
+  },
+  "error": "Error",
+  "@error": {
+    "description": "Error label"
+  },
+  "unknown_error": "Something went wrong",
+  "@unknown_error": {
+    "description": "Generic error message"
+  },
+  "invalid_api_key": "Invalid API key",
+  "@invalid_api_key": {
+    "description": "Invalid API key message"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Save button label"
+  },
+  "saved": "Saved",
+  "@saved": {
+    "description": "Saved confirmation"
+  },
+  "test_connection": "Test connection",
+  "@test_connection": {
+    "description": "Test connection button label"
+  },
+  "connection_ok": "Connection OK",
+  "@connection_ok": {
+    "description": "Connection successful message"
+  },
+  "connection_failed": "Connection failed",
+  "@connection_failed": {
+    "description": "Connection failed message"
+  },
+  "go_to_chat": "Go to Chat",
+  "@go_to_chat": {
+    "description": "Go to chat button label"
+  },
+  "chat_unavailable": "Configure API first",
+  "@chat_unavailable": {
+    "description": "Chat unavailable when API not configured"
+  },
+  "thinking": "Thinking...",
+  "@thinking": {
+    "description": "Loading indicator for LLM response"
+  },
+  "clear_chat": "Clear chat",
+  "@clear_chat": {
+    "description": "Clear chat button label"
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Delete button label"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Cancel button label"
+  },
+  "confirm": "Confirm",
+  "@confirm": {
+    "description": "Confirm button label"
+  },
+  "loading": "Loading...",
+  "@loading": {
+    "description": "Loading indicator"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Retry button label"
+  },
+  "api_configuration": "API Configuration",
+  "@api_configuration": {
+    "description": "API configuration section title"
+  },
+  "app_preferences": "App Preferences",
+  "@app_preferences": {
+    "description": "App preferences section title"
+  },
+  "configure_first": "Configure your LLM provider to start chatting",
+  "@configure_first": {
+    "description": "First-time setup hint"
+  },
+  "api_configured": "API Configured",
+  "@api_configured": {
+    "description": "API configured status"
+  },
+  "api_not_configured": "API Not Configured",
+  "@api_not_configured": {
+    "description": "API not configured status"
+  },
+  "ready_to_chat": "Ready to chat",
+  "@ready_to_chat": {
+    "description": "Ready to chat status"
+  },
+  "vpn_warning": "Possible VPN disconnect. Some providers are unavailable from Russia.",
+  "@vpn_warning": {
+    "description": "VPN warning message"
+  },
+  "copy": "Copy",
+  "@copy": {
+    "description": "Copy button label"
+  },
+  "copied_to_clipboard": "Copied to clipboard",
+  "@copied_to_clipboard": {
+    "description": "Copied confirmation"
+  },
+  "attach_file": "Attach file",
+  "@attach_file": {
+    "description": "Attach file button label"
+  },
+  "attached_file": "Attached file",
+  "@attached_file": {
+    "description": "Attached file label"
+  },
+  "file_read_error": "Could not read file",
+  "@file_read_error": {
+    "description": "File read error message"
+  },
+  "file_type_not_supported": "File type not supported",
+  "@file_type_not_supported": {
+    "description": "Unsupported file type message"
+  },
+  "backend_effective_url": "Backend URL",
+  "@backend_effective_url": {
+    "description": "Backend URL label"
+  },
+  "backend_mode_debug": "debug",
+  "@backend_mode_debug": {
+    "description": "Debug mode label"
+  },
+  "backend_mode_release": "release",
+  "@backend_mode_release": {
+    "description": "Release mode label"
+  },
+  "use_retrieval": "Use knowledge base (RAG)",
+  "@use_retrieval": {
+    "description": "RAG toggle label"
+  },
+  "use_retrieval_hint": "Fetch context from SolAgent backend before sending to LLM",
+  "@use_retrieval_hint": {
+    "description": "RAG toggle hint"
+  },
+
+  "serversTitle": "Servers",
+  "@serversTitle": {
+    "description": "Servers screen title"
+  },
+  "serversEmpty": "No servers",
+  "@serversEmpty": {
+    "description": "Empty servers list message"
+  },
+  "serversEmptyHint": "Add your first server by tapping +",
+  "@serversEmptyHint": {
+    "description": "Empty servers list hint"
+  },
+  "serversAddButton": "Add server",
+  "@serversAddButton": {
+    "description": "Add server FAB label"
+  },
+  "serversLabelField": "Label",
+  "@serversLabelField": {
+    "description": "Server label input hint"
+  },
+  "serversHostField": "Host",
+  "@serversHostField": {
+    "description": "Server host input hint"
+  },
+  "serversPortField": "Port",
+  "@serversPortField": {
+    "description": "Server port input hint"
+  },
+  "serversUsernameField": "Username",
+  "@serversUsernameField": {
+    "description": "Server username input hint"
+  },
+  "serversGenerateKeyButton": "Generate SSH key",
+  "@serversGenerateKeyButton": {
+    "description": "Generate SSH key button label"
+  },
+  "serversCopyPublicKeyButton": "Copy",
+  "@serversCopyPublicKeyButton": {
+    "description": "Copy public key button label"
+  },
+  "serversCopySuccess": "Public key copied",
+  "@serversCopySuccess": {
+    "description": "Public key copied confirmation"
+  },
+  "serversAuthorizedKeysHint": "Add this key to ~/.ssh/authorized_keys on the server:",
+  "@serversAuthorizedKeysHint": {
+    "description": "Instruction to add public key to authorized_keys"
+  },
+  "serversKeyGenerated": "SSH key generated",
+  "@serversKeyGenerated": {
+    "description": "Key generated dialog title"
+  },
+  "serversPublicKeyLabel": "Public key:",
+  "@serversPublicKeyLabel": {
+    "description": "Public key label in dialog"
+  },
+  "serversDone": "Done",
+  "@serversDone": {
+    "description": "Done button label"
+  },
+  "serversStorageError": "Storage error",
+  "@serversStorageError": {
+    "description": "Storage error dialog title"
+  },
+  "serversStorageErrorHint": "On Linux, libsecret (GNOME Keyring / KWallet) is required for secure storage.\nInstall: sudo apt install libsecret-1-dev",
+  "@serversStorageErrorHint": {
+    "description": "Linux libsecret requirement hint"
+  },
+  "serversGenerateError": "Failed to generate key: {error}",
+  "@serversGenerateError": {
+    "description": "Key generation error message",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "terminalConnecting": "Connecting...",
+  "@terminalConnecting": {
+    "description": "Terminal connecting status"
+  },
+  "terminalConnected": "Connected",
+  "@terminalConnected": {
+    "description": "Terminal connected status"
+  },
+  "terminalDisconnected": "Disconnected",
+  "@terminalDisconnected": {
+    "description": "Terminal disconnected status"
+  },
+  "terminalError": "Terminal error",
+  "@terminalError": {
+    "description": "Terminal error status"
+  },
+  "terminalRetryButton": "Retry",
+  "@terminalRetryButton": {
+    "description": "Terminal retry button label"
+  },
+  "terminalDisconnectButton": "Disconnect",
+  "@terminalDisconnectButton": {
+    "description": "Terminal disconnect button label"
+  },
+
+  "hostKeyDialogTitle": "Host key verification",
+  "@hostKeyDialogTitle": {
+    "description": "Host key verification dialog title"
+  },
+  "hostKeyDialogFingerprintLabel": "Fingerprint:",
+  "@hostKeyDialogFingerprintLabel": {
+    "description": "Host key fingerprint label in dialog"
+  },
+  "hostKeyDialogTrustButton": "Trust",
+  "@hostKeyDialogTrustButton": {
+    "description": "Trust host key button label"
+  },
+  "hostKeyDialogCancelButton": "Cancel",
+  "@hostKeyDialogCancelButton": {
+    "description": "Cancel host key dialog button label"
+  },
+
+  "errorHostKeyNotTrusted": "Host key not trusted",
+  "@errorHostKeyNotTrusted": {
+    "description": "Host key not trusted error"
+  },
+  "errorHostKeyMismatch": "Host key mismatch",
+  "@errorHostKeyMismatch": {
+    "description": "Host key mismatch error"
+  },
+  "errorConnectionFailed": "Connection failed",
+  "@errorConnectionFailed": {
+    "description": "Connection failed error"
+  },
+  "errorAuthFailed": "Authentication failed",
+  "@errorAuthFailed": {
+    "description": "Authentication failed error"
+  },
+  "errorKeyNotFound": "SSH key not found",
+  "@errorKeyNotFound": {
+    "description": "SSH key not found error"
+  },
+  "errorExternal": "{message}",
+  "@errorExternal": {
+    "description": "External error (message shown as-is)",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+
+  "serversDeleteConfirmTitle": "Delete server",
+  "@serversDeleteConfirmTitle": {
+    "description": "Delete server confirmation dialog title"
+  },
+  "serversDeleteConfirmButton": "Delete",
+  "@serversDeleteConfirmButton": {
+    "description": "Delete confirmation button label"
+  },
+  "serversDeleteCancelButton": "Cancel",
+  "@serversDeleteCancelButton": {
+    "description": "Delete cancellation button label"
+  },
+  "serverTerminalTooltip": "Open terminal",
+  "@serverTerminalTooltip": {
+    "description": "Terminal button tooltip"
+  },
+  "serversLoadError": "Failed to load server profiles: {error}",
+  "@serversLoadError": {
+    "description": "Server profiles load error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "hostKeyDialogMessage": "This host key is not previously trusted. Do you want to trust it and connect?",
+  "@hostKeyDialogMessage": {
+    "description": "Host key verification dialog message"
+  },
+  "deleteConfirmMessage": "Delete \"{label}\"? This will not remove the SSH key from secure storage.",
+  "@deleteConfirmMessage": {
+    "description": "Delete server confirmation message with label placeholder",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "toggleKeyVisible": "Show public key",
+  "@toggleKeyVisible": {
+    "description": "Button to show public key in add server dialog"
+  },
+  "toggleKeyHidden": "Hide key",
+  "@toggleKeyHidden": {
+    "description": "Button to hide public key in add server dialog"
+  },
+
+  "bootstrapPasswordLabel": "Server password",
+  "@bootstrapPasswordLabel": {
+    "description": "Password field label for bootstrap"
+  },
+  "bootstrapPasswordHint": "Password for SSH authentication",
+  "@bootstrapPasswordHint": {
+    "description": "Password field hint for bootstrap"
+  },
+  "bootstrapInstallKeyCheckbox": "Generate key and install on server",
+  "@bootstrapInstallKeyCheckbox": {
+    "description": "Checkbox label for bootstrap key installation"
+  },
+  "bootstrapInstalling": "Installing key on server...",
+  "@bootstrapInstalling": {
+    "description": "Status message during key installation"
+  },
+  "bootstrapVerifying": "Verifying key login...",
+  "@bootstrapVerifying": {
+    "description": "Status message during key verification"
+  },
+  "bootstrapSuccess": "Key installed successfully",
+  "@bootstrapSuccess": {
+    "description": "Success message after bootstrap"
+  },
+  "bootstrapFailedTitle": "Key installation failed",
+  "@bootstrapFailedTitle": {
+    "description": "Title for bootstrap failure dialog"
+  },
+  "bootstrapAuthFailedMessage": "Authentication failed. Check the password and try again.",
+  "@bootstrapAuthFailedMessage": {
+    "description": "Generic auth failed message for bootstrap"
+  },
+  "bootstrapVerifyFailedMessage": "Key login verification failed. The key may not have been installed correctly.",
+  "@bootstrapVerifyFailedMessage": {
+    "description": "Key verification failed message for bootstrap"
+  },
+  "bootstrapPasswordRequired": "Enter the server password to continue",
+  "@bootstrapPasswordRequired": {
+    "description": "Error when password is empty for bootstrap"
+  },
+  "bootstrapRetryButton": "Retry",
+  "@bootstrapRetryButton": {
+    "description": "Retry button for bootstrap failure"
+  },
+  "bootstrapServerNoPasswordAuth": "This server does not support password authentication. Use manual key installation instead.",
+  "@bootstrapServerNoPasswordAuth": {
+    "description": "Message when server has PasswordAuthentication no"
+  },
+  "reinstallKeyMenuItem": "Reinstall key",
+  "@reinstallKeyMenuItem": {
+    "description": "Menu item to reinstall SSH key on server"
+  }
+}

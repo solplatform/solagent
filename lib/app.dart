@@ -4,11 +4,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:sol_agent/l10n/app_localizations.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/theme/locale_provider.dart';
-import 'core/localization/app_localizations.dart';
 
 /// Приложение SolAgent.
 class App extends ConsumerStatefulWidget {
@@ -43,15 +43,12 @@ class _AppState extends ConsumerState<App> {
       themeMode: themeMode,
 
       localizationsDelegates: const [
-        AppLocalizationsDelegate(),
+        AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('en'),
-        Locale('ru'),
-      ],
+      supportedLocales: AppLocalizations.supportedLocales,
       locale: appLocale,
 
       debugShowCheckedModeBanner: false,

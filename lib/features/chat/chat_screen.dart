@@ -3,10 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:go_router/go_router.dart';
-// TODO: Restore PDF support — syncfusion_flutter_pdf conflicts with Flutter 3.50 + flex_color_scheme v9
-// import 'package:syncfusion_flutter_pdf/pdf.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart';
 
-import '../../core/localization/app_localizations.dart';
+import 'package:sol_agent/l10n/app_localizations.dart';
 import '../../features/settings/settings_provider.dart';
 import 'chat_provider.dart';
 
@@ -55,7 +54,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final typeGroup = <XTypeGroup>[
       const XTypeGroup(
         label: 'Documents',
-        extensions: ['txt', 'md'],
+        extensions: ['txt', 'md', 'pdf'],
       ),
     ];
 
@@ -75,16 +74,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       String content;
       if (ext == 'pdf') {
-        // TODO: Restore PDF text extraction
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('PDF parsing not yet implemented'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
-        return;
+        final document = PdfDocument(inputBytes: bytes);
+        final text = PdfTextExtractor(document).extractText();
+        document.dispose();
+        content = text;
       } else {
         content = String.fromCharCodes(bytes);
       }
@@ -134,6 +127,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: Text(settings.domain.isEmpty ? 'SolAgent' : settings.domain),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.terminal),
+            tooltip: _l10n.serversNavTitle,
+            onPressed: () => context.push('/servers'),
+          ),
           IconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
             tooltip: _l10n.clear_chat,

@@ -1,0 +1,854 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'package:sol_agent/l10n/app_localizations_en.dart';
+import 'package:sol_agent/l10n/app_localizations_ru.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen_l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ru'),
+  ];
+
+  /// Application name
+  ///
+  /// In en, this message translates to:
+  /// **'SolAgent'**
+  String get app_name;
+
+  /// Navigation title for Servers screen from main app
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get serversNavTitle;
+
+  /// Settings screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// Chat screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chat;
+
+  /// Send button label
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// API key field label
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get api_key;
+
+  /// API key field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your API key'**
+  String get api_key_hint;
+
+  /// Model field label
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get model;
+
+  /// Model field hint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. gpt-4o-mini, GigaChat'**
+  String get model_hint;
+
+  /// Provider field label
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get provider;
+
+  /// GigaChat provider display name
+  ///
+  /// In en, this message translates to:
+  /// **'GigaChat (Sber)'**
+  String get provider_gigachat;
+
+  /// OpenAI provider display name
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI'**
+  String get provider_openai;
+
+  /// Grok provider display name
+  ///
+  /// In en, this message translates to:
+  /// **'Grok (xAI)'**
+  String get provider_grok;
+
+  /// OpenRouter provider display name
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter'**
+  String get provider_openrouter;
+
+  /// Custom provider display name
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get provider_custom;
+
+  /// Base URL field label
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get base_url;
+
+  /// Base URL field hint
+  ///
+  /// In en, this message translates to:
+  /// **'API endpoint'**
+  String get base_url_hint;
+
+  /// Domain field label
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get domain;
+
+  /// Domain field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge base domain'**
+  String get domain_hint;
+
+  /// Theme setting label
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// System theme option
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get theme_system;
+
+  /// Light theme option
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get theme_light;
+
+  /// Dark theme option
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get theme_dark;
+
+  /// Language setting label
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// English language option
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get english;
+
+  /// Russian language option
+  ///
+  /// In en, this message translates to:
+  /// **'Russian'**
+  String get russian;
+
+  /// Message input placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message...'**
+  String get enter_message;
+
+  /// Empty chat state text
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get no_messages;
+
+  /// Chat start hint
+  ///
+  /// In en, this message translates to:
+  /// **'Start a conversation'**
+  String get start_conversation;
+
+  /// Error label
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get error;
+
+  /// Generic error message
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get unknown_error;
+
+  /// Invalid API key message
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid API key'**
+  String get invalid_api_key;
+
+  /// Save button label
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// Saved confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// Test connection button label
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get test_connection;
+
+  /// Connection successful message
+  ///
+  /// In en, this message translates to:
+  /// **'Connection OK'**
+  String get connection_ok;
+
+  /// Connection failed message
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get connection_failed;
+
+  /// Go to chat button label
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Chat'**
+  String get go_to_chat;
+
+  /// Chat unavailable when API not configured
+  ///
+  /// In en, this message translates to:
+  /// **'Configure API first'**
+  String get chat_unavailable;
+
+  /// Loading indicator for LLM response
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking...'**
+  String get thinking;
+
+  /// Clear chat button label
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat'**
+  String get clear_chat;
+
+  /// Delete button label
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// Cancel button label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Confirm button label
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// Loading indicator
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get loading;
+
+  /// Retry button label
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// API configuration section title
+  ///
+  /// In en, this message translates to:
+  /// **'API Configuration'**
+  String get api_configuration;
+
+  /// App preferences section title
+  ///
+  /// In en, this message translates to:
+  /// **'App Preferences'**
+  String get app_preferences;
+
+  /// First-time setup hint
+  ///
+  /// In en, this message translates to:
+  /// **'Configure your LLM provider to start chatting'**
+  String get configure_first;
+
+  /// API configured status
+  ///
+  /// In en, this message translates to:
+  /// **'API Configured'**
+  String get api_configured;
+
+  /// API not configured status
+  ///
+  /// In en, this message translates to:
+  /// **'API Not Configured'**
+  String get api_not_configured;
+
+  /// Ready to chat status
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to chat'**
+  String get ready_to_chat;
+
+  /// VPN warning message
+  ///
+  /// In en, this message translates to:
+  /// **'Possible VPN disconnect. Some providers are unavailable from Russia.'**
+  String get vpn_warning;
+
+  /// Copy button label
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// Copied confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get copied_to_clipboard;
+
+  /// Attach file button label
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get attach_file;
+
+  /// Attached file label
+  ///
+  /// In en, this message translates to:
+  /// **'Attached file'**
+  String get attached_file;
+
+  /// File read error message
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read file'**
+  String get file_read_error;
+
+  /// Unsupported file type message
+  ///
+  /// In en, this message translates to:
+  /// **'File type not supported'**
+  String get file_type_not_supported;
+
+  /// Backend URL label
+  ///
+  /// In en, this message translates to:
+  /// **'Backend URL'**
+  String get backend_effective_url;
+
+  /// Debug mode label
+  ///
+  /// In en, this message translates to:
+  /// **'debug'**
+  String get backend_mode_debug;
+
+  /// Release mode label
+  ///
+  /// In en, this message translates to:
+  /// **'release'**
+  String get backend_mode_release;
+
+  /// RAG toggle label
+  ///
+  /// In en, this message translates to:
+  /// **'Use knowledge base (RAG)'**
+  String get use_retrieval;
+
+  /// RAG toggle hint
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch context from SolAgent backend before sending to LLM'**
+  String get use_retrieval_hint;
+
+  /// Servers screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get serversTitle;
+
+  /// Empty servers list message
+  ///
+  /// In en, this message translates to:
+  /// **'No servers'**
+  String get serversEmpty;
+
+  /// Empty servers list hint
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first server by tapping +'**
+  String get serversEmptyHint;
+
+  /// Add server FAB label
+  ///
+  /// In en, this message translates to:
+  /// **'Add server'**
+  String get serversAddButton;
+
+  /// Server label input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get serversLabelField;
+
+  /// Server host input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get serversHostField;
+
+  /// Server port input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get serversPortField;
+
+  /// Server username input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get serversUsernameField;
+
+  /// Generate SSH key button label
+  ///
+  /// In en, this message translates to:
+  /// **'Generate SSH key'**
+  String get serversGenerateKeyButton;
+
+  /// Copy public key button label
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get serversCopyPublicKeyButton;
+
+  /// Public key copied confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Public key copied'**
+  String get serversCopySuccess;
+
+  /// Instruction to add public key to authorized_keys
+  ///
+  /// In en, this message translates to:
+  /// **'Add this key to ~/.ssh/authorized_keys on the server:'**
+  String get serversAuthorizedKeysHint;
+
+  /// Key generated dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key generated'**
+  String get serversKeyGenerated;
+
+  /// Public key label in dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Public key:'**
+  String get serversPublicKeyLabel;
+
+  /// Done button label
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get serversDone;
+
+  /// Storage error dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Storage error'**
+  String get serversStorageError;
+
+  /// Linux libsecret requirement hint
+  ///
+  /// In en, this message translates to:
+  /// **'On Linux, libsecret (GNOME Keyring / KWallet) is required for secure storage.\nInstall: sudo apt install libsecret-1-dev'**
+  String get serversStorageErrorHint;
+
+  /// Key generation error message
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to generate key: {error}'**
+  String serversGenerateError(String error);
+
+  /// Terminal connecting status
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get terminalConnecting;
+
+  /// Terminal connected status
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get terminalConnected;
+
+  /// Terminal disconnected status
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get terminalDisconnected;
+
+  /// Terminal error status
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal error'**
+  String get terminalError;
+
+  /// Terminal retry button label
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get terminalRetryButton;
+
+  /// Terminal disconnect button label
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get terminalDisconnectButton;
+
+  /// Host key verification dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Host key verification'**
+  String get hostKeyDialogTitle;
+
+  /// Host key fingerprint label in dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint:'**
+  String get hostKeyDialogFingerprintLabel;
+
+  /// Trust host key button label
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get hostKeyDialogTrustButton;
+
+  /// Cancel host key dialog button label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get hostKeyDialogCancelButton;
+
+  /// Host key not trusted error
+  ///
+  /// In en, this message translates to:
+  /// **'Host key not trusted'**
+  String get errorHostKeyNotTrusted;
+
+  /// Host key mismatch error
+  ///
+  /// In en, this message translates to:
+  /// **'Host key mismatch'**
+  String get errorHostKeyMismatch;
+
+  /// Connection failed error
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get errorConnectionFailed;
+
+  /// Authentication failed error
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed'**
+  String get errorAuthFailed;
+
+  /// SSH key not found error
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key not found'**
+  String get errorKeyNotFound;
+
+  /// External error (message shown as-is)
+  ///
+  /// In en, this message translates to:
+  /// **'{message}'**
+  String errorExternal(String message);
+
+  /// Delete server confirmation dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete server'**
+  String get serversDeleteConfirmTitle;
+
+  /// Delete confirmation button label
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get serversDeleteConfirmButton;
+
+  /// Delete cancellation button label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get serversDeleteCancelButton;
+
+  /// Terminal button tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Open terminal'**
+  String get serverTerminalTooltip;
+
+  /// Server profiles load error
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load server profiles: {error}'**
+  String serversLoadError(String error);
+
+  /// Host key verification dialog message
+  ///
+  /// In en, this message translates to:
+  /// **'This host key is not previously trusted. Do you want to trust it and connect?'**
+  String get hostKeyDialogMessage;
+
+  /// Delete server confirmation message with label placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{label}\"? This will not remove the SSH key from secure storage.'**
+  String deleteConfirmMessage(String label);
+
+  /// Button to show public key in add server dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Show public key'**
+  String get toggleKeyVisible;
+
+  /// Button to hide public key in add server dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get toggleKeyHidden;
+
+  /// Password field label for bootstrap
+  ///
+  /// In en, this message translates to:
+  /// **'Server password'**
+  String get bootstrapPasswordLabel;
+
+  /// Password field hint for bootstrap
+  ///
+  /// In en, this message translates to:
+  /// **'Password for SSH authentication'**
+  String get bootstrapPasswordHint;
+
+  /// Checkbox label for bootstrap key installation
+  ///
+  /// In en, this message translates to:
+  /// **'Generate key and install on server'**
+  String get bootstrapInstallKeyCheckbox;
+
+  /// Status message during key installation
+  ///
+  /// In en, this message translates to:
+  /// **'Installing key on server...'**
+  String get bootstrapInstalling;
+
+  /// Status message during key verification
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying key login...'**
+  String get bootstrapVerifying;
+
+  /// Success message after bootstrap
+  ///
+  /// In en, this message translates to:
+  /// **'Key installed successfully'**
+  String get bootstrapSuccess;
+
+  /// Title for bootstrap failure dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Key installation failed'**
+  String get bootstrapFailedTitle;
+
+  /// Generic auth failed message for bootstrap
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. Check the password and try again.'**
+  String get bootstrapAuthFailedMessage;
+
+  /// Key verification failed message for bootstrap
+  ///
+  /// In en, this message translates to:
+  /// **'Key login verification failed. The key may not have been installed correctly.'**
+  String get bootstrapVerifyFailedMessage;
+
+  /// Error when password is empty for bootstrap
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server password to continue'**
+  String get bootstrapPasswordRequired;
+
+  /// Retry button for bootstrap failure
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get bootstrapRetryButton;
+
+  /// Message when server has PasswordAuthentication no
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not support password authentication. Use manual key installation instead.'**
+  String get bootstrapServerNoPasswordAuth;
+
+  /// Menu item to reinstall SSH key on server
+  ///
+  /// In en, this message translates to:
+  /// **'Reinstall key'**
+  String get reinstallKeyMenuItem;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ru'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ru':
+      return AppLocalizationsRu();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

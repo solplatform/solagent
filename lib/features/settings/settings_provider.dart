@@ -1,7 +1,5 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,6 +15,7 @@ class SettingsKeys {
   static const String baseUrl = 'base_url';
   static const String providerId = 'provider_id';
   static const String domain = 'domain';
+  static const String useRetrieval = 'use_retrieval';
   static const String themeMode = 'theme_mode';
   static const String locale = 'locale';
 }
@@ -177,6 +176,7 @@ class Settings {
   final String model;
   final String baseUrl;
   final String domain;
+  final bool useRetrieval;
   final ThemeMode themeMode;
   final Locale locale;
   final List<String> models;
@@ -189,13 +189,14 @@ class Settings {
     this.model = 'GigaChat-2-Max',
     String? baseUrl,
     this.domain = 'flexisip',
+    this.useRetrieval = true,
     this.themeMode = ThemeMode.system,
     this.locale = const Locale('en'),
     this.models = const [],
     this.modelsLoading = false,
     this.modelsLoadFailed = false,
   }) : provider = provider ?? builtInPresets[0],
-       baseUrl = baseUrl ?? builtInPresets[0].baseUrl;
+        baseUrl = baseUrl ?? builtInPresets[0].baseUrl;
 
   Settings copyWith({
     String? apiKey,
@@ -203,6 +204,7 @@ class Settings {
     String? model,
     String? baseUrl,
     String? domain,
+    bool? useRetrieval,
     ThemeMode? themeMode,
     Locale? locale,
     List<String>? models,
@@ -215,6 +217,7 @@ class Settings {
       model: model ?? this.model,
       baseUrl: baseUrl ?? this.baseUrl,
       domain: domain ?? this.domain,
+      useRetrieval: useRetrieval ?? this.useRetrieval,
       themeMode: themeMode ?? this.themeMode,
       locale: locale ?? this.locale,
       models: models ?? this.models,
@@ -254,6 +257,8 @@ class SettingsNotifier extends StateNotifier<Settings> {
       final model = prefs.getString(SettingsKeys.model) ?? 'GigaChat';
       final providerId = prefs.getString(SettingsKeys.providerId) ?? 'gigachat';
       final domain = prefs.getString(SettingsKeys.domain) ?? 'flexisip';
+      final useRetrievalStr = prefs.getString(SettingsKeys.useRetrieval);
+      final useRetrieval = useRetrievalStr == 'true';
       final themeModeStr = prefs.getString(SettingsKeys.themeMode) ?? 'system';
       final localeStr = prefs.getString(SettingsKeys.locale) ?? 'en';
 
@@ -279,6 +284,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
         model: model,
         baseUrl: provider.baseUrl,
         domain: domain,
+        useRetrieval: useRetrieval,
         themeMode: themeMode,
         locale: locale,
         models: [provider.defaultModel],
@@ -294,10 +300,11 @@ class SettingsNotifier extends StateNotifier<Settings> {
   }
 
   /// Сохранение остальных настроек
-  Future<void> _saveSettings(String model, String domain, String themeMode, String locale) async {
+  Future<void> _saveSettings(String model, String domain, bool useRetrieval, String themeMode, String locale) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(SettingsKeys.model, model);
     await prefs.setString(SettingsKeys.domain, domain);
+    await prefs.setString(SettingsKeys.useRetrieval, useRetrieval ? 'true' : 'false');
     await prefs.setString(SettingsKeys.themeMode, themeMode);
     await prefs.setString(SettingsKeys.locale, locale);
   }
@@ -308,6 +315,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
     required ProviderPreset provider,
     required String model,
     required String domain,
+    required bool useRetrieval,
     required ThemeMode themeMode,
     required Locale locale,
   }) async {
@@ -320,7 +328,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
       await _saveProvider(provider);
       final themeModeStr = _themeModeToString(themeMode);
       final localeStr = locale.languageCode;
-      await _saveSettings(model.trim(), domain.trim(), themeModeStr, localeStr);
+      await _saveSettings(model.trim(), domain.trim(), useRetrieval, themeModeStr, localeStr);
 
       state = Settings(
         apiKey: apiKey.trim(),
@@ -328,6 +336,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
         model: model.trim(),
         baseUrl: provider.baseUrl,
         domain: domain.trim(),
+        useRetrieval: useRetrieval,
         themeMode: themeMode,
         locale: locale,
       );
@@ -469,7 +478,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
   Future<bool> testConnection() async {
     try {
       final client = Dio(BaseOptions(
-        baseUrl: 'https://api.solplatform.pro',
+        baseUrl: effectiveBackendUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 10),
       ));
@@ -480,6 +489,17 @@ class SettingsNotifier extends StateNotifier<Settings> {
       debugPrint('Connection test failed: $e');
       return false;
     }
+  }
+
+  /// Effective backend URL — определяется автоматически по режиму сборки.
+  ///
+  /// kDebugMode   → http://localhost:8000  (разработка)
+  /// kReleaseMode → https://api.solplatform.pro  (продакшн)
+  static String get effectiveBackendUrl {
+    if (kDebugMode) {
+      return 'http://localhost:8000';
+    }
+    return 'https://api.solplatform.pro';
   }
 
   String _themeModeToString(ThemeMode mode) {

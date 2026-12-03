@@ -1,0 +1,388 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'package:sol_agent/l10n/app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get app_name => 'SolAgent';
+
+  @override
+  String get serversNavTitle => 'Серверы';
+
+  @override
+  String get settings => 'Настройки';
+
+  @override
+  String get chat => 'Чат';
+
+  @override
+  String get send => 'Отправить';
+
+  @override
+  String get api_key => 'API-ключ';
+
+  @override
+  String get api_key_hint => 'Введите ваш API-ключ';
+
+  @override
+  String get model => 'Модель';
+
+  @override
+  String get model_hint => 'например, gpt-4o-mini, GigaChat';
+
+  @override
+  String get provider => 'Провайдер';
+
+  @override
+  String get provider_gigachat => 'GigaChat (Сбер)';
+
+  @override
+  String get provider_openai => 'OpenAI';
+
+  @override
+  String get provider_grok => 'Grok (xAI)';
+
+  @override
+  String get provider_openrouter => 'OpenRouter';
+
+  @override
+  String get provider_custom => 'Свой';
+
+  @override
+  String get base_url => 'Base URL';
+
+  @override
+  String get base_url_hint => 'Адрес API';
+
+  @override
+  String get domain => 'Домен';
+
+  @override
+  String get domain_hint => 'База знаний домена';
+
+  @override
+  String get theme => 'Тема';
+
+  @override
+  String get theme_system => 'Системная';
+
+  @override
+  String get theme_light => 'Светлая';
+
+  @override
+  String get theme_dark => 'Тёмная';
+
+  @override
+  String get language => 'Язык';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get russian => 'Русский';
+
+  @override
+  String get enter_message => 'Введите сообщение...';
+
+  @override
+  String get no_messages => 'Сообщений пока нет';
+
+  @override
+  String get start_conversation => 'Начните разговор';
+
+  @override
+  String get error => 'Ошибка';
+
+  @override
+  String get unknown_error => 'Что-то пошло не так';
+
+  @override
+  String get invalid_api_key => 'Неверный API-ключ';
+
+  @override
+  String get save => 'Сохранить';
+
+  @override
+  String get saved => 'Сохранено';
+
+  @override
+  String get test_connection => 'Проверить соединение';
+
+  @override
+  String get connection_ok => 'Соединение успешно';
+
+  @override
+  String get connection_failed => 'Ошибка соединения';
+
+  @override
+  String get go_to_chat => 'Перейти в чат';
+
+  @override
+  String get chat_unavailable => 'Сначала настройте API';
+
+  @override
+  String get thinking => 'Думает...';
+
+  @override
+  String get clear_chat => 'Очистить чат';
+
+  @override
+  String get delete => 'Удалить';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get confirm => 'Подтвердить';
+
+  @override
+  String get loading => 'Загрузка...';
+
+  @override
+  String get retry => 'Повторить';
+
+  @override
+  String get api_configuration => 'Настройка API';
+
+  @override
+  String get app_preferences => 'Настройки приложения';
+
+  @override
+  String get configure_first => 'Настройте LLM-провайдер, чтобы начать общение';
+
+  @override
+  String get api_configured => 'API настроен';
+
+  @override
+  String get api_not_configured => 'API не настроен';
+
+  @override
+  String get ready_to_chat => 'Готов к общению';
+
+  @override
+  String get vpn_warning =>
+      'Возможно отключение VPN. Некоторые провайдеры недоступны из России.';
+
+  @override
+  String get copy => 'Копировать';
+
+  @override
+  String get copied_to_clipboard => 'Скопировано';
+
+  @override
+  String get attach_file => 'Прикрепить файл';
+
+  @override
+  String get attached_file => 'Прикреплённый файл';
+
+  @override
+  String get file_read_error => 'Не удалось прочитать файл';
+
+  @override
+  String get file_type_not_supported => 'Тип файла не поддерживается';
+
+  @override
+  String get backend_effective_url => 'URL бэкенда';
+
+  @override
+  String get backend_mode_debug => 'debug';
+
+  @override
+  String get backend_mode_release => 'release';
+
+  @override
+  String get use_retrieval => 'Использовать базу знаний (RAG)';
+
+  @override
+  String get use_retrieval_hint =>
+      'Получать контекст из SolAgent-бэкенда перед отправкой в LLM';
+
+  @override
+  String get serversTitle => 'Серверы';
+
+  @override
+  String get serversEmpty => 'Нет серверов';
+
+  @override
+  String get serversEmptyHint => 'Добавьте первый сервер, нажав +';
+
+  @override
+  String get serversAddButton => 'Добавить сервер';
+
+  @override
+  String get serversLabelField => 'Метка';
+
+  @override
+  String get serversHostField => 'Хост';
+
+  @override
+  String get serversPortField => 'Порт';
+
+  @override
+  String get serversUsernameField => 'Имя пользователя';
+
+  @override
+  String get serversGenerateKeyButton => 'Сгенерировать SSH-ключ';
+
+  @override
+  String get serversCopyPublicKeyButton => 'Копировать';
+
+  @override
+  String get serversCopySuccess => 'Публичный ключ скопирован';
+
+  @override
+  String get serversAuthorizedKeysHint =>
+      'Добавьте этот ключ в ~/.ssh/authorized_keys на сервере:';
+
+  @override
+  String get serversKeyGenerated => 'SSH-ключ сгенерирован';
+
+  @override
+  String get serversPublicKeyLabel => 'Публичный ключ:';
+
+  @override
+  String get serversDone => 'Готово';
+
+  @override
+  String get serversStorageError => 'Ошибка хранилища';
+
+  @override
+  String get serversStorageErrorHint =>
+      'На Linux требуется libsecret (GNOME Keyring / KWallet) для безопасного хранения.\nУстановите: sudo apt install libsecret-1-dev';
+
+  @override
+  String serversGenerateError(String error) {
+    return 'Не удалось сгенерировать ключ: $error';
+  }
+
+  @override
+  String get terminalConnecting => 'Подключение...';
+
+  @override
+  String get terminalConnected => 'Подключено';
+
+  @override
+  String get terminalDisconnected => 'Отключено';
+
+  @override
+  String get terminalError => 'Ошибка терминала';
+
+  @override
+  String get terminalRetryButton => 'Повторить';
+
+  @override
+  String get terminalDisconnectButton => 'Отключить';
+
+  @override
+  String get hostKeyDialogTitle => 'Проверка ключа хоста';
+
+  @override
+  String get hostKeyDialogFingerprintLabel => 'Fingerprint:';
+
+  @override
+  String get hostKeyDialogTrustButton => 'Доверять';
+
+  @override
+  String get hostKeyDialogCancelButton => 'Отмена';
+
+  @override
+  String get errorHostKeyNotTrusted => 'Ключ хоста не доверен';
+
+  @override
+  String get errorHostKeyMismatch => 'Несоответствие ключа хоста';
+
+  @override
+  String get errorConnectionFailed => 'Соединение не установлено';
+
+  @override
+  String get errorAuthFailed => 'Ошибка аутентификации';
+
+  @override
+  String get errorKeyNotFound => 'SSH-ключ не найден';
+
+  @override
+  String errorExternal(String message) {
+    return '$message';
+  }
+
+  @override
+  String get serversDeleteConfirmTitle => 'Удалить сервер';
+
+  @override
+  String get serversDeleteConfirmButton => 'Удалить';
+
+  @override
+  String get serversDeleteCancelButton => 'Отмена';
+
+  @override
+  String get serverTerminalTooltip => 'Открыть терминал';
+
+  @override
+  String serversLoadError(String error) {
+    return 'Не удалось загрузить профили серверов: $error';
+  }
+
+  @override
+  String get hostKeyDialogMessage =>
+      'Ключ этого хоста ранее не был доверен. Доверять ему и подключиться?';
+
+  @override
+  String deleteConfirmMessage(String label) {
+    return 'Удалить \"$label\"? SSH-ключ останется в защищённом хранилище.';
+  }
+
+  @override
+  String get toggleKeyVisible => 'Показать публичный ключ';
+
+  @override
+  String get toggleKeyHidden => 'Скрыть ключ';
+
+  @override
+  String get bootstrapPasswordLabel => 'Пароль сервера';
+
+  @override
+  String get bootstrapPasswordHint => 'Пароль для SSH-аутентификации';
+
+  @override
+  String get bootstrapInstallKeyCheckbox =>
+      'Сгенерировать ключ и установить на сервер';
+
+  @override
+  String get bootstrapInstalling => 'Установка ключа на сервер...';
+
+  @override
+  String get bootstrapVerifying => 'Проверка входа по ключу...';
+
+  @override
+  String get bootstrapSuccess => 'Ключ установлен успешно';
+
+  @override
+  String get bootstrapFailedTitle => 'Не удалось установить ключ';
+
+  @override
+  String get bootstrapAuthFailedMessage =>
+      'Ошибка аутентификации. Проверьте пароль и попробуйте снова.';
+
+  @override
+  String get bootstrapVerifyFailedMessage =>
+      'Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно.';
+
+  @override
+  String get bootstrapPasswordRequired =>
+      'Введите пароль сервера для продолжения';
+
+  @override
+  String get bootstrapRetryButton => 'Повторить';
+
+  @override
+  String get bootstrapServerNoPasswordAuth =>
+      'Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа.';
+
+  @override
+  String get reinstallKeyMenuItem => 'Переустановить ключ';
+}

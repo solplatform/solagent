@@ -2,6 +2,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/settings/settings_screen.dart';
 import '../../features/chat/chat_screen.dart';
+import '../../screens/servers/servers_screen.dart';
+import '../../ssh/host_key_store.dart';
+import '../../ssh/key_storage.dart';
+import '../../data/server_profile_store.dart';
+
+/// Экземпляры SSH-зависимостей для передачи в экраны
+final _keyStorage = SshKeyStorage();
+final _hostKeyStore = HostKeyStore();
+final _profileStore = ServerProfileStore();
 
 /// Настройка навигации через GoRouter.
 abstract final class AppRouter {
@@ -21,6 +30,15 @@ abstract final class AppRouter {
           path: '/',
           name: 'home',
           builder: (context, state) => const ChatScreen(),
+        ),
+        GoRoute(
+          path: '/servers',
+          name: 'servers',
+          builder: (context, state) => ServersScreen(
+            keyStorage: _keyStorage,
+            hostKeyStore: _hostKeyStore,
+            profileStore: _profileStore,
+          ),
         ),
         GoRoute(
           path: '/settings',

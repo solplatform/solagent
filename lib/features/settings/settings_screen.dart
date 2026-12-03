@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'settings_provider.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../core/theme/locale_provider.dart';
-import '../../core/localization/app_localizations.dart';
+import 'package:sol_agent/l10n/app_localizations.dart';
 
 /// Экран настроек — логичная структура:
 /// 1. Статус подключения
@@ -24,6 +25,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final TextEditingController _domainController;
   late final TextEditingController _modelController;
   bool _obscureApiKey = true;
+  bool _useRetrieval = true;
   bool _isDirty = false;
   bool _isSaving = false;
   bool _isTesting = false;
@@ -35,6 +37,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _apiKeyController = TextEditingController(text: settings.apiKey);
     _domainController = TextEditingController(text: settings.domain);
     _modelController = TextEditingController(text: settings.model);
+    _useRetrieval = settings.useRetrieval;
 
     _apiKeyController.addListener(_markDirty);
     _domainController.addListener(_markDirty);
@@ -62,6 +65,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         provider: settings.provider,
         model: _modelController.text.trim(),
         domain: _domainController.text.trim(),
+        useRetrieval: _useRetrieval,
         themeMode: settings.themeMode,
         locale: settings.locale,
       );
@@ -141,6 +145,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final isConfigured = _apiKeyController.text.trim().isNotEmpty &&
         _modelController.text.trim().isNotEmpty;
     final l10n = AppLocalizations.of(context)!;
+
+    // Effective backend URL — read-only display
+    final effectiveBackendUrl = kDebugMode
+        ? 'http://localhost:8000'
+        : 'https://api.solplatform.pro';
 
     return Scaffold(
       appBar: AppBar(
@@ -370,6 +379,92 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               filled: true,
               fillColor: theme.colorScheme.surfaceContainerHighest,
             ),
+          ),
+          const SizedBox(height: 12),
+
+          // Effective backend URL (read-only)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: theme.colorScheme.outline),
+              borderRadius: BorderRadius.circular(12),
+              color: theme.colorScheme.surfaceContainerHighest,
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.cloud_outlined, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.backend_effective_url,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        effectiveBackendUrl,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: kDebugMode
+                        ? theme.colorScheme.secondaryContainer
+                        : theme.colorScheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    kDebugMode ? l10n.backend_mode_debug : l10n.backend_mode_release,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: kDebugMode
+                          ? theme.colorScheme.onSecondaryContainer
+                          : theme.colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Retrieval toggle
+          Row(
+            children: [
+              const Icon(Icons.search, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.use_retrieval,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    Text(
+                      l10n.use_retrieval_hint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: _useRetrieval,
+                onChanged: (value) {
+                  setState(() => _useRetrieval = value);
+                  _markDirty();
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 12),
 

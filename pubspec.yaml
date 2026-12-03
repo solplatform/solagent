@@ -30,15 +30,22 @@ dependencies:
   shared_preferences: ^2.3.3
 
   # Theming
-  # flex_color_scheme removed — uses Flutter built-in ThemeData (Material 3)
+  flex_color_scheme: ^8.1.1
 
   # File picker & PDF reading
   file_selector: ^1.0.3
-  # syncfusion_flutter_pdf: ^28.2.4  # Conflict with Flutter 3.50 + flex_color_scheme v9
+  syncfusion_flutter_pdf: ^35.2.15
 
   # Localizations
   flutter_localizations:
     sdk: flutter
+  intl: any
+  dartssh2: ^4.2.0
+  xterm: ^4.0.0
+  pointycastle: ^4.0.0
+  basic_utils: ^5.8.2
+  pinenacl: ^0.6.0
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +56,7 @@ dev_dependencies:
   mocktail: ^1.0.4
 
 flutter:
+  generate: true
   uses-material-design: true
 
   # Translations

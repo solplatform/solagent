@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_provider.dart';
 import '../../features/settings/settings_provider.dart';
+import 'backend_service.dart';
 import 'chat_service.dart';
 
 enum MessageRole { user, assistant }
@@ -62,6 +63,10 @@ class ChatNotifier extends StateNotifier<ChatState> {
     return ChatService(dio);
   }
 
+  BackendService get _backendService {
+    return BackendService();
+  }
+
   Future<void> sendMessage(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty && state.attachedFileContent == null) return;
@@ -86,11 +91,6 @@ class ChatNotifier extends StateNotifier<ChatState> {
         ? '${fileContent!.split('\n').first}\n\n$trimmed'.trim()
         : trimmed;
 
-    // Текст, который реально уйдёт в LLM (полный)
-    final fullTextForLlm = hasFile
-        ? '$fileContent\n\n---\n\n$trimmed'.trim()
-        : trimmed;
-
     // Сообщение пользователя в историю (короткое)
     final userMessage = ChatMessage(
       text: displayText,
@@ -105,6 +105,45 @@ class ChatNotifier extends StateNotifier<ChatState> {
     );
 
     try {
+      String promptForLlm;
+
+      if (settings.useRetrieval) {
+        // === Retrieval mode: бэкенд → chunks → LLM ===
+        try {
+          final result = await _backendService.retrieve(
+            domain: settings.domain,
+            question: trimmed,
+          );
+
+          if (result.chunks.isEmpty) {
+            // Нет chunks — fallback на прямой LLM
+            promptForLlm = trimmed;
+            _addInfoMessage('No chunks retrieved from backend. Sending direct to LLM.');
+          } else {
+            // Формируем контекст из chunks
+            final context = result.chunks
+                .map((c) => c['text'] as String? ?? '')
+                .where((t) => t.isNotEmpty)
+                .join('\n\n---\n\n');
+
+            promptForLlm = 'Контекст из базы знаний:\n\n$context\n\nВопрос: $trimmed';
+          }
+        } catch (e) {
+          // Бэкенд недоступен — fallback на прямой LLM
+          final errorText = e.toString().replaceFirst('Exception: ', '');
+          _addInfoMessage('Backend unavailable ($errorText). Sending direct to LLM.');
+          promptForLlm = trimmed;
+        }
+      } else {
+        // === Direct mode: как раньше, напрямую в LLM ===
+        promptForLlm = trimmed;
+      }
+
+      // Объединяем с файлом, если есть
+      final fullTextForLlm = hasFile
+          ? '$fileContent\n\n---\n\n$promptForLlm'.trim()
+          : promptForLlm;
+
       // Формируем историю для LLM
       final history = state.messages
           .where((m) => !m.isError)
@@ -114,7 +153,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
               })
           .toList();
 
-      // Заменяем последнее сообщение на версию с полным файлом
+      // Заменяем последнее сообщение на версию с полным текстом
       if (history.isNotEmpty) {
         history[history.length - 1] = {
           'role': 'user',
@@ -144,6 +183,20 @@ class ChatNotifier extends StateNotifier<ChatState> {
       final errorText = e.toString().replaceFirst('Exception: ', '');
       _addErrorMessage(errorText);
     }
+  }
+
+  void _addInfoMessage(String text) {
+    final infoMessage = ChatMessage(
+      text: text,
+      role: MessageRole.assistant,
+      timestamp: DateTime.now(),
+      isError: false,
+    );
+
+    state = state.copyWith(
+      messages: [...state.messages, infoMessage],
+      isLoading: false,
+    );
   }
 
   void _addErrorMessage(String text) {

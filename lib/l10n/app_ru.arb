@@ -1,0 +1,510 @@
+{
+  "@@locale": "ru",
+  "app_name": "SolAgent",
+  "@app_name": {
+    "description": "Название приложения"
+  },
+  "serversNavTitle": "Серверы",
+  "@serversNavTitle": {
+    "description": "Навигационная ссылка на экран серверов из главного приложения"
+  },
+  "settings": "Настройки",
+  "@settings": {
+    "description": "Заголовок экрана настроек"
+  },
+  "chat": "Чат",
+  "@chat": {
+    "description": "Заголовок экрана чата"
+  },
+  "send": "Отправить",
+  "@send": {
+    "description": "Метка кнопки отправки"
+  },
+  "api_key": "API-ключ",
+  "@api_key": {
+    "description": "Метка поля API-ключа"
+  },
+  "api_key_hint": "Введите ваш API-ключ",
+  "@api_key_hint": {
+    "description": "Подсказка поля API-ключа"
+  },
+  "model": "Модель",
+  "@model": {
+    "description": "Метка поля модели"
+  },
+  "model_hint": "например, gpt-4o-mini, GigaChat",
+  "@model_hint": {
+    "description": "Подсказка поля модели"
+  },
+  "provider": "Провайдер",
+  "@provider": {
+    "description": "Метка поля провайдера"
+  },
+  "provider_gigachat": "GigaChat (Сбер)",
+  "@provider_gigachat": {
+    "description": "Название провайдера GigaChat"
+  },
+  "provider_openai": "OpenAI",
+  "@provider_openai": {
+    "description": "Название провайдера OpenAI"
+  },
+  "provider_grok": "Grok (xAI)",
+  "@provider_grok": {
+    "description": "Название провайдера Grok"
+  },
+  "provider_openrouter": "OpenRouter",
+  "@provider_openrouter": {
+    "description": "Название провайдера OpenRouter"
+  },
+  "provider_custom": "Свой",
+  "@provider_custom": {
+    "description": "Название кастомного провайдера"
+  },
+  "base_url": "Base URL",
+  "@base_url": {
+    "description": "Метка поля Base URL"
+  },
+  "base_url_hint": "Адрес API",
+  "@base_url_hint": {
+    "description": "Подсказка поля Base URL"
+  },
+  "domain": "Домен",
+  "@domain": {
+    "description": "Метка поля домена"
+  },
+  "domain_hint": "База знаний домена",
+  "@domain_hint": {
+    "description": "Подсказка поля домена"
+  },
+  "theme": "Тема",
+  "@theme": {
+    "description": "Метка настройки темы"
+  },
+  "theme_system": "Системная",
+  "@theme_system": {
+    "description": "Опция системной темы"
+  },
+  "theme_light": "Светлая",
+  "@theme_light": {
+    "description": "Опция светлой темы"
+  },
+  "theme_dark": "Тёмная",
+  "@theme_dark": {
+    "description": "Опция тёмной темы"
+  },
+  "language": "Язык",
+  "@language": {
+    "description": "Метка настройки языка"
+  },
+  "english": "English",
+  "@english": {
+    "description": "Опция английского языка"
+  },
+  "russian": "Русский",
+  "@russian": {
+    "description": "Опция русского языка"
+  },
+  "enter_message": "Введите сообщение...",
+  "@enter_message": {
+    "description": "Плейсхолдер поля ввода сообщения"
+  },
+  "no_messages": "Сообщений пока нет",
+  "@no_messages": {
+    "description": "Текст пустого чата"
+  },
+  "start_conversation": "Начните разговор",
+  "@start_conversation": {
+    "description": "Подсказка начала разговора"
+  },
+  "error": "Ошибка",
+  "@error": {
+    "description": "Метка ошибки"
+  },
+  "unknown_error": "Что-то пошло не так",
+  "@unknown_error": {
+    "description": "Общее сообщение об ошибке"
+  },
+  "invalid_api_key": "Неверный API-ключ",
+  "@invalid_api_key": {
+    "description": "Неверный API-ключ"
+  },
+  "save": "Сохранить",
+  "@save": {
+    "description": "Метка кнопки сохранения"
+  },
+  "saved": "Сохранено",
+  "@saved": {
+    "description": "Подтверждение сохранения"
+  },
+  "test_connection": "Проверить соединение",
+  "@test_connection": {
+    "description": "Метка кнопки проверки соединения"
+  },
+  "connection_ok": "Соединение успешно",
+  "@connection_ok": {
+    "description": "Сообщение об успешном соединении"
+  },
+  "connection_failed": "Ошибка соединения",
+  "@connection_failed": {
+    "description": "Сообщение об ошибке соединения"
+  },
+  "go_to_chat": "Перейти в чат",
+  "@go_to_chat": {
+    "description": "Метка кнопки перехода в чат"
+  },
+  "chat_unavailable": "Сначала настройте API",
+  "@chat_unavailable": {
+    "description": "Чат недоступен без настройки API"
+  },
+  "thinking": "Думает...",
+  "@thinking": {
+    "description": "Индикатор ожидания ответа LLM"
+  },
+  "clear_chat": "Очистить чат",
+  "@clear_chat": {
+    "description": "Метка кнопки очистки чата"
+  },
+  "delete": "Удалить",
+  "@delete": {
+    "description": "Метка кнопки удаления"
+  },
+  "cancel": "Отмена",
+  "@cancel": {
+    "description": "Метка кнопки отмены"
+  },
+  "confirm": "Подтвердить",
+  "@confirm": {
+    "description": "Метка кнопки подтверждения"
+  },
+  "loading": "Загрузка...",
+  "@loading": {
+    "description": "Индикатор загрузки"
+  },
+  "retry": "Повторить",
+  "@retry": {
+    "description": "Метка кнопки повторить"
+  },
+  "api_configuration": "Настройка API",
+  "@api_configuration": {
+    "description": "Заголовок раздела настройки API"
+  },
+  "app_preferences": "Настройки приложения",
+  "@app_preferences": {
+    "description": "Заголовок раздела настроек приложения"
+  },
+  "configure_first": "Настройте LLM-провайдер, чтобы начать общение",
+  "@configure_first": {
+    "description": "Подсказка первой настройки"
+  },
+  "api_configured": "API настроен",
+  "@api_configured": {
+    "description": "Статус API настроен"
+  },
+  "api_not_configured": "API не настроен",
+  "@api_not_configured": {
+    "description": "Статус API не настроен"
+  },
+  "ready_to_chat": "Готов к общению",
+  "@ready_to_chat": {
+    "description": "Статус готов к общению"
+  },
+  "vpn_warning": "Возможно отключение VPN. Некоторые провайдеры недоступны из России.",
+  "@vpn_warning": {
+    "description": "Предупреждение о VPN"
+  },
+  "copy": "Копировать",
+  "@copy": {
+    "description": "Метка кнопки копировать"
+  },
+  "copied_to_clipboard": "Скопировано",
+  "@copied_to_clipboard": {
+    "description": "Подтверждение копирования"
+  },
+  "attach_file": "Прикрепить файл",
+  "@attach_file": {
+    "description": "Метка кнопки прикрепить файл"
+  },
+  "attached_file": "Прикреплённый файл",
+  "@attached_file": {
+    "description": "Метка прикреплённого файла"
+  },
+  "file_read_error": "Не удалось прочитать файл",
+  "@file_read_error": {
+    "description": "Ошибка чтения файла"
+  },
+  "file_type_not_supported": "Тип файла не поддерживается",
+  "@file_type_not_supported": {
+    "description": "Неподдерживаемый тип файла"
+  },
+  "backend_effective_url": "URL бэкенда",
+  "@backend_effective_url": {
+    "description": "Метка URL бэкенда"
+  },
+  "backend_mode_debug": "debug",
+  "@backend_mode_debug": {
+    "description": "Метка режима отладки"
+  },
+  "backend_mode_release": "release",
+  "@backend_mode_release": {
+    "description": "Метка продакшн-режима"
+  },
+  "use_retrieval": "Использовать базу знаний (RAG)",
+  "@use_retrieval": {
+    "description": "Метка переключателя RAG"
+  },
+  "use_retrieval_hint": "Получать контекст из SolAgent-бэкенда перед отправкой в LLM",
+  "@use_retrieval_hint": {
+    "description": "Подсказка переключателя RAG"
+  },
+
+  "serversTitle": "Серверы",
+  "@serversTitle": {
+    "description": "Заголовок экрана серверов"
+  },
+  "serversEmpty": "Нет серверов",
+  "@serversEmpty": {
+    "description": "Сообщение пустого списка серверов"
+  },
+  "serversEmptyHint": "Добавьте первый сервер, нажав +",
+  "@serversEmptyHint": {
+    "description": "Подсказка пустого списка серверов"
+  },
+  "serversAddButton": "Добавить сервер",
+  "@serversAddButton": {
+    "description": "Метка кнопки добавления сервера"
+  },
+  "serversLabelField": "Метка",
+  "@serversLabelField": {
+    "description": "Подсказка поля метки сервера"
+  },
+  "serversHostField": "Хост",
+  "@serversHostField": {
+    "description": "Подсказка поля хоста сервера"
+  },
+  "serversPortField": "Порт",
+  "@serversPortField": {
+    "description": "Подсказка поля порта сервера"
+  },
+  "serversUsernameField": "Имя пользователя",
+  "@serversUsernameField": {
+    "description": "Подсказка поля имени пользователя"
+  },
+  "serversGenerateKeyButton": "Сгенерировать SSH-ключ",
+  "@serversGenerateKeyButton": {
+    "description": "Метка кнопки генерации SSH-ключа"
+  },
+  "serversCopyPublicKeyButton": "Копировать",
+  "@serversCopyPublicKeyButton": {
+    "description": "Метка кнопки копирования публичного ключа"
+  },
+  "serversCopySuccess": "Публичный ключ скопирован",
+  "@serversCopySuccess": {
+    "description": "Подтверждение копирования публичного ключа"
+  },
+  "serversAuthorizedKeysHint": "Добавьте этот ключ в ~/.ssh/authorized_keys на сервере:",
+  "@serversAuthorizedKeysHint": {
+    "description": "Инструкция по добавлению публичного ключа в authorized_keys"
+  },
+  "serversKeyGenerated": "SSH-ключ сгенерирован",
+  "@serversKeyGenerated": {
+    "description": "Заголовок диалога сгенерированного ключа"
+  },
+  "serversPublicKeyLabel": "Публичный ключ:",
+  "@serversPublicKeyLabel": {
+    "description": "Метка публичного ключа в диалоге"
+  },
+  "serversDone": "Готово",
+  "@serversDone": {
+    "description": "Метка кнопки готово"
+  },
+  "serversStorageError": "Ошибка хранилища",
+  "@serversStorageError": {
+    "description": "Заголовок диалога ошибки хранилища"
+  },
+  "serversStorageErrorHint": "На Linux требуется libsecret (GNOME Keyring / KWallet) для безопасного хранения.\nУстановите: sudo apt install libsecret-1-dev",
+  "@serversStorageErrorHint": {
+    "description": "Подсказка о требовании libsecret на Linux"
+  },
+  "serversGenerateError": "Не удалось сгенерировать ключ: {error}",
+  "@serversGenerateError": {
+    "description": "Ошибка генерации ключа",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "terminalConnecting": "Подключение...",
+  "@terminalConnecting": {
+    "description": "Статус подключения терминала"
+  },
+  "terminalConnected": "Подключено",
+  "@terminalConnected": {
+    "description": "Статус подключённого терминала"
+  },
+  "terminalDisconnected": "Отключено",
+  "@terminalDisconnected": {
+    "description": "Статус отключённого терминала"
+  },
+  "terminalError": "Ошибка терминала",
+  "@terminalError": {
+    "description": "Статус ошибки терминала"
+  },
+  "terminalRetryButton": "Повторить",
+  "@terminalRetryButton": {
+    "description": "Метка кнопки повторного подключения"
+  },
+  "terminalDisconnectButton": "Отключить",
+  "@terminalDisconnectButton": {
+    "description": "Метка кнопки отключения"
+  },
+
+  "hostKeyDialogTitle": "Проверка ключа хоста",
+  "@hostKeyDialogTitle": {
+    "description": "Заголовок диалога проверки ключа хоста"
+  },
+  "hostKeyDialogFingerprintLabel": "Fingerprint:",
+  "@hostKeyDialogFingerprintLabel": {
+    "description": "Метка fingerprint в диалоге"
+  },
+  "hostKeyDialogTrustButton": "Доверять",
+  "@hostKeyDialogTrustButton": {
+    "description": "Метка кнопки доверять ключ хоста"
+  },
+  "hostKeyDialogCancelButton": "Отмена",
+  "@hostKeyDialogCancelButton": {
+    "description": "Метка кнопки отмены диалога"
+  },
+
+  "errorHostKeyNotTrusted": "Ключ хоста не доверен",
+  "@errorHostKeyNotTrusted": {
+    "description": "Ошибка недоверенного ключа хоста"
+  },
+  "errorHostKeyMismatch": "Несоответствие ключа хоста",
+  "@errorHostKeyMismatch": {
+    "description": "Ошибка несоответствия ключа хоста"
+  },
+  "errorConnectionFailed": "Соединение не установлено",
+  "@errorConnectionFailed": {
+    "description": "Ошибка соединения"
+  },
+  "errorAuthFailed": "Ошибка аутентификации",
+  "@errorAuthFailed": {
+    "description": "Ошибка аутентификации"
+  },
+  "errorKeyNotFound": "SSH-ключ не найден",
+  "@errorKeyNotFound": {
+    "description": "Ошибка отсутствия SSH-ключа"
+  },
+  "errorExternal": "{message}",
+  "@errorExternal": {
+    "description": "Внешняя ошибка (сообщение показывается как есть)",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+
+  "serversDeleteConfirmTitle": "Удалить сервер",
+  "@serversDeleteConfirmTitle": {
+    "description": "Заголовок диалога удаления сервера"
+  },
+  "serversDeleteConfirmButton": "Удалить",
+  "@serversDeleteConfirmButton": {
+    "description": "Метка кнопки удаления"
+  },
+  "serversDeleteCancelButton": "Отмена",
+  "@serversDeleteCancelButton": {
+    "description": "Метка кнопки отмены удаления"
+  },
+  "serverTerminalTooltip": "Открыть терминал",
+  "@serverTerminalTooltip": {
+    "description": "Подсказка кнопки терминала"
+  },
+  "serversLoadError": "Не удалось загрузить профили серверов: {error}",
+  "@serversLoadError": {
+    "description": "Ошибка загрузки профилей серверов",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "hostKeyDialogMessage": "Ключ этого хоста ранее не был доверен. Доверять ему и подключиться?",
+  "@hostKeyDialogMessage": {
+    "description": "Сообщение в диалоге проверки ключа хоста"
+  },
+  "deleteConfirmMessage": "Удалить \"{label}\"? SSH-ключ останется в защищённом хранилище.",
+  "@deleteConfirmMessage": {
+    "description": "Сообщение подтверждения удаления сервера с плейсхолдером метки",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "toggleKeyVisible": "Показать публичный ключ",
+  "@toggleKeyVisible": {
+    "description": "Кнопка показа публичного ключа в диалоге добавления"
+  },
+  "toggleKeyHidden": "Скрыть ключ",
+  "@toggleKeyHidden": {
+    "description": "Кнопка скрытия публичного ключа в диалоге добавления"
+  },
+
+  "bootstrapPasswordLabel": "Пароль сервера",
+  "@bootstrapPasswordLabel": {
+    "description": "Метка поля пароля для bootstrap"
+  },
+  "bootstrapPasswordHint": "Пароль для SSH-аутентификации",
+  "@bootstrapPasswordHint": {
+    "description": "Подсказка поля пароля для bootstrap"
+  },
+  "bootstrapInstallKeyCheckbox": "Сгенерировать ключ и установить на сервер",
+  "@bootstrapInstallKeyCheckbox": {
+    "description": "Метка чекбокса для bootstrap-установки ключа"
+  },
+  "bootstrapInstalling": "Установка ключа на сервер...",
+  "@bootstrapInstalling": {
+    "description": "Статус во время установки ключа"
+  },
+  "bootstrapVerifying": "Проверка входа по ключу...",
+  "@bootstrapVerifying": {
+    "description": "Статус во время проверки входа по ключу"
+  },
+  "bootstrapSuccess": "Ключ установлен успешно",
+  "@bootstrapSuccess": {
+    "description": "Сообщение об успехе bootstrap"
+  },
+  "bootstrapFailedTitle": "Не удалось установить ключ",
+  "@bootstrapFailedTitle": {
+    "description": "Заголовок диалога ошибки bootstrap"
+  },
+  "bootstrapAuthFailedMessage": "Ошибка аутентификации. Проверьте пароль и попробуйте снова.",
+  "@bootstrapAuthFailedMessage": {
+    "description": "Общее сообщение об ошибке аутентификации для bootstrap"
+  },
+  "bootstrapVerifyFailedMessage": "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно.",
+  "@bootstrapVerifyFailedMessage": {
+    "description": "Сообщение об ошибке проверки ключа для bootstrap"
+  },
+  "bootstrapPasswordRequired": "Введите пароль сервера для продолжения",
+  "@bootstrapPasswordRequired": {
+    "description": "Ошибка когда пароль пуст для bootstrap"
+  },
+  "bootstrapRetryButton": "Повторить",
+  "@bootstrapRetryButton": {
+    "description": "Кнопка повторить для ошибки bootstrap"
+  },
+  "bootstrapServerNoPasswordAuth": "Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа.",
+  "@bootstrapServerNoPasswordAuth": {
+    "description": "Сообщение когда на сервере PasswordAuthentication no"
+  },
+  "reinstallKeyMenuItem": "Переустановить ключ",
+  "@reinstallKeyMenuItem": {
+    "description": "Пункт меню для переустановки SSH-ключа на сервере"
+  }
+}
