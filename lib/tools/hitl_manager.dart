@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
-import '../tool.dart';
+import 'tool.dart';
 
 /// Результат HITL-подтверждения
 enum HitlResult {

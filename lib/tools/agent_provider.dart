@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../ssh/ssh_client_service.dart';
@@ -36,7 +37,7 @@ class AgentNotifier extends StateNotifier<List<AgentMessage>> {
   final SettingsNotifier _settingsNotifier;
 
   AgentNotifier(this._sshService, this._settingsNotifier)
-      : state = [];
+      : super([]);
 
   /// Добавить сообщение
   void _addMessage(AgentMessage message) {
@@ -97,7 +98,7 @@ class AgentNotifier extends StateNotifier<List<AgentMessage>> {
 final agentProvider =
     StateNotifierProvider<AgentNotifier, List<AgentMessage>>((ref) {
   final sshService = ref.watch(sshClientServiceProvider);
-  final settingsNotifier = ref.watch(settingsProvider);
+  final settingsNotifier = ref.watch(settingsProvider.notifier);
 
   return AgentNotifier(sshService, settingsNotifier);
 });
