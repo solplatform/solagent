@@ -16,7 +16,7 @@ class RetrieveResult {
 /// Ответ: {"domain": str, "chunks": [{"text", "source", "score"}]}
 ///
 /// URL определяется автоматически из SettingsNotifier.effectiveBackendUrl:
-///   kDebugMode   → http://localhost:8000
+///   kDebugMode   → https://dev.solplatform.pro
 ///   kReleaseMode → https://api.solplatform.pro
 class BackendService {
   final Dio _dio;

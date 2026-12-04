@@ -148,7 +148,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     // Effective backend URL — read-only display
     final effectiveBackendUrl = kDebugMode
-        ? 'http://localhost:8000'
+        ? 'https://dev.solplatform.pro'
         : 'https://api.solplatform.pro';
 
     return Scaffold(

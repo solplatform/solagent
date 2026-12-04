@@ -493,11 +493,11 @@ class SettingsNotifier extends StateNotifier<Settings> {
 
   /// Effective backend URL — определяется автоматически по режиму сборки.
   ///
-  /// kDebugMode   → http://localhost:8000  (разработка)
+  /// kDebugMode   → https://dev.solplatform.pro  (разработка)
   /// kReleaseMode → https://api.solplatform.pro  (продакшн)
   static String get effectiveBackendUrl {
     if (kDebugMode) {
-      return 'http://localhost:8000';
+      return 'https://dev.solplatform.pro';
     }
     return 'https://api.solplatform.pro';
   }
