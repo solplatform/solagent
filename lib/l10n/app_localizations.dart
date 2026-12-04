@@ -5,8 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
-import 'package:sol_agent/l10n/app_localizations_en.dart';
-import 'package:sol_agent/l10n/app_localizations_ru.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_ru.dart';
 
 // ignore_for_file: type=lint
 
@@ -18,7 +18,7 @@ import 'package:sol_agent/l10n/app_localizations_ru.dart';
 /// `supportedLocales` list. For example:
 ///
 /// ```dart
-/// import 'gen_l10n/app_localizations.dart';
+/// import 'l10n/app_localizations.dart';
 ///
 /// return MaterialApp(
 ///   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -817,6 +817,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reinstall key'**
   String get reinstallKeyMenuItem;
+
+  /// Title for HITL confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Dangerous Action'**
+  String get hitlConfirmTitle;
+
+  /// Approve button in HITL dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get hitlApprove;
+
+  /// Reject button in HITL dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get hitlReject;
 }
 
 class _AppLocalizationsDelegate

@@ -506,5 +506,17 @@
   "reinstallKeyMenuItem": "Reinstall key",
   "@reinstallKeyMenuItem": {
     "description": "Menu item to reinstall SSH key on server"
+  },
+  "hitlConfirmTitle": "Confirm Dangerous Action",
+  "@hitlConfirmTitle": {
+    "description": "Title for HITL confirmation dialog"
+  },
+  "hitlApprove": "Approve",
+  "@hitlApprove": {
+    "description": "Approve button in HITL dialog"
+  },
+  "hitlReject": "Reject",
+  "@hitlReject": {
+    "description": "Reject button in HITL dialog"
   }
 }

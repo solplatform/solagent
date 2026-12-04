@@ -1,6 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-import 'package:sol_agent/l10n/app_localizations.dart';
+import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
@@ -385,4 +385,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reinstallKeyMenuItem => 'Reinstall key';
+
+  @override
+  String get hitlConfirmTitle => 'Confirm Dangerous Action';
+
+  @override
+  String get hitlApprove => 'Approve';
+
+  @override
+  String get hitlReject => 'Reject';
 }

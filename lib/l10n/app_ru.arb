@@ -506,5 +506,17 @@
   "reinstallKeyMenuItem": "Переустановить ключ",
   "@reinstallKeyMenuItem": {
     "description": "Пункт меню для переустановки SSH-ключа на сервере"
+  },
+  "hitlConfirmTitle": "Подтверждение опасного действия",
+  "@hitlConfirmTitle": {
+    "description": "Заголовок для диалога подтверждения HITL"
+  },
+  "hitlApprove": "Подтвердить",
+  "@hitlApprove": {
+    "description": "Кнопка подтверждения в диалоге HITL"
+  },
+  "hitlReject": "Отклонить",
+  "@hitlReject": {
+    "description": "Кнопка отклонения в диалоге HITL"
   }
 }
