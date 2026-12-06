@@ -1,5 +1,3 @@
-// ignore: unused_import
-import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -67,6 +65,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get theme => 'Тема';
+
+  @override
+  String get locale_system => 'Системный';
 
   @override
   String get theme_system => 'Системная';
@@ -165,8 +166,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ready_to_chat => 'Готов к общению';
 
   @override
-  String get vpn_warning =>
-      'Возможно отключение VPN. Некоторые провайдеры недоступны из России.';
+  String get vpn_warning => 'Возможно отключение VPN. Некоторые провайдеры недоступны из России.';
 
   @override
   String get copy => 'Копировать';
@@ -199,8 +199,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get use_retrieval => 'Использовать базу знаний (RAG)';
 
   @override
-  String get use_retrieval_hint =>
-      'Получать контекст из SolAgent-бэкенда перед отправкой в LLM';
+  String get use_retrieval_hint => 'Получать контекст из SolAgent-бэкенда перед отправкой в LLM';
 
   @override
   String get serversTitle => 'Серверы';
@@ -236,8 +235,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serversCopySuccess => 'Публичный ключ скопирован';
 
   @override
-  String get serversAuthorizedKeysHint =>
-      'Добавьте этот ключ в ~/.ssh/authorized_keys на сервере:';
+  String get serversAuthorizedKeysHint => 'Добавьте этот ключ в ~/.ssh/authorized_keys на сервере:';
 
   @override
   String get serversKeyGenerated => 'SSH-ключ сгенерирован';
@@ -252,8 +250,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serversStorageError => 'Ошибка хранилища';
 
   @override
-  String get serversStorageErrorHint =>
-      'На Linux требуется libsecret (GNOME Keyring / KWallet) для безопасного хранения.\nУстановите: sudo apt install libsecret-1-dev';
+  String get serversStorageErrorHint => 'На Linux требуется libsecret (GNOME Keyring / KWallet) для безопасного хранения.\nУстановите: sudo apt install libsecret-1-dev';
 
   @override
   String serversGenerateError(String error) {
@@ -328,8 +325,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get hostKeyDialogMessage =>
-      'Ключ этого хоста ранее не был доверен. Доверять ему и подключиться?';
+  String get hostKeyDialogMessage => 'Ключ этого хоста ранее не был доверен. Доверять ему и подключиться?';
 
   @override
   String deleteConfirmMessage(String label) {
@@ -349,8 +345,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bootstrapPasswordHint => 'Пароль для SSH-аутентификации';
 
   @override
-  String get bootstrapInstallKeyCheckbox =>
-      'Сгенерировать ключ и установить на сервер';
+  String get bootstrapInstallKeyCheckbox => 'Сгенерировать ключ и установить на сервер';
 
   @override
   String get bootstrapInstalling => 'Установка ключа на сервер...';
@@ -365,23 +360,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bootstrapFailedTitle => 'Не удалось установить ключ';
 
   @override
-  String get bootstrapAuthFailedMessage =>
-      'Ошибка аутентификации. Проверьте пароль и попробуйте снова.';
+  String get bootstrapAuthFailedMessage => 'Ошибка аутентификации. Проверьте пароль и попробуйте снова.';
 
   @override
-  String get bootstrapVerifyFailedMessage =>
-      'Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно.';
+  String get bootstrapVerifyFailedMessage => 'Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно.';
 
   @override
-  String get bootstrapPasswordRequired =>
-      'Введите пароль сервера для продолжения';
+  String get bootstrapPasswordRequired => 'Введите пароль сервера для продолжения';
 
   @override
   String get bootstrapRetryButton => 'Повторить';
 
   @override
-  String get bootstrapServerNoPasswordAuth =>
-      'Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа.';
+  String get bootstrapServerNoPasswordAuth => 'Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа.';
 
   @override
   String get reinstallKeyMenuItem => 'Переустановить ключ';

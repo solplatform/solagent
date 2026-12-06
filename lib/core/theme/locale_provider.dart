@@ -6,12 +6,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _localeKey = 'app_locale';
 
 /// Провайдер для управления языком.
-final localeProvider = StateNotifierProvider<LocaleNotifier, Locale>(
+///
+/// Null — язык не выбран, MaterialApp подхватит системный через
+/// localeResolutionCallback.
+/// Locale — пользователь явно выбрал язык в настройках.
+final localeProvider = StateNotifierProvider<LocaleNotifier, Locale?>(
   (ref) => LocaleNotifier(),
 );
 
-class LocaleNotifier extends StateNotifier<Locale> {
-  LocaleNotifier() : super(const Locale('en')) {
+class LocaleNotifier extends StateNotifier<Locale?> {
+  LocaleNotifier() : super(null) {
     _load();
   }
 
@@ -27,13 +31,20 @@ class LocaleNotifier extends StateNotifier<Locale> {
     await prefs.setString(_localeKey, locale.languageCode);
   }
 
-  Locale _parse(String? value) {
+  Future<void> resetToSystem() async {
+    state = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_localeKey);
+  }
+
+  Locale? _parse(String? value) {
     switch (value) {
       case 'ru':
         return const Locale('ru');
       case 'en':
-      default:
         return const Locale('en');
+      default:
+        return null;
     }
   }
 }

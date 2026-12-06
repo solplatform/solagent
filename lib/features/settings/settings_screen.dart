@@ -545,18 +545,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const Icon(Icons.language, size: 20),
               const SizedBox(width: 12),
               Text(
-                '${l10n.language}: ${locale.languageCode.toUpperCase()}',
+                '${l10n.language}: ${(locale?.languageCode ?? 'system').toUpperCase()}',
                 style: theme.textTheme.bodyMedium,
               ),
               const Spacer(),
               SegmentedButton<String>(
                 segments: [
+                  ButtonSegment(value: 'system', label: Text(l10n.locale_system)),
                   ButtonSegment(value: 'en', label: Text(l10n.english)),
                   ButtonSegment(value: 'ru', label: Text(l10n.russian)),
                 ],
-                selected: {locale.languageCode},
+                selected: {locale?.languageCode ?? 'system'},
                 onSelectionChanged: (s) {
-                  ref.read(localeProvider.notifier).setLocale(Locale(s.first));
+                  final code = s.first;
+                  if (code == 'system') {
+                    ref.read(localeProvider.notifier).resetToSystem();
+                  } else {
+                    ref.read(localeProvider.notifier).setLocale(Locale(code));
+                  }
                 },
                 style: ButtonStyle(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,

@@ -80,6 +80,10 @@
   "@theme": {
     "description": "Метка настройки темы"
   },
+  "locale_system": "Системный",
+  "@locale_system": {
+    "description": "Опция системного языка"
+  },
   "theme_system": "Системная",
   "@theme_system": {
     "description": "Опция системной темы"

@@ -80,6 +80,10 @@
   "@theme": {
     "description": "Theme setting label"
   },
+  "locale_system": "System",
+  "@locale_system": {
+    "description": "System language option"
+  },
   "theme_system": "System",
   "@theme_system": {
     "description": "System theme option"

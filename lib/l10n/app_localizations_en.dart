@@ -1,5 +1,3 @@
-// ignore: unused_import
-import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -67,6 +65,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get theme => 'Theme';
+
+  @override
+  String get locale_system => 'System';
 
   @override
   String get theme_system => 'System';
@@ -165,8 +166,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ready_to_chat => 'Ready to chat';
 
   @override
-  String get vpn_warning =>
-      'Possible VPN disconnect. Some providers are unavailable from Russia.';
+  String get vpn_warning => 'Possible VPN disconnect. Some providers are unavailable from Russia.';
 
   @override
   String get copy => 'Copy';
@@ -199,8 +199,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get use_retrieval => 'Use knowledge base (RAG)';
 
   @override
-  String get use_retrieval_hint =>
-      'Fetch context from SolAgent backend before sending to LLM';
+  String get use_retrieval_hint => 'Fetch context from SolAgent backend before sending to LLM';
 
   @override
   String get serversTitle => 'Servers';
@@ -236,8 +235,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serversCopySuccess => 'Public key copied';
 
   @override
-  String get serversAuthorizedKeysHint =>
-      'Add this key to ~/.ssh/authorized_keys on the server:';
+  String get serversAuthorizedKeysHint => 'Add this key to ~/.ssh/authorized_keys on the server:';
 
   @override
   String get serversKeyGenerated => 'SSH key generated';
@@ -252,8 +250,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serversStorageError => 'Storage error';
 
   @override
-  String get serversStorageErrorHint =>
-      'On Linux, libsecret (GNOME Keyring / KWallet) is required for secure storage.\nInstall: sudo apt install libsecret-1-dev';
+  String get serversStorageErrorHint => 'On Linux, libsecret (GNOME Keyring / KWallet) is required for secure storage.\nInstall: sudo apt install libsecret-1-dev';
 
   @override
   String serversGenerateError(String error) {
@@ -328,8 +325,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hostKeyDialogMessage =>
-      'This host key is not previously trusted. Do you want to trust it and connect?';
+  String get hostKeyDialogMessage => 'This host key is not previously trusted. Do you want to trust it and connect?';
 
   @override
   String deleteConfirmMessage(String label) {
@@ -349,8 +345,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootstrapPasswordHint => 'Password for SSH authentication';
 
   @override
-  String get bootstrapInstallKeyCheckbox =>
-      'Generate key and install on server';
+  String get bootstrapInstallKeyCheckbox => 'Generate key and install on server';
 
   @override
   String get bootstrapInstalling => 'Installing key on server...';
@@ -365,23 +360,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootstrapFailedTitle => 'Key installation failed';
 
   @override
-  String get bootstrapAuthFailedMessage =>
-      'Authentication failed. Check the password and try again.';
+  String get bootstrapAuthFailedMessage => 'Authentication failed. Check the password and try again.';
 
   @override
-  String get bootstrapVerifyFailedMessage =>
-      'Key login verification failed. The key may not have been installed correctly.';
+  String get bootstrapVerifyFailedMessage => 'Key login verification failed. The key may not have been installed correctly.';
 
   @override
-  String get bootstrapPasswordRequired =>
-      'Enter the server password to continue';
+  String get bootstrapPasswordRequired => 'Enter the server password to continue';
 
   @override
   String get bootstrapRetryButton => 'Retry';
 
   @override
-  String get bootstrapServerNoPasswordAuth =>
-      'This server does not support password authentication. Use manual key installation instead.';
+  String get bootstrapServerNoPasswordAuth => 'This server does not support password authentication. Use manual key installation instead.';
 
   @override
   String get reinstallKeyMenuItem => 'Reinstall key';
