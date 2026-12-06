@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -36,8 +38,20 @@ class SshKeyStorage {
   Future<void> savePrivateKey(String id, String pem) async {
     // Обрезаем PEM-заголовки — храним как чистый base64
     final raw = _stripPemHeaders(pem);
+    debugPrint('SSH KEY SAVE: pem length=${pem.length}, raw(base64) length=${raw.length}');
+    // Проверяем roundtrip
+    try {
+      final roundtrip = base64Encode(base64Decode(raw));
+      debugPrint('SSH KEY SAVE: base64 roundtrip OK, roundtrip length=${roundtrip.length}');
+      if (roundtrip.length != raw.length) {
+        debugPrint('SSH KEY SAVE: WARNING! roundtrip length mismatch: ${raw.length} -> $roundtrip');
+      }
+    } on Exception catch (e) {
+      debugPrint('SSH KEY SAVE: base64 roundtrip ERROR: $e');
+    }
     try {
       await _storage.write(key: '$_privateKeyPrefix$id', value: raw);
+      debugPrint('SSH KEY SAVE: stored OK');
     } on Exception catch (e) {
       throw SshKeyStorageException(
         code: SshErrorCode.external,
@@ -56,8 +70,20 @@ class SshKeyStorage {
     try {
       final raw = await _storage.read(key: '$_privateKeyPrefix$id');
       if (raw == null || raw.isEmpty) return null;
-      // Добавляем PEM-заголовки
-      return _wrapPem(raw);
+      debugPrint('SSH KEY: raw length=${raw.length} chars');
+      // Проверяем что raw — это валидный base64
+      try {
+        final decoded = base64Decode(raw);
+        debugPrint('SSH KEY: base64 decode OK, decoded=${decoded.length} bytes');
+      } on Exception catch (e) {
+        debugPrint('SSH KEY: base64 DECODE ERROR: $e');
+        debugPrint('SSH KEY: raw first 80 chars: ${raw.substring(0, raw.length > 80 ? 80 : raw.length)}');
+      }
+      final pem = _wrapPem(raw);
+      debugPrint('SSH KEY: PEM header=${pem.substring(0, pem.indexOf('\n'))}');
+      debugPrint('SSH KEY: PEM footer=${pem.substring(pem.lastIndexOf('\n') + 1)}');
+      debugPrint('SSH KEY: PEM total length=${pem.length} chars');
+      return pem;
     } on Exception catch (e) {
       throw SshKeyStorageException(
         code: SshErrorCode.external,
@@ -107,6 +133,26 @@ class SshKeyStorage {
       // Не бросаем — список ключей вторичен, приватный ключ сохранён выше
       debugPrint('Warning: failed to update SSH key IDs list: $e');
     }
+  }
+
+  /// Импортировать приватный ключ из PEM-строки
+  ///
+  /// [id] — уникальный идентификатор ключа (например, UUID)
+  /// [pem] — PEM-формат приватного ключа
+  Future<void> importPrivateKey(String id, String pem) async {
+    // Обрезаем PEM-заголовки — храним как чистый base64
+    final raw = _stripPemHeaders(pem);
+    try {
+      await _storage.write(key: '$_privateKeyPrefix$id', value: raw);
+    } on Exception catch (e) {
+      throw SshKeyStorageException(
+        code: SshErrorCode.external,
+        rawMessage: 'Failed to import private key to secure storage: $e',
+      );
+    }
+
+    // Добавляем id в список
+    await _addKeyId(id);
   }
 
   /// Удалить id из списка

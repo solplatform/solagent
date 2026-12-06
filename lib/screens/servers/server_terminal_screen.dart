@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:dartssh2/dartssh2.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
+
+import 'package:dartssh2/dartssh2.dart';
 
 import '../../l10n/l10n.dart';
 import '../../ssh/host_key_store.dart';
@@ -42,7 +47,21 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
   String? _privateKey;
   Timer? _resizeTimer;
 
-  final FocusNode _focusNode = FocusNode();
+  // Буферизация вывода до готовности TerminalView
+  final _pendingOutput = StringBuffer();
+  bool _viewReady = false;
+
+
+
+  /// Записать вывод в терминал (с буферизацией до готовности view)
+  void _writeOutput(String data) {
+    debugPrint('OUTPUT: ${data.length} bytes, viewReady=$_viewReady');
+    if (_viewReady) {
+      _terminal.write(data);
+    } else {
+      _pendingOutput.write(data);
+    }
+  }
 
   @override
   void initState() {
@@ -58,10 +77,11 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     _sshService.onStateChanged.listen((state) {
       if (mounted) {
         setState(() => _connectionState = state);
-        // После успешного подключения открываем shell
-        if (state == SshConnectionState.connected) {
-          _openShell();
-        }
+      // После успешного подключения открываем shell
+      if (state == SshConnectionState.connected) {
+        print('STATE: connected — opening shell');
+        _openShell();
+      }
       }
     });
 
@@ -265,7 +285,10 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
 
   /// Обработка выхода из терминала (пользователь вводит данные)
   void _onTerminalOutput(String data) {
-    _session?.stdin.add(Uint8List.fromList(data.codeUnits));
+    debugPrint('INPUT: ${data.length} chars, first=${data.isEmpty ? "(empty)" : data.codeUnitAt(0).toString()}');
+    if (_session != null) {
+      _session!.stdin.add(latin1.encode(data));
+    }
   }
 
   /// Обработка resize терминала
@@ -275,11 +298,22 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     int pixelWidth,
     int pixelHeight,
   ) {
-    // Периодически отправляем resize
+    // Активация view и отправка буферизованного вывода
+    if (width > 0 && height > 0 && !_viewReady) {
+      _viewReady = true;
+      if (_pendingOutput.isNotEmpty) {
+        _terminal.write(_pendingOutput.toString());
+        _pendingOutput.clear();
+      }
+    }
+
+    // Отправляем правильный PTY resize через SSH channel request
     _resizeTimer?.cancel();
     _resizeTimer = Timer(const Duration(milliseconds: 500), () {
-      final resizeCmd = '\x1b[8;${height};${width}t';
-      _session?.stdin.add(Uint8List.fromList(resizeCmd.codeUnits));
+      if (_session != null) {
+        _session!.resizeTerminal(width, height, pixelWidth, pixelHeight);
+        debugPrint('RESIZE: ${width}x${height} px=${pixelWidth}x${pixelHeight}');
+      }
     });
   }
 
@@ -287,18 +321,14 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
   void _subscribeToSession(SSHSession session) {
     _session = session;
 
-    // Подписываемся на stdout
+    // Подписываемся на stdout — используем буферизованный вывод
     session.stdout.listen((data) {
-      if (mounted) {
-        _terminal.write(String.fromCharCodes(data));
-      }
+      _writeOutput(utf8.decode(data));
     });
 
-    // Подписываемся на stderr
+    // Подписываемся на stderr — используем буферизованный вывод
     session.stderr.listen((data) {
-      if (mounted) {
-        _terminal.write(String.fromCharCodes(data));
-      }
+      _writeOutput(utf8.decode(data));
     });
 
     // Подписываемся на выход сессии
@@ -313,12 +343,92 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     });
   }
 
+  /// Показать диалог импорта ключа
+  void _showImportKeyDialog() {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import SSH Key'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Paste your private key in OpenSSH format:\n\n'
+              '-----BEGIN OPENSSH PRIVATE KEY-----\n'
+              '...\n'
+              '-----END OPENSSH PRIVATE KEY-----',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              maxLines: 8,
+              decoration: const InputDecoration(
+                hintText: 'Paste key here...',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final pem = controller.text.trim();
+              if (pem.isEmpty) return;
+              try {
+                final id = widget.profile.keyId;
+                await widget.keyStorage.importPrivateKey(id, pem);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Key imported successfully'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                  // Переподключаемся с новым ключом
+                  setState(() => _connectionState = SshConnectionState.disconnected);
+                  await _loadAndConnect();
+                }
+              } on Exception catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Import failed: $e'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Подключиться и открыть shell
   Future<void> _openShell() async {
     try {
       final session = await _sshService.shell(cols: 80, rows: 24);
+      _subscribeToSession(session);
+      // Тест: отправить команду чтобы проверить stdout
+      session.stdin.add(Uint8List.fromList(utf8.encode('echo SHELL_OK\n')));
+      // Сообщить что shell открыт
       if (mounted) {
-        _subscribeToSession(session);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Shell opened'),
+            duration: Duration(seconds: 3),
+            backgroundColor: Colors.green,
+          ),
+        );
       }
     } on SshConnectionException catch (e) {
       if (mounted) {
@@ -346,7 +456,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _resizeTimer?.cancel();
-    _focusNode.dispose();
 
     // Закрываем сессию и клиент
     _session?.stdin.close();
@@ -416,12 +525,32 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
               ],
             ),
           ),
+          // Кнопка вставки из буфера
+          if (_connectionState == SshConnectionState.connected)
+            IconButton(
+              icon: const Icon(Icons.paste),
+              tooltip: 'Paste',
+              onPressed: _paste,
+            ),
+          // Кнопка импорта ключа
+          IconButton(
+            icon: const Icon(Icons.import_export),
+            tooltip: 'Import SSH key',
+            onPressed: _showImportKeyDialog,
+          ),
           // Кнопка отключения
           if (_connectionState == SshConnectionState.connected)
             IconButton(
               icon: const Icon(Icons.exit_to_app),
               tooltip: l10n.terminalDisconnectButton,
               onPressed: _disconnect,
+            ),
+          // Кнопка теста stdin
+          if (_connectionState == SshConnectionState.connected)
+            IconButton(
+              icon: const Icon(Icons.send),
+              tooltip: 'Send whoami',
+              onPressed: _sendWhoami,
             ),
           // Кнопка повторного подключения
           if (_connectionState == SshConnectionState.error ||
@@ -434,15 +563,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
         ],
       ),
       body: _connectionState == SshConnectionState.connected
-          ? Focus(
-              autofocus: true,
-              focusNode: _focusNode,
-              child: TerminalView(
-                _terminal,
-                theme: TerminalThemes.defaultTheme,
-                autoResize: true,
-              ),
-            )
+          ? _buildTerminalBody()
           : Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -484,6 +605,119 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
               ),
             ),
     );
+  }
+
+  bool get _isDesktop =>
+      !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
+
+  bool get _isMobile =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  /// Desktop fallback: если xterm не видит printable keys через hardwareKeyboardOnly
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+
+    final ch = event.character;
+    if (ch != null && ch.isNotEmpty) {
+      _terminal.textInput(ch);
+      return KeyEventResult.handled;
+    }
+
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.enter) {
+      _terminal.keyInput(TerminalKey.enter);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.backspace) {
+      _terminal.keyInput(TerminalKey.backspace);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.tab) {
+      _terminal.keyInput(TerminalKey.tab);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      _terminal.keyInput(TerminalKey.escape);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      _terminal.keyInput(TerminalKey.arrowUp);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowDown) {
+      _terminal.keyInput(TerminalKey.arrowDown);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      _terminal.keyInput(TerminalKey.arrowLeft);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      _terminal.keyInput(TerminalKey.arrowRight);
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
+  }
+
+  /// Build terminal body — разный для desktop и mobile
+  Widget _buildTerminalBody() {
+    final view = TerminalView(
+      _terminal,
+      theme: TerminalThemes.defaultTheme,
+      autoResize: true,
+      autofocus: true,
+      // Desktop: hardware path. Mobile: IME (CustomTextEdit).
+      hardwareKeyboardOnly: _isDesktop,
+      // На Android часто помогает детект Backspace от IME
+      deleteDetection: _isMobile,
+    );
+
+    // Desktop: явный Focus, чтобы ловить character, если xterm молчит
+    if (_isDesktop) {
+      return Focus(
+        autofocus: true,
+        onKeyEvent: (node, event) => _onKeyEvent(node, event),
+        child: view,
+      );
+    }
+
+    // Mobile: только TerminalView, без внешнего Focus/RawKeyboardListener
+    return view;
+  }
+
+  /// Вставить из буфера обмена
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text ?? '';
+    if (text.isNotEmpty && _session != null) {
+      _session!.stdin.add(Uint8List.fromList(utf8.encode(text)));
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Вставлено: ${text.isEmpty ? "(пусто)" : text}'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  /// Тест: отправить whoami напрямую (минуя клавиатуру)
+  void _sendWhoami() {
+    if (_session != null) {
+      _session!.stdin.add(Uint8List.fromList(utf8.encode('whoami\n')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Отправлен: whoami'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   /// Отключиться

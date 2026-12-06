@@ -61,9 +61,6 @@ class SshBootstrapService {
             // (пользователь уже ввёл пароль, значит он контролирует учётную запись)
             return true;
           },
-          authTimeout: const Duration(seconds: 15),
-          handshakeTimeout: const Duration(seconds: 15),
-          disableHostkeyVerification: false,
         );
       } on SshException {
         rethrow;
@@ -100,7 +97,7 @@ class SshBootstrapService {
           publicKeyAuthorizedKeys,
         );
       } on Exception catch (e) {
-        await passwordClient?.close();
+        passwordClient?.close();
         passwordClient = null;
         return SshBootstrapResult.failure(
           code: SshErrorCode.bootstrapFailed,
@@ -109,7 +106,7 @@ class SshBootstrapService {
       }
 
       // ===== Шаг 3: проверка входа по ключу =====
-      await passwordClient?.close();
+      passwordClient?.close();
       passwordClient = null;
 
       // Закрываем сокет и ждём немного (sshd может кэшировать authorized_keys)
@@ -167,9 +164,6 @@ class SshBootstrapService {
             }
             return true;
           },
-          authTimeout: const Duration(seconds: 15),
-          handshakeTimeout: const Duration(seconds: 15),
-          disableHostkeyVerification: false,
         );
       } on Exception catch (e) {
         final errorStr = e.toString().toLowerCase();
@@ -188,12 +182,12 @@ class SshBootstrapService {
       }
 
       // Если дошли сюда — подключение по ключу успешно
-      await keyClient?.close();
+      keyClient?.close();
       return SshBootstrapResult.success();
     } finally {
       // Best-effort: закрываем password-клиент если остался
       try {
-        await passwordClient?.close();
+        passwordClient?.close();
       } catch (_) {}
       // Best-effort: затираем пароль из памяти
       _password = '';

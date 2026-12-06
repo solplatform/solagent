@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
+import 'package:pinenacl/ed25519.dart';
 
 import 'host_key_store.dart';
 import 'ssh_errors.dart';
@@ -87,21 +89,59 @@ class SshClientService {
       );
 
       // Парсим PEM-ключ
+      debugPrint('SSH: PEM header=${privateKeyPem.substring(0, privateKeyPem.indexOf('\n'))}');
+      debugPrint('SSH: PEM length=${privateKeyPem.length} chars');
       final keyPairs = SSHKeyPair.fromPem(privateKeyPem);
-      final identity = keyPairs.isNotEmpty ? keyPairs.first : null;
+      debugPrint('SSH: KEY PAIRS COUNT: ${keyPairs.length}');
+      if (keyPairs.isNotEmpty) {
+        debugPrint('SSH: KEY TYPE: ${keyPairs.first.type} name=${keyPairs.first.name}');
+      }
 
-      if (identity == null) {
+      if (keyPairs.isEmpty) {
         throw SshConnectionException(
           code: SshErrorCode.external,
-          rawMessage: 'Failed to parse SSH private key',
+          rawMessage:
+              'Failed to parse SSH private key (0 key pairs parsed). PEM header: ${privateKeyPem.substring(0, privateKeyPem.indexOf('\n'))}',
         );
+      }
+
+      // Логируем публичный ключ для сравнения
+      final firstKey = keyPairs.first;
+      final pubKeyBytes = firstKey.toPublicKey().encode();
+      // Извлекаем 32-байтовый публичный ключ
+      final keyStart = 4 + firstKey.type.length + 4;
+      final pubKeyData = pubKeyBytes.sublist(keyStart);
+      debugPrint('SSH: AUTH public key hex=${pubKeyData.map((b) => b.toRadixString(16).padLeft(2, '0')).join('')}');
+      debugPrint('SSH: AUTH public key fingerprint base64=${base64Encode(pubKeyData)}');
+
+      // Тест подписи Ed25519 — проверяем что ключ действительно может подписывать
+      final testMsg = Uint8List.fromList(utf8.encode('ed25519_sign_test'));
+      final signature = firstKey.sign(testMsg);
+      debugPrint('SSH: signing test message ${testMsg.length} bytes');
+      debugPrint('SSH: signature length=${signature.encode().length} bytes');
+      // Проверяем что подпись валидна (если тип — Ed25519)
+      if (firstKey.type == 'ssh-ed25519') {
+        try {
+          final verifyKey = VerifyKey(pubKeyData);
+          final sig = Signature(signature.encode());
+          final valid = verifyKey.verify(signature: sig, message: testMsg);
+          debugPrint('SSH: Ed25519 signature verification: $valid');
+          if (!valid) {
+            debugPrint('SSH: WARNING! Signature is INVALID');
+          }
+        } on Exception catch (e) {
+          debugPrint('SSH: Verification error: $e');
+        }
       }
 
       // Создаём клиент
       _client = SSHClient(
         socket,
         username: profile.username,
-        identities: [identity],
+        identities: [...keyPairs],
+        // Включаем debug-логирование dartssh2
+        printDebug: debugPrint,
+        printTrace: debugPrint,
         // Host key verification callback
         onVerifyHostKey: (type, fingerprint) async {
           final fingerprintSha256 = base64Encode(fingerprint);
@@ -144,10 +184,6 @@ class SshClientService {
           // Ключ совпадает — доверяем
           return true;
         },
-        authTimeout: const Duration(seconds: 15),
-        handshakeTimeout: const Duration(seconds: 15),
-        // Не отключаем верификацию — это небезопасно
-        disableHostkeyVerification: false,
       );
 
       _setState(SshConnectionState.connected);
@@ -176,7 +212,7 @@ class SshClientService {
   /// Отключиться от SSH-сервера
   Future<void> disconnect() async {
     try {
-      await _client?.close();
+      _client?.close();
     } catch (e) {
       debugPrint('Warning: error closing SSH connection: $e');
     }
