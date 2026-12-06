@@ -1,10 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 
 import '../ssh/ssh_client_service.dart';
 import '../ssh/ssh_errors.dart';
-import '../models/server_profile.dart';
 import 'tool.dart';
 
 /// Результат выполнения инструмента
