@@ -507,24 +507,13 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
         title: Text(widget.profile.label),
         centerTitle: true,
         actions: [
-          // Статус
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(statusIcon, size: 16, color: statusColor),
-                const SizedBox(width: 4),
-                Text(
-                  statusText,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: statusColor,
-                  ),
-                ),
-              ],
+          // Кнопка очистки терминала
+          if (_connectionState == SshConnectionState.connected)
+            IconButton(
+              icon: const Icon(Icons.delete_sweep),
+              tooltip: 'Clear terminal',
+              onPressed: _sendClear,
             ),
-          ),
           // Кнопка вставки из буфера
           if (_connectionState == SshConnectionState.connected)
             IconButton(
@@ -544,13 +533,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
               icon: const Icon(Icons.exit_to_app),
               tooltip: l10n.terminalDisconnectButton,
               onPressed: _disconnect,
-            ),
-          // Кнопка очистки терминала
-          if (_connectionState == SshConnectionState.connected)
-            IconButton(
-              icon: const Icon(Icons.delete_sweep),
-              tooltip: 'Clear terminal',
-              onPressed: _sendClear,
             ),
           // Кнопка повторного подключения
           if (_connectionState == SshConnectionState.error ||
