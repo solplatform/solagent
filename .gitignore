@@ -46,3 +46,9 @@ app.*.map.json
 
 # Python virtual env (not needed in Flutter project)
 .venv/
+
+# SSH keys
+*.pem
+*.key
+id_*
+*.pub
