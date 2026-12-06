@@ -545,12 +545,12 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
               tooltip: l10n.terminalDisconnectButton,
               onPressed: _disconnect,
             ),
-          // Кнопка теста stdin
+          // Кнопка очистки терминала
           if (_connectionState == SshConnectionState.connected)
             IconButton(
-              icon: const Icon(Icons.send),
-              tooltip: 'Send whoami',
-              onPressed: _sendWhoami,
+              icon: const Icon(Icons.delete_sweep),
+              tooltip: 'Clear terminal',
+              onPressed: _sendClear,
             ),
           // Кнопка повторного подключения
           if (_connectionState == SshConnectionState.error ||
@@ -705,18 +705,13 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     }
   }
 
-  /// Тест: отправить whoami напрямую (минуя клавиатуру)
-  void _sendWhoami() {
+  /// Отправить команду clear для очистки терминала
+  void _sendClear() {
     if (_session != null) {
-      _session!.stdin.add(Uint8List.fromList(utf8.encode('whoami\n')));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Отправлен: whoami'),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
+      // ANSI escape-последовательность для полной очистки экрана
+      _session!.stdin.add(
+        Uint8List.fromList(utf8.encode('\x1b[2J\x1b[H')),
+      );
     }
   }
 
