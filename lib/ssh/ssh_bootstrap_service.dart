@@ -236,7 +236,10 @@ class SshBootstrapService {
 
     if (!keyExists) {
       // 3. Дописываем ключ через base64 — безопасно для любых символов
-      final keyB64 = base64Encode(utf8.encode(publicKeyAuthorizedKeys));
+      // Важно: если файл не пустой, добавляем \n чтобы ключ не склеился с предыдущим
+      final newline = existingKeys.isEmpty ? '' : '\n';
+      final keyWithNewline = '$newline$publicKeyAuthorizedKeys';
+      final keyB64 = base64Encode(utf8.encode(keyWithNewline));
       await client.execute(
         'echo "$keyB64" | base64 -d >> ~/.ssh/authorized_keys',
       );
