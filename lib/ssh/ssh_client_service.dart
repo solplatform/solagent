@@ -60,6 +60,79 @@ class SshClientService {
   /// Текущий подключённый клиент (null если не подключён)
   SSHClient? get client => _client;
 
+  /// Подключиться к SSH-серверу с паролем
+  ///
+  /// [profile] — профиль сервера (host, port, username)
+  /// [password] — пароль для аутентификации
+  /// [onUnknownHostKey] — колбэк для верификации неизвестного хостового ключа.
+  Future<void> connectWithPassword(
+    ServerProfile profile,
+    String password, {
+    required Future<bool> Function(String fingerprintSha256) onUnknownHostKey,
+  }) async {
+    await disconnect();
+    _setState(SshConnectionState.connecting);
+
+    try {
+      final resolved = await resolveHost(profile.host);
+      final socket = await SSHSocket.connect(
+        resolved.address.address,
+        profile.port,
+        timeout: const Duration(seconds: 15),
+      );
+
+      _client = SSHClient(
+        socket,
+        username: profile.username,
+        identities: [],
+        printDebug: debugPrint,
+        printTrace: debugPrint,
+        onVerifyHostKey: (type, fingerprint) async {
+          final fingerprintSha256 = base64Encode(fingerprint);
+          final trusted = await onUnknownHostKey(fingerprintSha256);
+          if (trusted) {
+            final hostKeyStore = HostKeyStore();
+            await hostKeyStore.saveHostKey(
+              profile.host,
+              profile.port,
+              fingerprintSha256,
+            );
+          }
+          return trusted;
+        },
+      );
+
+      try {
+        await _client!.authenticated;
+      } on SSHAuthFailError {
+        throw SshConnectionException(
+          code: SshErrorCode.authFailed,
+          rawMessage: 'Неверный пароль. Проверьте настройки сервера.',
+        );
+      }
+
+      _setState(SshConnectionState.connected);
+    } on SshConnectionException {
+      rethrow;
+    } on Exception catch (e) {
+      _setState(SshConnectionState.error);
+      final errorStr = e.toString().toLowerCase();
+      if (errorStr.contains('no address associated') ||
+          errorStr.contains('host lookup') ||
+          errorStr.contains('name or service not known')) {
+        throw SshConnectionException(
+          code: SshErrorCode.external,
+          rawMessage:
+              'Не удалось разрешить hostname: ${profile.host}. Проверьте подключение к интернету.',
+        );
+      }
+      throw SshConnectionException(
+        code: SshErrorCode.external,
+        rawMessage: 'Ошибка подключения: $e',
+      );
+    }
+  }
+
   /// Подключиться к SSH-серверу
   ///
   /// [profile] — профиль сервера (host, port, username)

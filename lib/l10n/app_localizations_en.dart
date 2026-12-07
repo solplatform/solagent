@@ -391,4 +391,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hitlReject => 'Reject';
+
+  @override
+  String get toolsDebugTitle => 'Tools Debug';
+
+  @override
+  String get toolsExecuteButton => 'Execute';
+
+  @override
+  String get toolsArgumentLabel => 'Arguments';
+
+  @override
+  String get toolsResultLabel => 'Result';
+
+  @override
+  String get toolsExitCodeLabel => 'Exit Code';
+
+  @override
+  String get toolsDurationLabel => 'Duration';
+
+  @override
+  String get hitlDialogTitle => 'Confirm Dangerous Action';
+
+  @override
+  String get hitlDialogCommandLabel => 'Command:';
+
+  @override
+  String get hitlDialogExecuteButton => 'Execute';
+
+  @override
+  String get hitlDialogCancelButton => 'Cancel';
+
+  @override
+  String get toolsOpenButton => 'Tools';
+
+  @override
+  String get toolsRunning => 'Running...';
 }

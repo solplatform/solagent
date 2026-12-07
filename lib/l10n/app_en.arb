@@ -530,5 +530,54 @@
   "hitlReject": "Reject",
   "@hitlReject": {
     "description": "Reject button in HITL dialog"
+  },
+
+  "toolsDebugTitle": "Tools Debug",
+  "@toolsDebugTitle": {
+    "description": "Tools debug screen title"
+  },
+  "toolsExecuteButton": "Execute",
+  "@toolsExecuteButton": {
+    "description": "Execute button label for tools"
+  },
+  "toolsArgumentLabel": "Arguments",
+  "@toolsArgumentLabel": {
+    "description": "Arguments input label for tools"
+  },
+  "toolsResultLabel": "Result",
+  "@toolsResultLabel": {
+    "description": "Result label for tool execution"
+  },
+  "toolsExitCodeLabel": "Exit Code",
+  "@toolsExitCodeLabel": {
+    "description": "Exit code label for tool result"
+  },
+  "toolsDurationLabel": "Duration",
+  "@toolsDurationLabel": {
+    "description": "Duration label for tool result"
+  },
+  "hitlDialogTitle": "Confirm Dangerous Action",
+  "@hitlDialogTitle": {
+    "description": "Title for HITL confirmation dialog in tools"
+  },
+  "hitlDialogCommandLabel": "Command:",
+  "@hitlDialogCommandLabel": {
+    "description": "Command label in HITL dialog"
+  },
+  "hitlDialogExecuteButton": "Execute",
+  "@hitlDialogExecuteButton": {
+    "description": "Execute button in HITL dialog"
+  },
+  "hitlDialogCancelButton": "Cancel",
+  "@hitlDialogCancelButton": {
+    "description": "Cancel button in HITL dialog"
+  },
+  "toolsOpenButton": "Tools",
+  "@toolsOpenButton": {
+    "description": "Tooltip for opening tools debug screen"
+  },
+  "toolsRunning": "Running...",
+  "@toolsRunning": {
+    "description": "Label shown while a tool is executing"
   }
 }

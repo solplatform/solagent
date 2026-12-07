@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,11 +26,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final TextEditingController _apiKeyController;
   late final TextEditingController _domainController;
   late final TextEditingController _modelController;
+  late final TextEditingController _gigachatClientIdController;
+  late final TextEditingController _gigachatClientSecretController;
   bool _obscureApiKey = true;
   bool _useRetrieval = true;
   bool _isDirty = false;
   bool _isSaving = false;
   bool _isTesting = false;
+  String? _previousProviderId;
 
   @override
   void initState() {
@@ -37,11 +42,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _apiKeyController = TextEditingController(text: settings.apiKey);
     _domainController = TextEditingController(text: settings.domain);
     _modelController = TextEditingController(text: settings.model);
+
+    // Для GigaChat: plain clientId:clientSecret из хранилища → два поля
+    // (backward compat: если base64 — декодируем)
+    if (settings.provider.id == 'gigachat') {
+      String plainKey = settings.apiKey.trim();
+      // Пробуем декодировать из base64 (backward compat)
+      try {
+        final decoded = utf8.decode(base64Decode(plainKey));
+        final parts = decoded.split(':');
+        if (parts.length == 2) {
+          plainKey = decoded;
+        }
+      } on Exception {
+        // Уже plain — оставляем как есть
+      }
+      final parts = plainKey.split(':');
+      final clientId = parts.isNotEmpty ? parts[0] : '';
+      final clientSecret = parts.length > 1 ? parts.sublist(1).join(':') : '';
+      _gigachatClientIdController = TextEditingController(text: clientId);
+      _gigachatClientSecretController = TextEditingController(text: clientSecret);
+    } else {
+      _gigachatClientIdController = TextEditingController();
+      _gigachatClientSecretController = TextEditingController();
+    }
     _useRetrieval = settings.useRetrieval;
 
     _apiKeyController.addListener(_markDirty);
     _domainController.addListener(_markDirty);
     _modelController.addListener(_markDirty);
+    _gigachatClientIdController.addListener(_markDirty);
+    _gigachatClientSecretController.addListener(_markDirty);
+
+    // Запоминаем текущий провайдер, чтобы не триггерить fetch при инициализации
+    _previousProviderId = settings.provider.id;
   }
 
   void _markDirty() {
@@ -53,6 +87,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _apiKeyController.dispose();
     _domainController.dispose();
     _modelController.dispose();
+    _gigachatClientIdController.dispose();
+    _gigachatClientSecretController.dispose();
     super.dispose();
   }
 
@@ -60,8 +96,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() => _isSaving = true);
     try {
       final settings = ref.read(settingsProvider);
+      String apiKeyToSave;
+
+      if (settings.provider.id == 'gigachat') {
+        final clientId = _gigachatClientIdController.text.trim();
+        final clientSecret = _gigachatClientSecretController.text.trim();
+        if (clientId.isEmpty || clientSecret.isEmpty) {
+          throw const FormatException('Введите Client ID и Client Secret');
+        }
+        // Храним plain clientId:clientSecret — base64 нужен только для OAuth
+        apiKeyToSave = '$clientId:$clientSecret';
+      } else {
+        apiKeyToSave = _apiKeyController.text.trim();
+      }
+
       await ref.read(settingsProvider.notifier).saveSettings(
-        apiKey: _apiKeyController.text.trim(),
+        apiKey: apiKeyToSave,
         provider: settings.provider,
         model: _modelController.text.trim(),
         domain: _domainController.text.trim(),
@@ -131,12 +181,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     };
   }
 
+  String _getApiKeyHint(String providerId) {
+    return switch (providerId) {
+      'gigachat' =>
+        'Вставьте Client ID и Client Secret из developers.sber.ru в отдельные поля ниже',
+      'openai' => 'sk-...',
+      'deepseek' => 'sk-...',
+      'grok' => 'xai-...',
+      'openrouter' => 'sk-or-...',
+      _ => 'Введите API ключ',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     // Смотрим только то, что нужно для UI
     final models = ref.watch(settingsProvider.select((s) => s.models));
     final modelsLoading = ref.watch(settingsProvider.select((s) => s.modelsLoading));
     final modelsLoadFailed = ref.watch(settingsProvider.select((s) => s.modelsLoadFailed));
+    final oauthError = ref.watch(settingsProvider.select((s) => s.oauthError));
     final currentProvider = ref.watch(settingsProvider.select((s) => s.provider));
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
@@ -281,8 +344,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     return;
                   }
 
+                  // Не вызываем fetch, если провайдер не изменился
+                  if (value == _previousProviderId) return;
+
                   final notifier = ref.read(settingsProvider.notifier);
-                  final apiKey = _apiKeyController.text.trim();
+                  String apiKey;
+                  if (value == 'gigachat') {
+                    final clientId = _gigachatClientIdController.text.trim();
+                    final clientSecret = _gigachatClientSecretController.text.trim();
+                    apiKey = '$clientId:$clientSecret';
+                  } else {
+                    apiKey = _apiKeyController.text.trim();
+                  }
 
                   final preset = builtInPresets.firstWhere(
                     (p) => p.id == value,
@@ -290,32 +363,76 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   );
 
                   await notifier.fetchAndSetProvider(preset, apiKey: apiKey);
+                  _previousProviderId = value;
                 },
               ),
             ),
           ),
           const SizedBox(height: 12),
 
-          // API Key
-          TextField(
-            controller: _apiKeyController,
-            obscureText: _obscureApiKey,
-            decoration: InputDecoration(
-              labelText: l10n.api_key,
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.key),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscureApiKey ? Icons.visibility_off : Icons.visibility,
-                ),
-                onPressed: () => setState(
-                  () => _obscureApiKey = !_obscureApiKey,
+          // API Key — для GigaChat два поля, для остальных одно
+          if (currentProvider.id == 'gigachat') ...[
+            TextField(
+              controller: _gigachatClientIdController,
+              decoration: InputDecoration(
+                labelText: 'Client ID',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.fingerprint),
+                hintText: 'MDE5ZDM4... (из developers.sber.ru)',
+                filled: true,
+                fillColor: theme.colorScheme.surfaceContainerHighest,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _gigachatClientSecretController,
+              obscureText: _obscureApiKey,
+              decoration: InputDecoration(
+                labelText: 'Client Secret',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.key),
+                hintText: 'b831087d-... (из developers.sber.ru)',
+                filled: true,
+                fillColor: theme.colorScheme.surfaceContainerHighest,
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureApiKey ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  onPressed: () => setState(
+                    () => _obscureApiKey = !_obscureApiKey,
+                  ),
                 ),
               ),
-              filled: true,
-              fillColor: theme.colorScheme.surfaceContainerHighest,
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              'Каждое значение вводится в своё поле — не склеивайте и не кодируйте',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ] else ...[
+            TextField(
+              controller: _apiKeyController,
+              obscureText: _obscureApiKey,
+              decoration: InputDecoration(
+                labelText: l10n.api_key,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.key),
+                hintText: _getApiKeyHint(currentProvider.id),
+                filled: true,
+                fillColor: theme.colorScheme.surfaceContainerHighest,
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureApiKey ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  onPressed: () => setState(
+                    () => _obscureApiKey = !_obscureApiKey,
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
 
           // Model
@@ -357,12 +474,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           if (modelsLoadFailed)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Не удалось загрузить модели',
-                style: TextStyle(
-                  color: theme.colorScheme.error,
-                  fontSize: 12,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Не удалось загрузить модели',
+                    style: TextStyle(
+                      color: theme.colorScheme.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                  if (oauthError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        oauthError!,
+                        style: TextStyle(
+                          color: theme.colorScheme.error,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
 

@@ -16,6 +16,7 @@ import '../../ssh/key_storage.dart';
 import '../../ssh/ssh_client_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../models/server_profile.dart';
+import '../tools/tools_debug_screen.dart';
 
 /// Экран терминала SSH-подключения.
 ///
@@ -582,6 +583,21 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
         title: Text(widget.profile.label),
         centerTitle: true,
         actions: [
+          // Кнопка открытия инструментов
+          IconButton(
+            icon: const Icon(Icons.construction),
+            tooltip: l10n.toolsOpenButton,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (ctx) => ToolsDebugScreen(
+                    profile: widget.profile,
+                    sshService: _sshService,
+                  ),
+                ),
+              );
+            },
+          ),
           // Кнопка копирования всего вывода
           IconButton(
             icon: const Icon(Icons.content_copy),

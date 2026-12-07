@@ -18,7 +18,7 @@ import 'app_localizations_ru.dart';
 /// `supportedLocales` list. For example:
 ///
 /// ```dart
-/// import 'gen_l10n/app_localizations.dart';
+/// import 'l10n/app_localizations.dart';
 ///
 /// return MaterialApp(
 ///   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -850,6 +850,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reject'**
   String get hitlReject;
+
+  /// Tools debug screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Tools Debug'**
+  String get toolsDebugTitle;
+
+  /// Execute button label for tools
+  ///
+  /// In en, this message translates to:
+  /// **'Execute'**
+  String get toolsExecuteButton;
+
+  /// Arguments input label for tools
+  ///
+  /// In en, this message translates to:
+  /// **'Arguments'**
+  String get toolsArgumentLabel;
+
+  /// Result label for tool execution
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get toolsResultLabel;
+
+  /// Exit code label for tool result
+  ///
+  /// In en, this message translates to:
+  /// **'Exit Code'**
+  String get toolsExitCodeLabel;
+
+  /// Duration label for tool result
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get toolsDurationLabel;
+
+  /// Title for HITL confirmation dialog in tools
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Dangerous Action'**
+  String get hitlDialogTitle;
+
+  /// Command label in HITL dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Command:'**
+  String get hitlDialogCommandLabel;
+
+  /// Execute button in HITL dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Execute'**
+  String get hitlDialogExecuteButton;
+
+  /// Cancel button in HITL dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get hitlDialogCancelButton;
+
+  /// Tooltip for opening tools debug screen
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get toolsOpenButton;
+
+  /// Label shown while a tool is executing
+  ///
+  /// In en, this message translates to:
+  /// **'Running...'**
+  String get toolsRunning;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

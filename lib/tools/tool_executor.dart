@@ -1,6 +1,7 @@
 import '../ssh/ssh_client_service.dart';
 import '../ssh/ssh_errors.dart';
 import 'tool.dart';
+import 'trajectory_logger.dart';
 
 /// Результат выполнения инструмента
 class ToolResult {
@@ -8,17 +9,23 @@ class ToolResult {
   final bool success;
   final String output;
   final String? error;
+  final String command;
+  final int? exitCode;
+  final Duration duration;
 
   const ToolResult({
     required this.tool,
     required this.success,
     required this.output,
     this.error,
+    required this.command,
+    required this.exitCode,
+    required this.duration,
   });
 
   @override
   String toString() =>
-      'ToolResult(tool=${tool.name}, success=$success, output=${output.length} chars)';
+      'ToolResult(tool=${tool.name}, success=$success, exitCode=$exitCode, duration=${duration.inMilliseconds}ms)';
 }
 
 /// Сервис для выполнения tools на сервере через SSH.
@@ -27,48 +34,63 @@ class ToolResult {
 /// Не на бэкенде.
 class ToolExecutor {
   final SshClientService _sshService;
+  final TrajectoryLogger? logger;
 
-  const ToolExecutor(this._sshService);
+  ToolExecutor(this._sshService, {this.logger});
 
   /// Выполнить инструмент на сервере
   Future<ToolResult> execute(
     Tool tool,
     Map<String, dynamic> parameters,
   ) async {
+    final command = _buildCommand(tool, parameters);
+    final stopwatch = Stopwatch()..start();
+
     try {
-      final command = _buildCommand(tool, parameters);
-
       final result = await _sshService.runCommand(command);
+      stopwatch.stop();
+      final duration = stopwatch.elapsed;
 
-      if (result.exitCode == 0) {
-        return ToolResult(
-          tool: tool,
-          success: true,
-          output: result.stdout,
-        );
-      } else {
-        return ToolResult(
-          tool: tool,
-          success: false,
-          output: result.stdout,
-          error: result.stderr,
-        );
-      }
+      final toolResult = ToolResult(
+        tool: tool,
+        success: result.exitCode == 0,
+        output: result.stdout,
+        error: result.exitCode == 0 ? null : result.stderr,
+        command: command,
+        exitCode: result.exitCode,
+        duration: duration,
+      );
+
+      await logger?.log(
+        tool: tool.name,
+        args: parameters,
+        command: command,
+        result: result,
+        duration: duration,
+      );
+
+      return toolResult;
     } on SshConnectionException catch (e) {
-      debugPrint('Tool execution SSH error: ${e.rawMessage}');
+      stopwatch.stop();
       return ToolResult(
         tool: tool,
         success: false,
         output: '',
         error: e.rawMessage,
+        command: command,
+        exitCode: null,
+        duration: stopwatch.elapsed,
       );
     } catch (e) {
-      debugPrint('Tool execution error: $e');
+      stopwatch.stop();
       return ToolResult(
         tool: tool,
         success: false,
         output: '',
         error: e.toString(),
+        command: command,
+        exitCode: null,
+        duration: stopwatch.elapsed,
       );
     }
   }

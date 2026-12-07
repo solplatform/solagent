@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
@@ -56,7 +58,7 @@ class ChatService {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Accept': 'application/json',
-          'Authorization': 'Basic $apiKey',
+          'Authorization': 'Basic ${base64Encode(utf8.encode(apiKey))}',
           'RqUID': _generateUuid(),
         },
         responseType: ResponseType.json,

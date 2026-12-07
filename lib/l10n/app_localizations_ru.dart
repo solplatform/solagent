@@ -391,4 +391,40 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get hitlReject => 'Отклонить';
+
+  @override
+  String get toolsDebugTitle => 'Отладка инструментов';
+
+  @override
+  String get toolsExecuteButton => 'Выполнить';
+
+  @override
+  String get toolsArgumentLabel => 'Аргументы';
+
+  @override
+  String get toolsResultLabel => 'Результат';
+
+  @override
+  String get toolsExitCodeLabel => 'Код выхода';
+
+  @override
+  String get toolsDurationLabel => 'Время';
+
+  @override
+  String get hitlDialogTitle => 'Подтверждение опасного действия';
+
+  @override
+  String get hitlDialogCommandLabel => 'Команда:';
+
+  @override
+  String get hitlDialogExecuteButton => 'Выполнить';
+
+  @override
+  String get hitlDialogCancelButton => 'Отмена';
+
+  @override
+  String get toolsOpenButton => 'Инструменты';
+
+  @override
+  String get toolsRunning => 'Выполняется...';
 }

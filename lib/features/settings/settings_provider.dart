@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -182,6 +185,7 @@ class Settings {
   final List<String> models;
   final bool modelsLoading;
   final bool modelsLoadFailed;
+  final String? oauthError; // детальная ошибка OAuth для GigaChat
 
   Settings({
     this.apiKey = '',
@@ -195,6 +199,7 @@ class Settings {
     this.models = const [],
     this.modelsLoading = false,
     this.modelsLoadFailed = false,
+    this.oauthError,
   }) : provider = provider ?? builtInPresets[0],
         baseUrl = baseUrl ?? builtInPresets[0].baseUrl;
 
@@ -210,6 +215,7 @@ class Settings {
     List<String>? models,
     bool? modelsLoading,
     bool? modelsLoadFailed,
+    String? oauthError,
   }) {
     return Settings(
       apiKey: apiKey ?? this.apiKey,
@@ -223,6 +229,7 @@ class Settings {
       models: models ?? this.models,
       modelsLoading: modelsLoading ?? this.modelsLoading,
       modelsLoadFailed: modelsLoadFailed ?? this.modelsLoadFailed,
+      oauthError: oauthError ?? this.oauthError,
     );
   }
 
@@ -378,15 +385,18 @@ class SettingsNotifier extends StateNotifier<Settings> {
         models: unique,
         modelsLoading: false,
         modelsLoadFailed: false,
+        oauthError: null,
         // если текущая модель исчезла — откатываемся на default
         model: unique.contains(state.model) ? state.model : preset.defaultModel,
       );
-    } catch (_) {
+    } catch (e) {
       // Fallback: только defaultModel + флаг ошибки
+      final errorMsg = e.toString();
       state = state.copyWith(
         models: [preset.defaultModel],
         modelsLoading: false,
         modelsLoadFailed: true,
+        oauthError: errorMsg,
         model: preset.defaultModel,
       );
     }
@@ -399,10 +409,18 @@ class SettingsNotifier extends StateNotifier<Settings> {
 
     final dio = _ref.read(dioProvider);
     String? authToken;
+    String? oauthError;
 
     // Для GigaChat нужен OAuth-токен
     if (preset.id == 'gigachat') {
-      authToken = await _getGigaChatToken(dio, apiKey);
+      final (token, error) = await _getGigaChatToken(dio, apiKey);
+      authToken = token;
+      oauthError = error;
+    }
+
+    // Если OAuth не удался — выбрасываем ошибку с деталями
+    if (oauthError != null) {
+      throw Exception('GigaChat OAuth failed: $oauthError');
     }
 
     // Собираем URL из preset или fallback
@@ -430,7 +448,7 @@ class SettingsNotifier extends StateNotifier<Settings> {
 
     final data = response.data;
     if (data is! Map || data['data'] is! List) {
-      throw Exception('Unexpected response format');
+      throw Exception('Unexpected response format: ${response.data}');
     }
 
     final List list = data['data'];
@@ -443,7 +461,28 @@ class SettingsNotifier extends StateNotifier<Settings> {
   }
 
   /// Получить OAuth-токен GigaChat (внутри SettingsNotifier)
-  Future<String?> _getGigaChatToken(Dio dio, String apiKey) async {
+  /// Возвращает (token, error) — если ошибка, token = null
+  Future<(String? token, String? error)> _getGigaChatToken(Dio dio, String apiKey) async {
+    // apiKey — это plain "clientId:clientSecret"
+    // Basic auth требует base64("clientId:clientSecret")
+    final String base64Key = base64Encode(utf8.encode(apiKey));
+    final String authHeader = 'Basic $base64Key';
+
+    // Логирование в файл для отладки (debugPrint не работает в flutter run -d linux)
+    final logFile = File('/tmp/gigachat_debug.log');
+    void log(String msg) {
+      try {
+        logFile.writeAsStringSync('$msg\n', mode: FileMode.append);
+      } catch (_) {}
+      debugPrint(msg);
+    }
+    log('\n=== GigaChat OAuth ===');
+    log('apiKey (plain) length: ${apiKey.length}');
+    log('apiKey (plain) first 40: ${apiKey.length > 40 ? apiKey.substring(0, 40) : apiKey}');
+    log('base64Key length: ${base64Key.length}');
+    log('base64Key first 40: ${base64Key.length > 40 ? base64Key.substring(0, 40) : base64Key}');
+    log('authHeader: $authHeader');
+
     try {
       final response = await dio.post(
         'https://ngw.devices.sberbank.ru:9443/api/v2/oauth',
@@ -452,21 +491,35 @@ class SettingsNotifier extends StateNotifier<Settings> {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Accept': 'application/json',
-            'Authorization': 'Basic $apiKey',
+            'Authorization': authHeader,
             'RqUID': const Uuid().v4(),
           },
           responseType: ResponseType.json,
         ),
       );
 
+      log('Status: ${response.statusCode}');
+      log('Data: ${response.data}');
+
       if (response.statusCode == 200 && response.data != null) {
         final data = response.data as Map<String, dynamic>;
-        return data['access_token'] as String?;
+        final token = data['access_token'] as String?;
+        log('Token: ${token?.substring(0, 40)}...');
+        return (token, null);
+      } else {
+        final err = 'HTTP ${response.statusCode}: ${response.data}';
+        log('FAIL: $err');
+        return (null, err);
       }
+    } on DioException catch (e) {
+      final err = 'DioException: ${e.message} | Status: ${e.response?.statusCode} | Data: ${e.response?.data}';
+      log('DioException: $err');
+      return (null, err);
     } catch (e) {
-      debugPrint('Failed to get GigaChat token: $e');
+      final err = 'Error: $e';
+      log(err);
+      return (null, err);
     }
-    return null;
   }
 
   /// Сменить модель (вызывается при выборе в дропдауне)

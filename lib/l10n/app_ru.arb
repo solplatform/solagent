@@ -530,5 +530,54 @@
   "hitlReject": "Отклонить",
   "@hitlReject": {
     "description": "Кнопка отклонения в диалоге HITL"
+  },
+
+  "toolsDebugTitle": "Отладка инструментов",
+  "@toolsDebugTitle": {
+    "description": "Заголовок экрана отладки инструментов"
+  },
+  "toolsExecuteButton": "Выполнить",
+  "@toolsExecuteButton": {
+    "description": "Метка кнопки выполнения инструментов"
+  },
+  "toolsArgumentLabel": "Аргументы",
+  "@toolsArgumentLabel": {
+    "description": "Метка поля ввода аргументов"
+  },
+  "toolsResultLabel": "Результат",
+  "@toolsResultLabel": {
+    "description": "Метка результата выполнения инструмента"
+  },
+  "toolsExitCodeLabel": "Код выхода",
+  "@toolsExitCodeLabel": {
+    "description": "Метка кода выхода"
+  },
+  "toolsDurationLabel": "Время",
+  "@toolsDurationLabel": {
+    "description": "Метка времени выполнения"
+  },
+  "hitlDialogTitle": "Подтверждение опасного действия",
+  "@hitlDialogTitle": {
+    "description": "Заголовок диалога подтверждения HITL для инструментов"
+  },
+  "hitlDialogCommandLabel": "Команда:",
+  "@hitlDialogCommandLabel": {
+    "description": "Метка команды в диалоге HITL"
+  },
+  "hitlDialogExecuteButton": "Выполнить",
+  "@hitlDialogExecuteButton": {
+    "description": "Кнопка выполнения в диалоге HITL"
+  },
+  "hitlDialogCancelButton": "Отмена",
+  "@hitlDialogCancelButton": {
+    "description": "Кнопка отмены в диалоге HITL"
+  },
+  "toolsOpenButton": "Инструменты",
+  "@toolsOpenButton": {
+    "description": "Подсказка кнопки открытия отладки инструментов"
+  },
+  "toolsRunning": "Выполняется...",
+  "@toolsRunning": {
+    "description": "Метка показывается пока инструмент выполняется"
   }
 }
