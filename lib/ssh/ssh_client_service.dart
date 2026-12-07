@@ -65,10 +65,13 @@ class SshClientService {
   /// [profile] — профиль сервера (host, port, username)
   /// [privateKeyPem] — PEM-формат приватного ключа
   /// [onUnknownHostKey] — колбэк для верификации неизвестного хостового ключа.
+  /// [onHostKeyMismatch] — колбэк когда сохранённый хост-ключ не совпадает с серверным.
   Future<void> connect(
     ServerProfile profile,
     String privateKeyPem, {
     required Future<bool> Function(String fingerprintSha256) onUnknownHostKey,
+    Future<bool> Function(String savedFingerprint, String newFingerprint)?
+        onHostKeyMismatch,
   }) async {
     await disconnect();
     _setState(SshConnectionState.connecting);
@@ -110,12 +113,10 @@ class SshClientService {
               await hostKeyStore.readHostKey(profile.host, profile.port);
 
           if (savedFingerprint == null) {
+            // Неизвестный хост — спрашиваем пользователя
             final trusted = await onUnknownHostKey(fingerprintSha256);
             if (!trusted) {
-              throw SshConnectionException(
-                code: SshErrorCode.hostKeyNotTrusted,
-                rawMessage: 'Host key not trusted by user',
-              );
+              throw SSHInternalError('Host key not trusted by user');
             }
             await hostKeyStore.saveHostKey(
               profile.host,
@@ -126,11 +127,22 @@ class SshClientService {
           }
 
           if (savedFingerprint != fingerprintSha256) {
-            throw SshConnectionException(
-              code: SshErrorCode.hostKeyMismatch,
-              rawMessage:
-                  'Host key mismatch: expected=$savedFingerprint, got=$fingerprintSha256',
+            // Хост-ключ изменился — спрашиваем пользователя
+            final accepted = onHostKeyMismatch != null
+                ? await onHostKeyMismatch(savedFingerprint, fingerprintSha256)
+                : false;
+            if (!accepted) {
+              throw SSHInternalError(
+                'Host key changed: expected=$savedFingerprint, got=$fingerprintSha256',
+              );
+            }
+            // Обновляем сохранённый ключ
+            await hostKeyStore.saveHostKey(
+              profile.host,
+              profile.port,
+              fingerprintSha256,
             );
+            return true;
           }
 
           return true;

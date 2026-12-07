@@ -328,6 +328,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostKeyDialogMessage => 'This host key is not previously trusted. Do you want to trust it and connect?';
 
   @override
+  String get hostKeyDialogChangedMessage => 'The host key has changed. This may indicate the server was reinstalled. Trust the new key?';
+
+  @override
   String deleteConfirmMessage(String label) {
     return 'Delete \"$label\"? This will not remove the SSH key from secure storage.';
   }

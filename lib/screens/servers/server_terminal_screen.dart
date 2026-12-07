@@ -136,6 +136,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
         widget.profile,
         pem,
         onUnknownHostKey: _handleUnknownHostKey,
+        onHostKeyMismatch: _handleHostKeyMismatch,
       );
     } on SshConnectionException catch (e) {
       if (mounted) {
@@ -181,6 +182,56 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
                 const SizedBox(height: 12),
                 Text(
                   l10n.hostKeyDialogMessage,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.hostKeyDialogCancelButton),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l10n.hostKeyDialogTrustButton),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+
+    return trusted;
+  }
+
+  /// Обработка изменения хостового ключа (сервер переустановлен/обновлён)
+  Future<bool> _handleHostKeyMismatch(
+    String savedFingerprint,
+    String newFingerprint,
+  ) async {
+    if (!mounted) return false;
+
+    final l10n = AppLocalizations.of(context)!;
+
+    final trusted = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.hostKeyDialogTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.hostKeyDialogFingerprintLabel,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                SelectableText(
+                  newFingerprint,
+                  style: const TextStyle(fontFamily: 'monospace'),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.hostKeyDialogChangedMessage,
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],

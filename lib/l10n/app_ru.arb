@@ -441,6 +441,10 @@
   "@hostKeyDialogMessage": {
     "description": "Сообщение в диалоге проверки ключа хоста"
   },
+  "hostKeyDialogChangedMessage": "Ключ хоста изменился. Это может означать, что сервер был переустановлен. Доверять новому ключу?",
+  "@hostKeyDialogChangedMessage": {
+    "description": "Сообщение в диалоге при изменении ключа хоста"
+  },
   "deleteConfirmMessage": "Удалить \"{label}\"? SSH-ключ останется в защищённом хранилище.",
   "@deleteConfirmMessage": {
     "description": "Сообщение подтверждения удаления сервера с плейсхолдером метки",

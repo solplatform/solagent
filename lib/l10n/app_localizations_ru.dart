@@ -328,6 +328,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get hostKeyDialogMessage => 'Ключ этого хоста ранее не был доверен. Доверять ему и подключиться?';
 
   @override
+  String get hostKeyDialogChangedMessage => 'Ключ хоста изменился. Это может означать, что сервер был переустановлен. Доверять новому ключу?';
+
+  @override
   String deleteConfirmMessage(String label) {
     return 'Удалить \"$label\"? SSH-ключ останется в защищённом хранилище.';
   }

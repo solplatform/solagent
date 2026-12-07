@@ -441,6 +441,10 @@
   "@hostKeyDialogMessage": {
     "description": "Host key verification dialog message"
   },
+  "hostKeyDialogChangedMessage": "The host key has changed. This may indicate the server was reinstalled. Trust the new key?",
+  "@hostKeyDialogChangedMessage": {
+    "description": "Host key changed dialog message"
+  },
   "deleteConfirmMessage": "Delete \"{label}\"? This will not remove the SSH key from secure storage.",
   "@deleteConfirmMessage": {
     "description": "Delete server confirmation message with label placeholder",

@@ -725,6 +725,12 @@ abstract class AppLocalizations {
   /// **'This host key is not previously trusted. Do you want to trust it and connect?'**
   String get hostKeyDialogMessage;
 
+  /// Host key changed dialog message
+  ///
+  /// In en, this message translates to:
+  /// **'The host key has changed. This may indicate the server was reinstalled. Trust the new key?'**
+  String get hostKeyDialogChangedMessage;
+
   /// Delete server confirmation message with label placeholder
   ///
   /// In en, this message translates to:
