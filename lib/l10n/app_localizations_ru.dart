@@ -276,6 +276,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get terminalDisconnectButton => 'Отключить';
 
   @override
+  String get terminalCopiedAll => 'Весь вывод скопирован';
+
+  @override
   String get hostKeyDialogTitle => 'Проверка ключа хоста';
 
   @override

@@ -361,7 +361,11 @@
   },
   "terminalDisconnectButton": "Disconnect",
   "@terminalDisconnectButton": {
-    "description": "Terminal disconnect button label"
+    "description": "Terminal disconnect button"
+  },
+  "terminalCopiedAll": "Output copied to clipboard",
+  "@terminalCopiedAll": {
+    "description": "Terminal output copied message"
   },
 
   "hostKeyDialogTitle": "Host key verification",

@@ -623,11 +623,17 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get terminalRetryButton;
 
-  /// Terminal disconnect button label
+  /// Terminal disconnect button
   ///
   /// In en, this message translates to:
   /// **'Disconnect'**
   String get terminalDisconnectButton;
+
+  /// Terminal output copied message
+  ///
+  /// In en, this message translates to:
+  /// **'Output copied to clipboard'**
+  String get terminalCopiedAll;
 
   /// Host key verification dialog title
   ///

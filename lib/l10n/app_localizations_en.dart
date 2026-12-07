@@ -276,6 +276,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get terminalDisconnectButton => 'Disconnect';
 
   @override
+  String get terminalCopiedAll => 'Output copied to clipboard';
+
+  @override
   String get hostKeyDialogTitle => 'Host key verification';
 
   @override

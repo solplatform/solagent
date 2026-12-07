@@ -361,7 +361,11 @@
   },
   "terminalDisconnectButton": "Отключить",
   "@terminalDisconnectButton": {
-    "description": "Метка кнопки отключения"
+    "description": "Кнопка отключения терминала"
+  },
+  "terminalCopiedAll": "Весь вывод скопирован",
+  "@terminalCopiedAll": {
+    "description": "Сообщение о копировании всего вывода терминала"
   },
 
   "hostKeyDialogTitle": "Проверка ключа хоста",

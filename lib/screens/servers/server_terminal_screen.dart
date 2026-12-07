@@ -63,6 +63,33 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     }
   }
 
+  /// Скопировать весь вывод терминала в буфер обмена
+  Future<void> _copyAll() async {
+    try {
+      final text = _terminal.buffer.getText();
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.terminalCopiedAll),
+            backgroundColor: Colors.green.shade700,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Copy failed: $e'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -558,6 +585,12 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
         title: Text(widget.profile.label),
         centerTitle: true,
         actions: [
+          // Кнопка копирования всего вывода
+          IconButton(
+            icon: const Icon(Icons.content_copy),
+            tooltip: 'Copy all',
+            onPressed: _copyAll,
+          ),
           // Кнопка очистки терминала
           if (_connectionState == SshConnectionState.connected)
             IconButton(
