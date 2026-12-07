@@ -4,6 +4,7 @@ import 'package:dartssh2/dartssh2.dart';
 
 import 'host_key_store.dart';
 import 'key_storage.dart';
+import 'ssh_dns_resolver.dart';
 import 'ssh_bootstrap_result.dart';
 import 'ssh_errors.dart';
 import '../../models/server_profile.dart';
@@ -39,11 +40,14 @@ class SshBootstrapService {
     // Объявляем passwordClient выше try для доступа из finally
     SSHClient? passwordClient;
 
+    // Предресолвим хост один раз — на Android Socket.connect() может падать с errno=7
+    final resolved = await resolveHost(profile.host);
+
     try {
       // ===== Шаг 1: подключение по паролю =====
       try {
         final socket = await SSHSocket.connect(
-          profile.host,
+          resolved.address.address,
           profile.port,
           timeout: const Duration(seconds: 15),
         );
@@ -66,6 +70,15 @@ class SshBootstrapService {
         rethrow;
       } on Exception catch (e) {
         final errorStr = e.toString().toLowerCase();
+        // Ошибка DNS-ресолвинга — нет интернета или неверный hostname
+        if (errorStr.contains('no address associated') ||
+            errorStr.contains('host lookup') ||
+            errorStr.contains('name or service not known')) {
+          return SshBootstrapResult.failure(
+            code: SshErrorCode.bootstrapFailed,
+            message: 'Не удалось разрешить hostname: ${profile.host}. Проверьте подключение к интернету.',
+          );
+        }
         if (errorStr.contains('passwordauthentication') ||
             errorStr.contains('password auth') ||
             errorStr.contains('unsupported auth method') ||
@@ -121,19 +134,18 @@ class SshBootstrapService {
       }
 
       final keyPairs = SSHKeyPair.fromPem(keyPem);
-      final identity = keyPairs.isNotEmpty ? keyPairs.first : null;
 
-      if (identity == null) {
+      if (keyPairs.isEmpty) {
         return SshBootstrapResult.failure(
           code: SshErrorCode.bootstrapFailed,
-          message: 'Failed to parse SSH private key',
+          message: 'Не удалось распознать SSH-ключ',
         );
       }
 
       SSHClient? keyClient;
       try {
         final socket = await SSHSocket.connect(
-          profile.host,
+          resolved.address.address,
           profile.port,
           timeout: const Duration(seconds: 15),
         );
@@ -141,7 +153,7 @@ class SshBootstrapService {
         keyClient = SSHClient(
           socket,
           username: profile.username,
-          identities: [identity],
+          identities: [...keyPairs],
           onVerifyHostKey: (type, fingerprint) async {
             final hostKeyStore = HostKeyStore();
             final savedFingerprint =

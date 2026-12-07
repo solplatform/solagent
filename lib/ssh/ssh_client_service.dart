@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
-import 'package:pinenacl/ed25519.dart';
 
 import 'host_key_store.dart';
+import 'ssh_dns_resolver.dart';
 import 'ssh_errors.dart';
 import '../../models/server_profile.dart';
 
@@ -46,9 +45,6 @@ class SshCommandResult {
 ///
 /// Использует dartssh2 для подключения к SSH-серверу.
 /// Поддерживает host key verification с сохранением fingerprint в secure storage.
-///
-/// Это заготовка для Фазы 4 (tools). В UI не используется напрямую —
-/// вместо этого используется ServerTerminalScreen.
 class SshClientService {
   SSHClient? _client;
   SshConnectionState _state = SshConnectionState.disconnected;
@@ -69,69 +65,31 @@ class SshClientService {
   /// [profile] — профиль сервера (host, port, username)
   /// [privateKeyPem] — PEM-формат приватного ключа
   /// [onUnknownHostKey] — колбэк для верификации неизвестного хостового ключа.
-  ///   Возвращает true (доверить) или false (отклонить).
   Future<void> connect(
     ServerProfile profile,
     String privateKeyPem, {
     required Future<bool> Function(String fingerprintSha256) onUnknownHostKey,
   }) async {
-    // Закрываем предыдущее подключение если есть
     await disconnect();
-
     _setState(SshConnectionState.connecting);
 
     try {
-      // Создаём сокет
+      // Предресолвим хост — на Android Socket.connect() может падать с errno=7
+      final resolved = await resolveHost(profile.host);
       final socket = await SSHSocket.connect(
-        profile.host,
+        resolved.address.address,
         profile.port,
         timeout: const Duration(seconds: 15),
       );
 
       // Парсим PEM-ключ
-      debugPrint('SSH: PEM header=${privateKeyPem.substring(0, privateKeyPem.indexOf('\n'))}');
-      debugPrint('SSH: PEM length=${privateKeyPem.length} chars');
       final keyPairs = SSHKeyPair.fromPem(privateKeyPem);
-      debugPrint('SSH: KEY PAIRS COUNT: ${keyPairs.length}');
-      if (keyPairs.isNotEmpty) {
-        debugPrint('SSH: KEY TYPE: ${keyPairs.first.type} name=${keyPairs.first.name}');
-      }
 
       if (keyPairs.isEmpty) {
         throw SshConnectionException(
           code: SshErrorCode.external,
-          rawMessage:
-              'Failed to parse SSH private key (0 key pairs parsed). PEM header: ${privateKeyPem.substring(0, privateKeyPem.indexOf('\n'))}',
+          rawMessage: 'Не удалось распознать SSH-ключ',
         );
-      }
-
-      // Логируем публичный ключ для сравнения
-      final firstKey = keyPairs.first;
-      final pubKeyBytes = firstKey.toPublicKey().encode();
-      // Извлекаем 32-байтовый публичный ключ
-      final keyStart = 4 + firstKey.type.length + 4;
-      final pubKeyData = pubKeyBytes.sublist(keyStart);
-      debugPrint('SSH: AUTH public key hex=${pubKeyData.map((b) => b.toRadixString(16).padLeft(2, '0')).join('')}');
-      debugPrint('SSH: AUTH public key fingerprint base64=${base64Encode(pubKeyData)}');
-
-      // Тест подписи Ed25519 — проверяем что ключ действительно может подписывать
-      final testMsg = Uint8List.fromList(utf8.encode('ed25519_sign_test'));
-      final signature = firstKey.sign(testMsg);
-      debugPrint('SSH: signing test message ${testMsg.length} bytes');
-      debugPrint('SSH: signature length=${signature.encode().length} bytes');
-      // Проверяем что подпись валидна (если тип — Ed25519)
-      if (firstKey.type == 'ssh-ed25519') {
-        try {
-          final verifyKey = VerifyKey(pubKeyData);
-          final sig = Signature(signature.encode());
-          final valid = verifyKey.verify(signature: sig, message: testMsg);
-          debugPrint('SSH: Ed25519 signature verification: $valid');
-          if (!valid) {
-            debugPrint('SSH: WARNING! Signature is INVALID');
-          }
-        } on Exception catch (e) {
-          debugPrint('SSH: Verification error: $e');
-        }
       }
 
       // Создаём клиент
@@ -139,23 +97,19 @@ class SshClientService {
         socket,
         username: profile.username,
         identities: [...keyPairs],
-        // Включаем debug-логирование dartssh2
         printDebug: debugPrint,
         printTrace: debugPrint,
-        // Host key verification callback
         onVerifyHostKey: (type, fingerprint) async {
           final fingerprintSha256 = base64Encode(fingerprint);
           debugPrint(
             'SSH host key: $type fingerprint=$fingerprintSha256 host=${profile.host}:${profile.port}',
           );
 
-          // Проверяем сохранённый ключ
           final hostKeyStore = HostKeyStore();
           final savedFingerprint =
               await hostKeyStore.readHostKey(profile.host, profile.port);
 
           if (savedFingerprint == null) {
-            // Неизвестный хост — вызываем колбэк для верификации
             final trusted = await onUnknownHostKey(fingerprintSha256);
             if (!trusted) {
               throw SshConnectionException(
@@ -163,7 +117,6 @@ class SshClientService {
                 rawMessage: 'Host key not trusted by user',
               );
             }
-            // Сохраняем доверенный ключ
             await hostKeyStore.saveHostKey(
               profile.host,
               profile.port,
@@ -172,7 +125,6 @@ class SshClientService {
             return true;
           }
 
-          // Есть сохранённый ключ — проверяем совпадение
           if (savedFingerprint != fingerprintSha256) {
             throw SshConnectionException(
               code: SshErrorCode.hostKeyMismatch,
@@ -181,30 +133,41 @@ class SshClientService {
             );
           }
 
-          // Ключ совпадает — доверяем
           return true;
         },
       );
 
+      // Ждём завершения аутентификации — SSHAuthFailError бросается асинхронно
+      try {
+        await _client!.authenticated;
+      } on SSHAuthFailError {
+        throw SshConnectionException(
+          code: SshErrorCode.authFailed,
+          rawMessage: 'Неверный SSH-ключ или имя пользователя. Проверьте настройки сервера.',
+        );
+      }
+
       _setState(SshConnectionState.connected);
     } on SshConnectionException {
-      // Перебрасываем — это наши исключения
       rethrow;
     } on Exception catch (e) {
       _setState(SshConnectionState.error);
-      // Пытаемся определить тип ошибки
       final errorStr = e.toString().toLowerCase();
-      if (errorStr.contains('auth') ||
-          errorStr.contains('password') ||
-          errorStr.contains('publickey')) {
+
+      // Ошибка DNS-ресолвинга
+      if (errorStr.contains('no address associated') ||
+          errorStr.contains('host lookup') ||
+          errorStr.contains('name or service not known')) {
         throw SshConnectionException(
-          code: SshErrorCode.authFailed,
-          rawMessage: e.toString(),
+          code: SshErrorCode.external,
+          rawMessage:
+              'Не удалось разрешить hostname: ${profile.host}. Проверьте подключение к интернету.',
         );
       }
+
       throw SshConnectionException(
         code: SshErrorCode.external,
-        rawMessage: 'Connection error: $e',
+        rawMessage: 'Ошибка подключения: $e',
       );
     }
   }
@@ -221,9 +184,6 @@ class SshClientService {
   }
 
   /// Выполнить команду на сервере
-  ///
-  /// Это заготовка для Фазы 4 (tools). В UI не используется.
-  /// Для терминала используйте [shell].
   Future<SshCommandResult> runCommand(String cmd) async {
     if (_client == null || _state != SshConnectionState.connected) {
       throw SshConnectionException(
@@ -234,7 +194,6 @@ class SshClientService {
 
     try {
       final session = await _client!.execute(cmd);
-      // Собираем stdout/stderr
       final stdoutBytes = <int>[];
       final stderrBytes = <int>[];
       await for (final data in session.stdout) {
@@ -259,8 +218,6 @@ class SshClientService {
   }
 
   /// Открыть интерактивную shell-сессию для терминала.
-  ///
-  /// Возвращает [SSHSession] для чтения stdout и записи stdin.
   Future<SSHSession> shell({int? cols, int? rows}) async {
     if (_client == null || _state != SshConnectionState.connected) {
       throw SshConnectionException(

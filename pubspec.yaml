@@ -42,10 +42,14 @@ dependencies:
   intl: any
   dartssh2: ^2.2.0
   xterm: ^4.0.0
-  pointycastle: ^3.9.1
   basic_utils: ^5.7.0
-  pinenacl: ^0.6.0
   path_provider: ^2.1.5
+
+  # Crypto dependencies — pinenacl используется для генерации ключей,
+  # pointycastle — для fingerprint. dartssh2 зависит от pinenacl ^0.6.0,
+  # поэтому версия должна совпадать.
+  pinenacl: ^0.6.0
+  pointycastle: ^3.9.1
 
 dev_dependencies:
   flutter_test:
