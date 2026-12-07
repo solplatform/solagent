@@ -27,20 +27,19 @@ class SshBootstrapService {
   /// [publicKeyAuthorizedKeys] — строка публичного ключа для authorized_keys
   /// [keyStorage] — хранилище приватных ключей
   /// [newKeyId] — id нового ключа, уже сохранённого в keyStorage
+  /// [deviceId] — уникальный идентификатор устройства (для идентификации ключей)
   Future<SshBootstrapResult> installKey({
     required ServerProfile profile,
     required String password,
     required String publicKeyAuthorizedKeys,
     required SshKeyStorage keyStorage,
     required String newKeyId,
+    required String deviceId,
   }) async {
-    // Переменная для хранения пароля — best-effort затирание
     var _password = password;
 
-    // Объявляем passwordClient выше try для доступа из finally
     SSHClient? passwordClient;
 
-    // Предресолвим хост один раз — на Android Socket.connect() может падать с errno=7
     final resolved = await resolveHost(profile.host);
 
     try {
@@ -55,22 +54,14 @@ class SshBootstrapService {
         passwordClient = SSHClient(
           socket,
           username: profile.username,
-          // Нет identities — только пароль
           identities: [],
-          onPasswordRequest: () {
-            return _password;
-          },
-          onVerifyHostKey: (type, fingerprint) async {
-            // Для bootstrap — всегда доверяем первому ключу хоста
-            // (пользователь уже ввёл пароль, значит он контролирует учётную запись)
-            return true;
-          },
+          onPasswordRequest: () => _password,
+          onVerifyHostKey: (type, fingerprint) async => true,
         );
       } on SshException {
         rethrow;
       } on Exception catch (e) {
         final errorStr = e.toString().toLowerCase();
-        // Ошибка DNS-ресолвинга — нет интернета или неверный hostname
         if (errorStr.contains('no address associated') ||
             errorStr.contains('host lookup') ||
             errorStr.contains('name or service not known')) {
@@ -108,6 +99,7 @@ class SshBootstrapService {
         await _installAuthorizedKey(
           passwordClient,
           publicKeyAuthorizedKeys,
+          deviceId,
         );
       } on Exception catch (e) {
         passwordClient?.close();
@@ -122,7 +114,6 @@ class SshBootstrapService {
       passwordClient?.close();
       passwordClient = null;
 
-      // Закрываем сокет и ждём немного (sshd может кэшировать authorized_keys)
       await Future.delayed(const Duration(milliseconds: 500));
 
       final keyPem = await keyStorage.readPrivateKey(newKeyId);
@@ -160,7 +151,6 @@ class SshBootstrapService {
                 await hostKeyStore.readHostKey(profile.host, profile.port);
 
             if (savedFingerprint == null) {
-              // Первый раз — доверяем (ключ уже установлен на сервере)
               final fingerprintSha256 = base64Encode(fingerprint);
               await hostKeyStore.saveHostKey(
                 profile.host,
@@ -193,59 +183,61 @@ class SshBootstrapService {
         );
       }
 
-      // Если дошли сюда — подключение по ключу успешно
       keyClient?.close();
       return SshBootstrapResult.success();
     } finally {
-      // Best-effort: закрываем password-клиент если остался
       try {
         passwordClient?.close();
       } catch (_) {}
-      // Best-effort: затираем пароль из памяти
       _password = '';
     }
   }
 
-  /// Идемпотентно добавить публичный ключ в authorized_keys.
+  /// Добавить публичный ключ в authorized_keys.
   ///
-  /// 1. Создаёт ~/.ssh с правами 700
-  /// 2. Проверяет, есть ли ключ уже в authorized_keys (чтение + поиск в Dart)
-  /// 3. Если нет — дописывает строку (через base64 для безопасности)
-  /// 4. Ставит права 600 на authorized_keys
+  /// Удаляет только ключи этого устройства (по deviceId),
+  /// ключи других устройств остаются.
   Future<void> _installAuthorizedKey(
     SSHClient client,
     String publicKeyAuthorizedKeys,
+    String deviceId,
   ) async {
-    // 1. mkdir -p ~/.ssh && chmod 700 ~/.ssh
     await client.execute('mkdir -p ~/.ssh && chmod 700 ~/.ssh');
 
-    // 2. Читаем authorized_keys и проверяем наличие ключа в Dart
-    // (безопасно для любых символов, не требует shell escaping)
     final checkResult = await client.execute(
       'cat ~/.ssh/authorized_keys 2>/dev/null || echo "__EMPTY__"',
     );
 
-    // Собираем stdout из Stream<List<int>> в String
     final stdoutBytes = <int>[];
     await for (final data in checkResult.stdout) {
       stdoutBytes.addAll(data);
     }
     final existingKeys = String.fromCharCodes(stdoutBytes).trim();
-    final keyExists = existingKeys == '__EMPTY__' ||
-        existingKeys.contains(publicKeyAuthorizedKeys);
 
-    if (!keyExists) {
-      // 3. Дописываем ключ через base64 — безопасно для любых символов
-      // Важно: если файл не пустой, добавляем \n чтобы ключ не склеился с предыдущим
-      final newline = existingKeys.isEmpty ? '' : '\n';
-      final keyWithNewline = '$newline$publicKeyAuthorizedKeys';
-      final keyB64 = base64Encode(utf8.encode(keyWithNewline));
-      await client.execute(
-        'echo "$keyB64" | base64 -d >> ~/.ssh/authorized_keys',
-      );
-    }
+    // Извлекаем comment из нового ключа: "ssh-ed25519 <base64> solagent@<deviceId>"
+    final parts = publicKeyAuthorizedKeys.split(' ');
+    final newKeyComment = parts.length >= 3 ? parts[2] : '';
 
-    // 4. chmod 600 ~/.ssh/authorized_keys
+    // Удаляем только ключи с этим же comment (это же устройство)
+    // Ключи других устройств (другие deviceId, serj@, server@) остаются
+    final filteredLines = existingKeys
+        .split('\n')
+        .where((line) {
+          if (line.isEmpty) return false;
+          final lineParts = line.split(' ');
+          if (lineParts.length < 3) return true;
+          // Если comment совпадает с новым — удаляем (это это же устройство)
+          return lineParts[2] != newKeyComment;
+        })
+        .where((line) => line.isNotEmpty)
+        .toList();
+
+    final content = filteredLines.isEmpty
+        ? publicKeyAuthorizedKeys
+        : '${filteredLines.join('\n')}\n$publicKeyAuthorizedKeys';
+    final keyB64 = base64Encode(utf8.encode(content));
+    await client.execute('echo "$keyB64" | base64 -d > ~/.ssh/authorized_keys');
+
     await client.execute('chmod 600 ~/.ssh/authorized_keys');
   }
 }

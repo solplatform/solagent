@@ -29,6 +29,9 @@ dependencies:
   # Shared preferences (settings, theme)
   shared_preferences: ^2.3.3
 
+  # Device hardware ID (unique per device, not per app)
+  device_info_plus: ^10.1.0
+
   # Theming
   flex_color_scheme: ^8.1.1
 

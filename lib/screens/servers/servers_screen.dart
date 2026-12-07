@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
 import '../../data/server_profile_store.dart';
+import '../../ssh/device_id_manager.dart';
 import '../../ssh/host_key_store.dart';
 import '../../ssh/key_generator.dart';
 import '../../ssh/key_storage.dart';
@@ -114,9 +115,11 @@ class _ServersScreenState extends State<ServersScreen> {
     setState(() => _isGenerating = true);
 
     try {
-      final key = SshKeyGenerator.generateEd25519(
-        comment: 'solagent@${DateTime.now().millisecondsSinceEpoch}',
-      );
+      // Получаем уникальный ID устройства
+      final deviceId = await DeviceIdManager.getDeviceId();
+      final comment = 'solagent@$deviceId';
+
+      final key = SshKeyGenerator.generateEd25519(comment: comment);
 
       final id = _uuid.v4();
       await widget.keyStorage.savePrivateKey(id, key.privateKeyPem);
@@ -327,11 +330,13 @@ class _ServersScreenState extends State<ServersScreen> {
 
                 if (_bootstrapEnabled) {
                   // Bootstrap-путь: устанавливаем ключ на сервер по паролю
+                  final deviceId = await DeviceIdManager.getDeviceId();
                   await _bootstrapInstallKey(
                     profile: newProfile,
                     password: _passwordCtrl.text,
                     publicKey: key.publicKeyAuthorizedKeys,
                     keyId: keyId,
+                    deviceId: deviceId,
                   );
                 } else {
                   // Ручной путь: сохраняем профиль сразу
@@ -371,10 +376,10 @@ class _ServersScreenState extends State<ServersScreen> {
     required String password,
     required String publicKey,
     required String keyId,
+    required String deviceId,
   }) async {
     final l10n = AppLocalizations.of(context)!;
 
-    // Валидация пароля
     if (password.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -396,6 +401,7 @@ class _ServersScreenState extends State<ServersScreen> {
         publicKeyAuthorizedKeys: publicKey,
         keyStorage: widget.keyStorage,
         newKeyId: keyId,
+        deviceId: deviceId,
       );
 
       if (!mounted) return;
@@ -649,10 +655,12 @@ class _ServersScreenState extends State<ServersScreen> {
     setState(() => _isBootstrapLoading = true);
 
     try {
+      // Получаем ID устройства
+      final deviceId = await DeviceIdManager.getDeviceId();
+      final comment = 'solagent@$deviceId';
+
       // Генерируем новый ключ
-      final newKey = SshKeyGenerator.generateEd25519(
-        comment: 'solagent@${DateTime.now().millisecondsSinceEpoch}',
-      );
+      final newKey = SshKeyGenerator.generateEd25519(comment: comment);
       final newKeyId = _uuid.v4();
       await widget.keyStorage.savePrivateKey(newKeyId, newKey.privateKeyPem);
 
@@ -674,6 +682,7 @@ class _ServersScreenState extends State<ServersScreen> {
         publicKeyAuthorizedKeys: newKey.publicKeyAuthorizedKeys,
         keyStorage: widget.keyStorage,
         newKeyId: newKeyId,
+        deviceId: deviceId,
       );
 
       if (!mounted) return;

@@ -19,14 +19,15 @@ class GeneratedSshKey {
 }
 
 /// Генератор SSH-ключей Ed25519
+///
+/// [comment] — комментарий для публичного ключа (по умолчанию "solagent@local").
+/// Для идентификации устройства используйте формат "solagent@<device-id>".
 class SshKeyGenerator {
   static GeneratedSshKey generateEd25519({String comment = 'solagent@local'}) {
-    // Генерируем пару через pinenacl
     final signingKey = SigningKey.generate();
     final seed = signingKey.seed.asTypedList;
     final publicKey = signingKey.verifyKey.asTypedList.sublist(0, 32);
 
-    // Формируем приватный ключ в OpenSSH PEM через dartssh2
     final privateKeyExpanded = Uint8List(64);
     privateKeyExpanded.setRange(0, 32, seed);
     privateKeyExpanded.setRange(32, 64, publicKey);
@@ -34,7 +35,6 @@ class SshKeyGenerator {
     final sshKeyPair = OpenSSHEd25519KeyPair(publicKey, privateKeyExpanded, comment);
     final privateKeyPem = sshKeyPair.toPem();
 
-    // Формируем публичный ключ в формате authorized_keys
     final publicKeyAuthorizedKeys = _formatSshPublicKey(publicKey, comment);
     final fingerprint = _computeFingerprint(publicKey);
 
