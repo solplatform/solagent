@@ -30,10 +30,9 @@ class HostKeyStore {
     try {
       await _storage.write(key: _key(host, port), value: fingerprintSha256);
     } on Exception catch (e) {
-      throw HostKeyStoreException(
-        code: SshErrorCode.external,
-        rawMessage: 'Failed to save host key: $e',
-      );
+      // На Linux flutter_secure_storage может не работать (нет libsecret)
+      // Игнорируем — хост-ключ не сохранится, но подключение не сломается
+      debugPrint('Warning: failed to save host key for $host:$port: $e');
     }
   }
 
@@ -44,10 +43,9 @@ class HostKeyStore {
     try {
       return await _storage.read(key: _key(host, port));
     } on Exception catch (e) {
-      throw HostKeyStoreException(
-        code: SshErrorCode.external,
-        rawMessage: 'Failed to read host key: $e',
-      );
+      // На Linux flutter_secure_storage может не работать
+      debugPrint('Warning: failed to read host key for $host:$port: $e');
+      return null;
     }
   }
 

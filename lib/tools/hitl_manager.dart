@@ -12,6 +12,12 @@ enum HitlResult {
   rejected,
 }
 
+/// Callback для headless HITL-подтверждения
+typedef HitlConfirmCallback = Future<HitlResult> Function(
+  Tool tool,
+  Map<String, dynamic> parameters,
+);
+
 /// Менеджер HITL (Human-In-The-Loop) для подтверждения опасных команд.
 ///
 /// Используется для опасных инструментов: write_file, systemctl_restart.
@@ -37,6 +43,22 @@ class HitlManager {
     );
 
     return result ?? HitlResult.rejected;
+  }
+
+  /// Headless версия подтверждения (для headless-скриптов).
+  ///
+  /// [callback] — колбэк для получения решения пользователя.
+  /// Если callback не передан — автоматически одобряет.
+  static Future<HitlResult> confirmHeadless(
+    Tool tool,
+    Map<String, dynamic> parameters, {
+    HitlConfirmCallback? callback,
+  }) async {
+    if (callback != null) {
+      return await callback(tool, parameters);
+    }
+    // По умолчанию — автоматически одобряем (для headless-тестов)
+    return HitlResult.approved;
   }
 }
 

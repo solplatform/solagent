@@ -32,6 +32,8 @@ class Tool {
         return 'Проверить порты';
       case 'validate_config':
         return 'Проверить конфиг';
+      case 'retrieve_knowledge':
+        return 'База знаний (RAG)';
       default:
         return name;
     }
@@ -55,6 +57,7 @@ class ToolRegistry {
     get_logs_tool,
     check_ports_tool,
     validate_config_tool,
+    retrieve_knowledge_tool,
   ];
 
   /// Инструмент: прочитать файл
@@ -169,6 +172,28 @@ class ToolRegistry {
     parameters: {
       'type': 'object',
       'properties': {},
+    },
+    isDangerous: false,
+  );
+
+  /// Инструмент: retrieve_knowledge (RAG)
+  static const Tool retrieve_knowledge_tool = Tool(
+    name: 'retrieve_knowledge',
+    description:
+        'Поиск информации в базе знаний SolPlatform по домену. Используйте для вопросов о конфигурации, архитектуре, настройке сервисов (flexisip, asterisk, nginx и др.).',
+    parameters: {
+      'type': 'object',
+      'properties': {
+        'domain': {
+          'type': 'string',
+          'description': 'Домен/тема: flexisip, asterisk, nginx, firewall, ssl, linux',
+        },
+        'question': {
+          'type': 'string',
+          'description': 'Вопрос для поиска в базе знаний',
+        },
+      },
+      'required': ['domain', 'question'],
     },
     isDangerous: false,
   );

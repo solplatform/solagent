@@ -55,12 +55,14 @@ dependencies:
   pointycastle: ^3.9.1
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^5.0.0
-  build_runner: ^2.4.13
-  riverpod_generator: ^2.6.1
-  mocktail: ^1.0.4
+   flutter_test:
+     sdk: flutter
+   flutter_lints: ^5.0.0
+   build_runner: ^2.4.13
+   riverpod_generator: ^2.6.1
+   mocktail: ^1.0.4
+   integration_test:
+     sdk: flutter
 
 flutter:
   generate: true

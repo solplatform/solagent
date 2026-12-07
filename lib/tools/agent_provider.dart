@@ -1,12 +1,418 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../ssh/ssh_client_service.dart';
-import '../features/settings/settings_provider.dart';
+import '../../features/chat/backend_service.dart';
+import '../../features/chat/chat_service.dart';
+import '../../features/settings/settings_provider.dart';
+import '../../ssh/ssh_client_service.dart';
+import 'hitl_manager.dart';
 import 'tool.dart';
 import 'tool_executor.dart';
-import 'hitl_manager.dart';
+import 'trajectory_logger.dart';
+
+/// Результат выполнения одного tool call
+class ToolCallResult {
+  final String toolCallId;
+  final String toolName;
+  final Map<String, dynamic> arguments;
+  final String output;
+  final String? error;
+  final int? exitCode;
+  final bool success;
+
+  const ToolCallResult({
+    required this.toolCallId,
+    required this.toolName,
+    required this.arguments,
+    required this.output,
+    this.error,
+    this.exitCode,
+    required this.success,
+  });
+
+  String get displayOutput => output.length > 200 ? '${output.substring(0, 200)}...' : output;
+
+  @override
+  String toString() => 'ToolCallResult(tool=$toolName, id=$toolCallId, success=$success, output=${output.length} chars)';
+}
+
+/// Результат работы агента
+class AgentResult {
+  final String finalAnswer;
+  final List<ToolCallResult> toolCallResults;
+  final int iterations;
+  final Duration duration;
+  final bool reachedMaxIterations;
+
+  const AgentResult({
+    required this.finalAnswer,
+    required this.toolCallResults,
+    required this.iterations,
+    required this.duration,
+    this.reachedMaxIterations = false,
+  });
+
+  @override
+  String toString() =>
+      'AgentResult(iterations=$iterations, duration=${duration.inMilliseconds}ms, answer=${finalAnswer.length} chars, toolCalls=${toolCallResults.length})';
+}
+
+/// Agent loop — headless-совместимый агентный цикл (Фаза 4a).
+///
+/// Реализует function-calling:
+/// 1. LLM получает вопрос + описание tools
+/// 2. LLM решает вызвать tool или вернуть ответ
+/// 3. Tool calls выполняются через ToolExecutor (с HITL для опасных)
+/// 4. Результаты возвращаются в LLM
+/// 5. Цикл повторяется до финального ответа или лимита итераций
+class AgentProvider {
+  final ChatService _chatService;
+  final SshClientService _sshService;
+  final BackendService? _backendService;
+  final Settings _settings;
+  final TrajectoryLogger _trajectoryLogger;
+  final HitlConfirmCallback? _hitlCallback;
+  final int maxIterations;
+
+  AgentProvider({
+    required ChatService chatService,
+    required SshClientService sshService,
+    BackendService? backendService,
+    required Settings settings,
+    TrajectoryLogger? trajectoryLogger,
+    HitlConfirmCallback? hitlCallback,
+    this.maxIterations = 5,
+  })  : _chatService = chatService,
+        _sshService = sshService,
+        _backendService = backendService,
+        _settings = settings,
+        _trajectoryLogger = trajectoryLogger ?? TrajectoryLogger(),
+        _hitlCallback = hitlCallback;
+
+  /// Главная точка входа: обработать вопрос пользователя.
+  ///
+  /// Возвращает [AgentResult] с финальным ответом и историей tool calls.
+  Future<AgentResult> processQuestion(String question, {String? domain}) async {
+    final stopwatch = Stopwatch()..start();
+    final domainValue = domain ?? _settings.domain;
+
+    // Формируем системный промпт
+    final systemPrompt = _buildSystemPrompt();
+
+    // История сообщений: system + user
+    final messages = <Map<String, dynamic>>[
+      {'role': 'system', 'content': systemPrompt},
+      {'role': 'user', 'content': question},
+    ];
+
+    final toolCallResults = <ToolCallResult>[];
+    int iteration = 0;
+
+    while (iteration < maxIterations) {
+      iteration++;
+
+      // Формируем tools для function-calling
+      final tools = _buildTools();
+
+      // Вызываем LLM
+      ChatApiResponse response;
+      try {
+        response = await _chatService.sendMessage(
+          messages: messages,
+          apiKey: _settings.apiKey,
+          model: _settings.model.isEmpty ? 'gpt-4o' : _settings.model,
+          baseUrl: _settings.baseUrl,
+          provider: _settings.provider,
+          tools: tools,
+        );
+      } catch (e) {
+        return AgentResult(
+          finalAnswer: 'Ошибка вызова LLM: $e',
+          toolCallResults: toolCallResults,
+          iterations: iteration,
+          duration: stopwatch.elapsed,
+        );
+      }
+
+      // Проверяем: tool_calls или финальный ответ?
+      if (response.hasToolCalls) {
+        // Выполняем tool calls
+        for (final toolCall in response.toolCalls) {
+          debugPrint('  [Agent] Tool call: ${toolCall.name}(${toolCall.arguments})');
+
+          // Вызываем RAG для retrieve_knowledge
+          if (toolCall.name == 'retrieve_knowledge') {
+            final ragResult = await _executeRetrieveKnowledge(
+              toolCall.arguments,
+              domainValue,
+            );
+            toolCallResults.add(ragResult);
+
+            // Добавляем результат в историю
+            // GigaChat-3 требует: assistant message с function_call, потом function result
+            messages.add({
+              'role': 'assistant',
+              'function_call': {
+                'id': toolCall.id,
+                'name': toolCall.name,
+                'arguments': toolCall.arguments,
+              },
+            });
+            messages.add({
+              'role': 'function',
+              'name': toolCall.name,
+              'content': jsonEncode({
+                'result': ragResult.success
+                    ? ragResult.output
+                    : 'Error: ${ragResult.error ?? "unknown"}',
+              }),
+            });
+            continue;
+          }
+
+          // Обычный tool: ищем в registry, выполняем через executor
+          final tool = ToolRegistry.byName(toolCall.name);
+          if (tool == null) {
+            final errResult = ToolCallResult(
+              toolCallId: toolCall.id,
+              toolName: toolCall.name,
+              arguments: toolCall.arguments,
+              output: '',
+              error: 'Unknown tool: ${toolCall.name}',
+              success: false,
+            );
+            toolCallResults.add(errResult);
+            // GigaChat-3 требует: assistant message с function_call, потом function result
+            messages.add({
+              'role': 'assistant',
+              'function_call': {
+                'id': toolCall.id,
+                'name': toolCall.name,
+                'arguments': toolCall.arguments,
+              },
+            });
+            messages.add({
+              'role': 'function',
+              'name': toolCall.name,
+              'content': jsonEncode({'error': errResult.error!}),
+            });
+            continue;
+          }
+
+          // HITL для опасных инструментов
+          if (tool.isDangerous) {
+            final hitlResult = await HitlManager.confirmHeadless(
+              tool,
+              toolCall.arguments,
+              callback: _hitlCallback,
+            );
+
+            if (hitlResult == HitlResult.rejected) {
+              final rejectedResult = ToolCallResult(
+                toolCallId: toolCall.id,
+                toolName: toolCall.name,
+                arguments: toolCall.arguments,
+                output: '',
+                error: 'Отменено пользователем (HITL)',
+                success: false,
+              );
+              toolCallResults.add(rejectedResult);
+              // GigaChat-3 требует: assistant message с function_call, потом function result
+              messages.add({
+                'role': 'assistant',
+                'function_call': <String, dynamic>{
+                  'id': toolCall.id,
+                  'name': toolCall.name,
+                  'arguments': toolCall.arguments,
+                },
+              });
+              messages.add({
+                'role': 'function',
+                'name': toolCall.name,
+                'content': jsonEncode({'error': rejectedResult.error!}),
+              });
+              continue;
+            }
+          }
+
+          // Выполняем tool через executor
+          final executor = ToolExecutor(_sshService, logger: _trajectoryLogger);
+          ToolResult toolExecResult;
+          try {
+            toolExecResult = await executor.execute(tool, toolCall.arguments);
+          } catch (e) {
+            toolExecResult = ToolResult(
+              tool: tool,
+              success: false,
+              output: '',
+              error: e.toString(),
+              command: '',
+              exitCode: null,
+              duration: Duration.zero,
+            );
+          }
+
+          // Формируем результат tool call
+          final result = ToolCallResult(
+            toolCallId: toolCall.id,
+            toolName: toolCall.name,
+            arguments: toolCall.arguments,
+            output: toolExecResult.output,
+            error: toolExecResult.error,
+            exitCode: toolExecResult.exitCode,
+            success: toolExecResult.success,
+          );
+          toolCallResults.add(result);
+
+          // GigaChat-3 требует: сначала assistant message с function_call, потом function result
+          messages.add({
+            'role': 'assistant',
+            'function_call': <String, dynamic>{
+              'id': toolCall.id,
+              'name': toolCall.name,
+              'arguments': toolCall.arguments,
+            },
+          });
+          // Добавляем результат в историю (GigaChat-3 требует JSON-строку)
+          messages.add({
+            'role': 'function',
+            'name': toolCall.name,
+            'content': jsonEncode({'result': toolExecResult.output}),
+          });
+        }
+
+        // Продолжаем цикл — LLM увидит результаты tools
+        continue;
+      }
+
+      // Fинальный ответ от LLM
+      return AgentResult(
+        finalAnswer: response.answer,
+        toolCallResults: toolCallResults,
+        iterations: iteration,
+        duration: stopwatch.elapsed,
+      );
+    }
+
+    // Превышен лимит итераций
+    return AgentResult(
+      finalAnswer: 'Превышен лимит итераций агента ($maxIterations). Не удалось сформировать финальный ответ.',
+      toolCallResults: toolCallResults,
+      iterations: iteration,
+      duration: stopwatch.elapsed,
+      reachedMaxIterations: true,
+    );
+  }
+
+  /// Системный промпт для агента
+  String _buildSystemPrompt() {
+    return '''Ты — системный администратор SolPlatform. Ты управляешь SSH-серверами.
+
+Твои инструменты (tools):
+- read_file: прочитать файл на сервере
+- write_file: записать файл на сервере (ОПАСНО, требует подтверждения)
+- systemctl_status: проверить статус systemd-сервиса
+- systemctl_restart: перезапустить systemd-сервис (ОПАСНО, требует подтверждения)
+- get_logs: получить последние 50 строк логов сервиса
+- check_ports: проверить слушающие TCP-порты
+- validate_config: проверить конфиг Flexisip
+- retrieve_knowledge: поиск в базе знаний SolPlatform
+
+Правила:
+1. Всегда используй tools для получения информации с сервера.
+2. Не придумывай ответы — проверяй через tools.
+3. Опасные команды (write_file, systemctl_restart) требуют подтверждения.
+4. Если вопрос о знаниях/конфигурации — сначала вызови retrieve_knowledge.
+5. Если tools не дали ответа — скажи честно, что не смог узнать.
+6. Отвечай на языке пользователя (русский/английский).
+7. Форматируй ответы читаемо, используй markdown.''';
+  }
+
+  /// Формируем tools для function-calling (OpenAI-совместимый формат)
+  List<Map<String, dynamic>> _buildTools() {
+    return ToolRegistry.all.map((tool) => {
+      'type': 'function',
+      'function': {
+        'name': tool.name,
+        'description': tool.description,
+        'parameters': tool.parameters,
+      },
+    }).toList();
+  }
+
+  /// Выполнить retrieve_knowledge tool (RAG)
+  Future<ToolCallResult> _executeRetrieveKnowledge(
+    Map<String, dynamic> args,
+    String defaultDomain,
+  ) async {
+    final question = args['question'] as String? ?? '';
+    final domain = (args['domain'] as String? ?? '').isEmpty
+        ? defaultDomain
+        : args['domain'];
+
+    if (_backendService == null) {
+      return ToolCallResult(
+        toolCallId: '',
+        toolName: 'retrieve_knowledge',
+        arguments: args,
+        output: '',
+        error: 'BackendService not configured',
+        success: false,
+      );
+    }
+
+    if (question.isEmpty) {
+      return ToolCallResult(
+        toolCallId: '',
+        toolName: 'retrieve_knowledge',
+        arguments: args,
+        output: '',
+        error: 'Question is empty',
+        success: false,
+      );
+    }
+
+    try {
+      final result = await _backendService!.retrieve(
+        domain: domain,
+        question: question,
+        k: 5,
+      );
+
+      // Формируем текст из chunks
+      final chunksText = result.chunks
+          .map((c) => (c['text'] as String? ?? '').trim())
+          .where((t) => t.isNotEmpty)
+          .join('\n\n---\n\n');
+
+      return ToolCallResult(
+        toolCallId: '',
+        toolName: 'retrieve_knowledge',
+        arguments: args,
+        output: chunksText.isNotEmpty
+            ? chunksText
+            : 'No knowledge chunks found for domain="$domain", question="$question".',
+        success: true,
+      );
+    } catch (e) {
+      return ToolCallResult(
+        toolCallId: '',
+        toolName: 'retrieve_knowledge',
+        arguments: args,
+        output: '',
+        error: e.toString().replaceFirst('Exception: ', ''),
+        success: false,
+      );
+    }
+  }
+}
+
+// ============================================================
+// UI-совместимые компоненты (не меняем, сохраняем совместимость)
+// ============================================================
 
 /// Сообщение от агента
 class AgentMessage {

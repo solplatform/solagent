@@ -85,6 +85,7 @@ class SshClientService {
         socket,
         username: profile.username,
         identities: [],
+        onPasswordRequest: () => password,
         printDebug: debugPrint,
         printTrace: debugPrint,
         onVerifyHostKey: (type, fingerprint) async {
