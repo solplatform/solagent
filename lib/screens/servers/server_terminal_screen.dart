@@ -591,13 +591,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
             tooltip: 'Copy all',
             onPressed: _copyAll,
           ),
-          // Кнопка очистки терминала
-          if (_connectionState == SshConnectionState.connected)
-            IconButton(
-              icon: const Icon(Icons.delete_sweep),
-              tooltip: 'Clear terminal',
-              onPressed: _sendClear,
-            ),
           // Кнопка вставки из буфера
           if (_connectionState == SshConnectionState.connected)
             IconButton(
@@ -767,16 +760,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
           content: Text('Вставлено: ${text.isEmpty ? "(пусто)" : text}'),
           duration: const Duration(seconds: 2),
         ),
-      );
-    }
-  }
-
-  /// Отправить команду clear для очистки терминала
-  void _sendClear() {
-    if (_session != null) {
-      // ANSI escape-последовательность для полной очистки экрана
-      _session!.stdin.add(
-        Uint8List.fromList(utf8.encode('\x1b[2J\x1b[H')),
       );
     }
   }
