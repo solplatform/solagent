@@ -55,7 +55,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
 
   /// Записать вывод в терминал (с буферизацией до готовности view)
   void _writeOutput(String data) {
-    debugPrint('OUTPUT: ${data.length} bytes, viewReady=$_viewReady');
     if (_viewReady) {
       _terminal.write(data);
     } else {
@@ -363,7 +362,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
 
   /// Обработка выхода из терминала (пользователь вводит данные)
   void _onTerminalOutput(String data) {
-    debugPrint('INPUT: ${data.length} chars, first=${data.isEmpty ? "(empty)" : data.codeUnitAt(0).toString()}');
     if (_session != null) {
       _session!.stdin.add(latin1.encode(data));
     }
@@ -390,7 +388,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     _resizeTimer = Timer(const Duration(milliseconds: 500), () {
       if (_session != null) {
         _session!.resizeTerminal(width, height, pixelWidth, pixelHeight);
-        debugPrint('RESIZE: ${width}x${height} px=${pixelWidth}x${pixelHeight}');
       }
     });
   }

@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../ssh/ssh_client_service.dart';
 import '../ssh/ssh_errors.dart';
 import 'tool.dart';
@@ -39,7 +37,6 @@ class ToolExecutor {
   ) async {
     try {
       final command = _buildCommand(tool, parameters);
-      debugPrint('Executing tool: ${tool.name} — $command');
 
       final result = await _sshService.runCommand(command);
 

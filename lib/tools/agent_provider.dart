@@ -52,21 +52,17 @@ class AgentNotifier extends StateNotifier<List<AgentMessage>> {
   ) async {
     // Безопасные инструменты — выполняем сразу
     if (!tool.isDangerous) {
-      debugPrint('Executing safe tool: ${tool.name}');
       final executor = ToolExecutor(_sshService);
       return await executor.execute(tool, parameters);
     }
 
     // Опасные инструменты — HITL
-    debugPrint('Dangerous tool: ${tool.name} — showing HITL dialog');
     final result = await HitlManager.confirm(context, tool, parameters);
 
     if (result == HitlResult.rejected) {
-      debugPrint('Tool rejected by user: ${tool.name}');
       return null;
     }
 
-    debugPrint('Tool approved by user: ${tool.name}');
     final executor = ToolExecutor(_sshService);
     return await executor.execute(tool, parameters);
   }
