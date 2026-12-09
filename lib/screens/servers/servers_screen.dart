@@ -13,6 +13,7 @@ import '../../ssh/ssh_bootstrap_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../models/server_profile.dart';
 import 'server_terminal_screen.dart';
+import '../chat/agent_chat_screen.dart';
 
 /// Экран "Серверы" — управление SSH-профилями и генерация ключей
 class ServersScreen extends StatefulWidget {
@@ -760,6 +761,19 @@ class _ServersScreenState extends State<ServersScreen> {
     );
   }
 
+  /// Открыть чат с агентом для профиля
+  void _openAgentChat(ServerProfile profile) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => AgentChatScreen(
+          profile: profile,
+          keyStorage: widget.keyStorage,
+          hostKeyStore: widget.hostKeyStore,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -848,6 +862,9 @@ class _ServersScreenState extends State<ServersScreen> {
                                       case 'terminal':
                                         _openTerminal(profile);
                                         break;
+                                      case 'agent':
+                                        _openAgentChat(profile);
+                                        break;
                                       case 'reinstall':
                                         _showReinstallKeyDialog(profile);
                                         break;
@@ -864,6 +881,16 @@ class _ServersScreenState extends State<ServersScreen> {
                                           const Icon(Icons.terminal, size: 20),
                                           const SizedBox(width: 12),
                                           Text(l10n.serversNavTitle),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'agent',
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.chat, size: 20),
+                                          const SizedBox(width: 12),
+                                          Text(l10n.agentChatTooltip),
                                         ],
                                       ),
                                     ),

@@ -650,5 +650,96 @@
   "@helpTroubleshootingRag": {
     "description": "RAG troubleshooting hint"
   },
-  "helpTroubleshootingSsh": "SSH not connecting? Check the terminal. If it fails, verify the SSH key and host."
+  "helpTroubleshootingSsh": "SSH not connecting? Check the terminal. If it fails, verify the SSH key and host.",
+
+  "agentChatTitle": "Agent Chat — {label}",
+  "@agentChatTitle": {
+    "description": "Chat screen title with server label",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "agentChatTooltip": "Chat with agent",
+  "@agentChatTooltip": {
+    "description": "Tooltip for chat icon in servers list"
+  },
+  "agentChatInputHint": "Ask the agent...",
+  "@agentChatInputHint": {
+    "description": "Input field placeholder"
+  },
+  "agentChatSendButton": "Send",
+  "@agentChatSendButton": {
+    "description": "Send button label"
+  },
+  "agentChatDisconnectButton": "Disconnect",
+  "@agentChatDisconnectButton": {
+    "description": "Disconnect button label"
+  },
+  "agentChatConnecting": "Connecting...",
+  "@agentChatConnecting": {
+    "description": "Connecting status"
+  },
+  "agentChatConnected": "Connected",
+  "@agentChatConnected": {
+    "description": "Connected status"
+  },
+  "agentChatDisconnected": "Disconnected",
+  "@agentChatDisconnected": {
+    "description": "Disconnected status"
+  },
+  "agentChatError": "Error",
+  "@agentChatError": {
+    "description": "Error status"
+  },
+  "agentToolCallMessage": "Calling {toolName}…",
+  "@agentToolCallMessage": {
+    "description": "Tool call message",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "agentToolResultMessage": "{toolName} result:\n{result}",
+  "@agentToolResultMessage": {
+    "description": "Tool result message",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "agentHitlTitle": "Confirm Dangerous Action",
+  "@agentHitlTitle": {
+    "description": "HITL dialog title"
+  },
+  "agentHitlCommandLabel": "Command:",
+  "@agentHitlCommandLabel": {
+    "description": "HITL command label"
+  },
+  "agentHitlExecuteButton": "Execute",
+  "@agentHitlExecuteButton": {
+    "description": "HITL execute button"
+  },
+  "agentHitlCancelButton": "Cancel",
+  "@agentHitlCancelButton": {
+    "description": "HITL cancel button"
+  },
+  "agentHitlCancelledMessage": "User cancelled",
+  "@agentHitlCancelledMessage": {
+    "description": "Cancelled message"
+  },
+  "agentFinalAnswerLabel": "Answer:",
+  "@agentFinalAnswerLabel": {
+    "description": "Final answer label"
+  },
+  "agentErrorPrefix": "Error",
+  "@agentErrorPrefix": {
+    "description": "Error prefix"
+  }
 }

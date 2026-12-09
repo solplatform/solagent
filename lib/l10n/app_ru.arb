@@ -653,5 +653,93 @@
   "helpTroubleshootingSsh": "Проверьте SSH — откройте терминал. Если не подключается, проверьте ключ и host.",
   "@helpTroubleshootingSsh": {
     "description": "Совет по отладке SSH"
-  }
+  },
+
+  "agentChatTitle": "Чат с агентом — {label}",
+  "@agentChatTitle": {
+    "description": "Заголовок экрана чата с меткой сервера",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "agentChatTooltip": "Чат с агентом",
+  "@agentChatTooltip": {
+    "description": "Подсказка для иконки чата в списке серверов"
+  },
+  "agentChatInputHint": "Спросите агента...",
+  "@agentChatInputHint": {
+    "description": "Подсказка поля ввода"
+  },
+  "agentChatSendButton": "Отправить",
+  "@agentChatSendButton": {
+    "description": "Метка кнопки отправки"
+  },
+  "agentChatDisconnectButton": "Отключиться",
+  "@agentChatDisconnectButton": {
+    "description": "Метка кнопки отключения"
+  },
+  "agentChatConnecting": "Подключение...",
+  "@agentChatConnecting": {
+    "description": "Статус подключения"
+  },
+  "agentChatConnected": "Подключено",
+  "@agentChatConnected": {
+    "description": "Статус подключено"
+  },
+  "agentChatDisconnected": "Отключено",
+  "@agentChatDisconnected": {
+    "description": "Статус отключено"
+  },
+  "agentChatError": "Ошибка",
+  "@agentChatError": {
+    "description": "Статус ошибки"
+  },
+  "agentToolCallMessage": "Вызываю {toolName}…",
+  "@agentToolCallMessage": {
+    "description": "Сообщение о вызове инструмента",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "agentToolResultMessage": "Результат {toolName}:\n{result}",
+  "@agentToolResultMessage": {
+    "description": "Сообщение о результате инструмента",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "agentHitlTitle": "Подтверждение опасного действия",
+  "@agentHitlTitle": {
+    "description": "Заголовок диалога HITL"
+  },
+  "agentHitlCommandLabel": "Команда:",
+  "@agentHitlCommandLabel": {
+    "description": "Метка команды в HITL"
+  },
+  "agentHitlExecuteButton": "Выполнить",
+  "@agentHitlExecuteButton": {
+    "description": "Кнопка выполнения в HITL"
+  },
+  "agentHitlCancelButton": "Отмена",
+  "@agentHitlCancelButton": {
+    "description": "Кнопка отмены в HITL"
+  },
+  "agentHitlCancelledMessage": "Пользователь отменил",
+  "@agentHitlCancelledMessage": {
+    "description": "Сообщение об отмене"
+  },
+  "agentFinalAnswerLabel": "Ответ:",
+  "@agentFinalAnswerLabel": {
+    "description": "Метка финального ответа"
+  },
+  "agentErrorPrefix": "Ошибка"
 }

@@ -1024,6 +1024,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SSH not connecting? Check the terminal. If it fails, verify the SSH key and host.'**
   String get helpTroubleshootingSsh;
+
+  /// Chat screen title with server label
+  ///
+  /// In en, this message translates to:
+  /// **'Agent Chat — {label}'**
+  String agentChatTitle(String label);
+
+  /// Tooltip for chat icon in servers list
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with agent'**
+  String get agentChatTooltip;
+
+  /// Input field placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the agent...'**
+  String get agentChatInputHint;
+
+  /// Send button label
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get agentChatSendButton;
+
+  /// Disconnect button label
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get agentChatDisconnectButton;
+
+  /// Connecting status
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get agentChatConnecting;
+
+  /// Connected status
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get agentChatConnected;
+
+  /// Disconnected status
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get agentChatDisconnected;
+
+  /// Error status
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get agentChatError;
+
+  /// Tool call message
+  ///
+  /// In en, this message translates to:
+  /// **'Calling {toolName}…'**
+  String agentToolCallMessage(String toolName);
+
+  /// Tool result message
+  ///
+  /// In en, this message translates to:
+  /// **'{toolName} result:\n{result}'**
+  String agentToolResultMessage(String toolName, String result);
+
+  /// HITL dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Dangerous Action'**
+  String get agentHitlTitle;
+
+  /// HITL command label
+  ///
+  /// In en, this message translates to:
+  /// **'Command:'**
+  String get agentHitlCommandLabel;
+
+  /// HITL execute button
+  ///
+  /// In en, this message translates to:
+  /// **'Execute'**
+  String get agentHitlExecuteButton;
+
+  /// HITL cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get agentHitlCancelButton;
+
+  /// Cancelled message
+  ///
+  /// In en, this message translates to:
+  /// **'User cancelled'**
+  String get agentHitlCancelledMessage;
+
+  /// Final answer label
+  ///
+  /// In en, this message translates to:
+  /// **'Answer:'**
+  String get agentFinalAnswerLabel;
+
+  /// Error prefix
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get agentErrorPrefix;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

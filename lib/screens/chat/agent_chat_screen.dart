@@ -1,0 +1,499 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/network/api_provider.dart';
+import '../../features/chat/chat_service.dart';
+import '../../features/settings/settings_provider.dart';
+import '../../l10n/l10n.dart';
+import '../../models/server_profile.dart';
+import '../../ssh/host_key_store.dart';
+import '../../ssh/key_storage.dart';
+import '../../ssh/ssh_client_service.dart';
+import '../../ssh/ssh_errors.dart';
+import '../../tools/agent_event.dart';
+import '../../tools/agent_provider.dart';
+import '../../tools/hitl_manager.dart';
+
+class AgentChatScreen extends ConsumerStatefulWidget {
+  final ServerProfile profile;
+  final SshKeyStorage keyStorage;
+  final HostKeyStore hostKeyStore;
+
+  const AgentChatScreen({
+    super.key,
+    required this.profile,
+    required this.keyStorage,
+    required this.hostKeyStore,
+  });
+
+  @override
+  ConsumerState<AgentChatScreen> createState() => _AgentChatScreenState();
+}
+
+class _ChatMessageItem {
+  final String text;
+  final bool isUser;
+  final bool isError;
+  final bool isToolCall;
+  final bool isToolResult;
+  final bool isExpanded;
+
+  const _ChatMessageItem({
+    required this.text,
+    this.isUser = false,
+    this.isError = false,
+    this.isToolCall = false,
+    this.isToolResult = false,
+    this.isExpanded = false,
+  });
+}
+
+class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
+  final _controller = TextEditingController();
+  final _scrollController = ScrollController();
+  final List<_ChatMessageItem> _messages = [];
+  late final ChatService _chatService;
+  SshClientService? _sshService;
+  String? _privateKey;
+  SshConnectionState _connectionState = SshConnectionState.disconnected;
+  bool _isProcessing = false;
+  bool _showHitlDialog = false;
+  String? _hitlToolName;
+  Map<String, dynamic>? _hitlArguments;
+
+  @override
+  void initState() {
+    super.initState();
+    _chatService = ChatService(ref.read(dioProvider));
+    _loadAndConnect();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    _sshService?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadAndConnect() async {
+    try {
+      final pem = await widget.keyStorage.readPrivateKey(widget.profile.keyId);
+      if (pem == null || pem.isEmpty) {
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.errorKeyNotFound),
+              backgroundColor: Colors.red.shade700,
+            ),
+          );
+        }
+        return;
+      }
+      _privateKey = pem;
+      _sshService = SshClientService();
+      _sshService!.onStateChanged.listen((state) {
+        if (mounted) {
+          setState(() => _connectionState = state);
+        }
+      });
+      setState(() => _connectionState = SshConnectionState.connecting);
+      await _sshService!.connect(
+        widget.profile,
+        _privateKey!,
+        onUnknownHostKey: _handleUnknownHostKey,
+        onHostKeyMismatch: _handleHostKeyMismatch,
+      );
+    } on SshConnectionException catch (e) {
+      if (mounted) {
+        setState(() => _connectionState = SshConnectionState.error);
+        _addErrorMessage(e.rawMessage ?? 'Connection failed');
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        setState(() => _connectionState = SshConnectionState.error);
+        _addErrorMessage(e.toString());
+      }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _addMessage(String text, {bool isUser = false, bool isError = false}) {
+    setState(() {
+      _messages.add(_ChatMessageItem(text: text, isUser: isUser, isError: isError));
+    });
+    _scrollToBottom();
+  }
+
+  void _addToolCallMessage(String toolName, Map<String, dynamic> args) {
+    final l10n = AppLocalizations.of(context);
+    final text = l10n != null
+        ? l10n.agentToolCallMessage(toolName)
+        : 'Calling $toolName...';
+    setState(() {
+      _messages.add(_ChatMessageItem(text: text, isToolCall: true));
+    });
+    _scrollToBottom();
+  }
+
+  void _addToolResultMessage(
+    String toolName,
+    String stdout,
+    String stderr,
+    int? exitCode,
+    bool success,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final shortOutput = stdout.length > 300 ? '${stdout.substring(0, 300)}...' : stdout;
+    final display = shortOutput.isNotEmpty
+        ? 'stdout:\n$shortOutput${stderr.isNotEmpty ? '\nstderr: $stderr' : ''}\nexitCode: $exitCode'
+        : (stderr.isNotEmpty
+            ? 'stderr: $stderr\nexitCode: $exitCode'
+            : 'exitCode: $exitCode');
+    final text = l10n != null
+        ? l10n.agentToolResultMessage(toolName, display)
+        : 'Tool $toolName result: $display';
+    setState(() {
+      _messages.add(_ChatMessageItem(text: text, isToolResult: true, isExpanded: false));
+    });
+    _scrollToBottom();
+  }
+
+  void _addHitlRequest(String toolName, Map<String, dynamic> args) {
+    setState(() {
+      _showHitlDialog = true;
+      _hitlToolName = toolName;
+      _hitlArguments = args;
+    });
+  }
+
+  void _addFinalAnswer(String text) {
+    setState(() {
+      _messages.add(_ChatMessageItem(text: text));
+    });
+    _scrollToBottom();
+  }
+
+  void _addErrorMessage(String message) {
+    final l10n = AppLocalizations.of(context);
+    final text = l10n != null
+        ? '${l10n.agentErrorPrefix} $message'
+        : 'Error: $message';
+    setState(() {
+      _messages.add(_ChatMessageItem(text: text, isError: true));
+    });
+    _scrollToBottom();
+  }
+
+  void _addCancelledMessage() {
+    final l10n = AppLocalizations.of(context);
+    final text = l10n != null
+        ? l10n.agentHitlCancelledMessage
+        : 'User cancelled';
+    setState(() {
+      _messages.add(_ChatMessageItem(text: text, isError: true));
+    });
+    _scrollToBottom();
+  }
+
+  Future<bool> _handleUnknownHostKey(String fingerprintSha256) async {
+    if (!mounted) return false;
+    final l10n = AppLocalizations.of(context)!;
+    final trusted = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.hostKeyDialogTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.hostKeyDialogFingerprintLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                SelectableText(fingerprintSha256, style: const TextStyle(fontFamily: 'monospace')),
+                const SizedBox(height: 12),
+                Text(l10n.hostKeyDialogMessage, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.hostKeyDialogCancelButton)),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.hostKeyDialogTrustButton)),
+            ],
+          ),
+        ) ?? false;
+    return trusted;
+  }
+
+  Future<bool> _handleHostKeyMismatch(String savedFingerprint, String newFingerprint) async {
+    if (!mounted) return false;
+    final l10n = AppLocalizations.of(context)!;
+    final trusted = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.hostKeyDialogTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.hostKeyDialogFingerprintLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                SelectableText(newFingerprint, style: const TextStyle(fontFamily: 'monospace')),
+                const SizedBox(height: 12),
+                Text(l10n.hostKeyDialogChangedMessage, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.hostKeyDialogCancelButton)),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.hostKeyDialogTrustButton)),
+            ],
+          ),
+        ) ?? false;
+    return trusted;
+  }
+
+  Future<void> _processQuestion(String question) async {
+    if (_sshService == null || _connectionState != SshConnectionState.connected) {
+      final l10n = AppLocalizations.of(context);
+      _addErrorMessage(l10n?.errorConnectionFailed ?? 'Not connected');
+      return;
+    }
+    if (_isProcessing) return;
+    _addMessage(question, isUser: true);
+    setState(() => _isProcessing = true);
+    try {
+      final settings = ref.read(settingsProvider);
+      final provider = AgentProvider(
+        chatService: _chatService, sshService: _sshService!, settings: settings,
+      );
+      await provider.processQuestionWithServer(
+        question: question, profile: widget.profile, sshService: _sshService!,
+        onEvent: _onAgentEvent, privateKeyPem: _privateKey!,
+        onUnknownHostKey: _handleUnknownHostKey, onHostKeyMismatch: _handleHostKeyMismatch,
+      );
+    } catch (e) {
+      if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  void _onAgentEvent(AgentEvent event) {
+    switch (event) {
+      case ToolCallEvent():
+        _addToolCallMessage(event.toolName, event.arguments);
+      case ToolResultEvent():
+        _addToolResultMessage(event.toolName, event.stdout, event.stderr, event.exitCode, event.success);
+      case HitlRequestEvent():
+        _addHitlRequest(event.toolName, event.arguments);
+      case FinalAnswerEvent():
+        _addFinalAnswer(event.text);
+      case ErrorEvent():
+        _addErrorMessage(event.message);
+    }
+  }
+
+  void _confirmHitl(bool approved) {
+    setState(() { _showHitlDialog = false; _hitlToolName = null; _hitlArguments = null; });
+    if (!approved) _addCancelledMessage();
+  }
+
+  Future<void> _disconnect() async {
+    await _sshService?.dispose();
+    if (mounted) setState(() { _sshService = null; _connectionState = SshConnectionState.disconnected; _privateKey = null; });
+  }
+
+  void _sendMessage() {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _isProcessing) return;
+    _controller.clear();
+    _processQuestion(text);
+  }
+
+  Widget _buildStatusChip() {
+    final l10n = AppLocalizations.of(context);
+    late String statusText;
+    late IconData statusIcon;
+    late Color statusColor;
+    switch (_connectionState) {
+      case SshConnectionState.connecting:
+        statusText = l10n?.agentChatConnecting ?? 'Connecting...';
+        statusIcon = Icons.sync; statusColor = Colors.orange; break;
+      case SshConnectionState.connected:
+        statusText = l10n?.agentChatConnected ?? 'Connected';
+        statusIcon = Icons.check_circle; statusColor = Colors.green; break;
+      case SshConnectionState.disconnected:
+        statusText = l10n?.agentChatDisconnected ?? 'Disconnected';
+        statusIcon = Icons.cancel; statusColor = Colors.grey; break;
+      case SshConnectionState.error:
+        statusText = l10n?.agentChatError ?? 'Error';
+        statusIcon = Icons.error; statusColor = Colors.red; break;
+    }
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(statusIcon, size: 14, color: statusColor),
+      const SizedBox(width: 4),
+      Text(statusText, style: TextStyle(fontSize: 12, color: statusColor)),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(widget.profile.label),
+          _buildStatusChip(),
+        ]),
+        centerTitle: true,
+        actions: [
+          if (_connectionState == SshConnectionState.connected)
+            IconButton(icon: const Icon(Icons.exit_to_app), tooltip: l10n.agentChatDisconnectButton, onPressed: _disconnect),
+        ],
+      ),
+      body: Column(children: [
+        Expanded(
+          child: _messages.isEmpty
+              ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.chat_bubble_outline, size: 64, color: theme.colorScheme.outline),
+                  const SizedBox(height: 16),
+                  Text(l10n.no_messages, style: TextStyle(color: theme.colorScheme.outline, fontSize: 16)),
+                  const SizedBox(height: 4),
+                  Text(l10n.start_conversation, style: TextStyle(color: theme.colorScheme.outline.withValues(alpha: 0.6), fontSize: 14)),
+                ]))
+              : ListView.builder(
+                  controller: _scrollController, padding: const EdgeInsets.all(12),
+                  itemCount: _messages.length,
+                  itemBuilder: (context, index) => _buildBubble(_messages[index], theme, l10n, index),
+                ),
+        ),
+        if (_isProcessing) _buildThinkingBar(theme, l10n),
+        _buildInputBar(l10n, theme),
+      ]),
+      bottomSheet: _showHitlDialog ? _buildHitlBar(l10n) : null,
+    );
+  }
+
+  Widget _buildBubble(_ChatMessageItem msg, ThemeData theme, AppLocalizations l10n, int idx) {
+    final isUser = msg.isUser;
+    final bg = msg.isError ? theme.colorScheme.errorContainer : isUser ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest;
+    final fg = msg.isError ? theme.colorScheme.onErrorContainer : isUser ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
+    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(
+      mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!isUser) ...[CircleAvatar(radius: 16, backgroundColor: theme.colorScheme.primaryContainer, child: Icon(Icons.smart_toy_outlined, size: 18, color: theme.colorScheme.onPrimaryContainer)), const SizedBox(width: 8)],
+        Flexible(child: Container(
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (msg.isToolCall) Row(children: [
+              Icon(Icons.build, size: 16, color: theme.colorScheme.secondary),
+              const SizedBox(width: 6),
+              Flexible(child: SelectableText(msg.text, style: TextStyle(color: fg, fontSize: 13, fontStyle: FontStyle.italic))),
+            ])
+            else if (msg.isToolResult) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.check_circle_outline, size: 16, color: theme.colorScheme.secondary),
+                const SizedBox(width: 6), Text('Tool result', style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.bold)),
+              ]),
+              const SizedBox(height: 4),
+              GestureDetector(onTap: () => setState(() => _messages[idx] = _ChatMessageItem(text: msg.text, isToolResult: true, isExpanded: !msg.isExpanded)),
+                child: SelectableText(msg.text, style: TextStyle(color: fg, fontSize: 12, fontFamily: 'monospace'))),
+            ])
+            else SelectableText(msg.text, style: TextStyle(color: fg, fontSize: 15, height: 1.4)),
+            if (!isUser && !msg.isError && !msg.isToolCall && !msg.isToolResult) ...[
+              const SizedBox(height: 6),
+              GestureDetector(onTap: () async {
+                await Clipboard.setData(ClipboardData(text: msg.text));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied_to_clipboard), duration: const Duration(seconds: 1)));
+              }, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.copy_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 4), Text(l10n.copy, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+              ])),
+            ],
+          ]),
+        )),
+        if (isUser) ...[const SizedBox(width: 8), CircleAvatar(radius: 16, backgroundColor: theme.colorScheme.secondaryContainer, child: Icon(Icons.person_outline, size: 18, color: theme.colorScheme.onSecondaryContainer))],
+      ],
+    ));
+  }
+
+  Widget _buildInputBar(AppLocalizations l10n, ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, boxShadow: [
+        BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, -1)),
+      ]),
+      child: SafeArea(child: Row(children: [
+        Expanded(child: TextField(
+          controller: _controller,
+          decoration: InputDecoration(
+            hintText: l10n.agentChatInputHint,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            filled: true, fillColor: theme.colorScheme.surfaceContainerHighest,
+          ),
+          maxLines: null, minLines: 1, textInputAction: TextInputAction.send,
+          onSubmitted: (_) => _sendMessage(),
+        )),
+        const SizedBox(width: 4),
+        Material(color: theme.colorScheme.primary, shape: const CircleBorder(), child: IconButton(
+          icon: const Icon(Icons.send_rounded, color: Colors.white),
+          onPressed: _isProcessing ? null : _sendMessage,
+        )),
+      ])),
+    );
+  }
+
+  Widget _buildThinkingBar(ThemeData theme, AppLocalizations l10n) {
+    return Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, border: Border(top: BorderSide(color: theme.dividerColor))),
+      child: Row(children: [
+        SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: theme.colorScheme.primary)),
+        const SizedBox(width: 10),
+        Text(l10n.thinking, style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 14)),
+      ]),
+    );
+  }
+
+  Widget _buildHitlBar(AppLocalizations l10n) {
+    final toolName = _hitlToolName ?? '';
+    final args = _hitlArguments ?? {};
+    final argsStr = args.entries.map((e) => '${e.key}: ${e.value}').join(', ');
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.orange.shade50, border: Border(top: BorderSide(color: Colors.orange.shade200))),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.warning_amber_rounded, color: Colors.orange.shade700),
+          const SizedBox(width: 8),
+          Text(l10n.agentHitlTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 8),
+        Text('$toolName($argsStr)', style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+        const SizedBox(height: 12),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          TextButton(onPressed: () => _confirmHitl(false), child: Text(l10n.agentHitlCancelButton)),
+          const SizedBox(width: 8),
+          FilledButton(onPressed: () => _confirmHitl(true), child: Text(l10n.agentHitlExecuteButton)),
+        ]),
+      ]),
+    );
+  }
+}

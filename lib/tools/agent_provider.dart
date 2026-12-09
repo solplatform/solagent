@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -7,7 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
 import '../../features/settings/settings_provider.dart';
+import '../../models/server_profile.dart';
 import '../../ssh/ssh_client_service.dart';
+import '../../ssh/ssh_errors.dart';
+import 'agent_event.dart';
 import 'hitl_manager.dart';
 import 'tool.dart';
 import 'tool_executor.dart';
@@ -92,10 +96,64 @@ class AgentProvider {
         _trajectoryLogger = trajectoryLogger ?? TrajectoryLogger(),
         _hitlCallback = hitlCallback;
 
-  /// Главная точка входа: обработать вопрос пользователя.
+  /// Главная точка входа: обработать вопрос пользователя (headless-путь).
   ///
   /// Возвращает [AgentResult] с финальным ответом и историей tool calls.
+  /// Без отправки событий в UI — для headless-тестов и бэкенда.
   Future<AgentResult> processQuestion(String question, {String? domain}) async {
+    return _processQuestionInternal(
+      question,
+      onEvent: null,
+      profile: null,
+      sshServiceOverride: null,
+      domain: domain,
+    );
+  }
+
+  /// Обработать вопрос с отправкой событий в UI и SSH через профиль сервера.
+  ///
+  /// [profile] — сервер, к которому привязан чат.
+  /// [sshService] — SSH-сервис (если null — создастся свой).
+  /// [onEvent] — колбэк для промежуточных событий (tool call, результат, HITL и т.д.).
+  /// [privateKeyPem] — PEM-ключ для SSH (если null — будет запрошен из keyStorage).
+  /// [keyStorage] — хранилище ключей для загрузки приватного ключа.
+  /// [onUnknownHostKey] — колбэк для верификации хостового ключа.
+  /// [onHostKeyMismatch] — колбэк при несовпадении хостового ключа.
+  ///
+  /// Возвращает [AgentResult]. События отправляются в [onEvent].
+  Future<AgentResult> processQuestionWithServer({
+    required String question,
+    required ServerProfile profile,
+    required SshClientService sshService,
+    ValueChanged<AgentEvent>? onEvent,
+    required String privateKeyPem,
+    required Future<bool> Function(String fingerprintSha256) onUnknownHostKey,
+    Future<bool> Function(String savedFingerprint, String newFingerprint)? onHostKeyMismatch,
+    String? domain,
+  }) async {
+    return _processQuestionInternal(
+      question,
+      onEvent: onEvent,
+      profile: profile,
+      sshServiceOverride: sshService,
+      privateKeyPem: privateKeyPem,
+      onUnknownHostKey: onUnknownHostKey,
+      onHostKeyMismatch: onHostKeyMismatch,
+      domain: domain,
+    );
+  }
+
+  /// Внутренняя реализация agent loop с опциональными событиями и SSH.
+  Future<AgentResult> _processQuestionInternal(
+    String question, {
+    ValueChanged<AgentEvent>? onEvent,
+    ServerProfile? profile,
+    SshClientService? sshServiceOverride,
+    String? privateKeyPem,
+    Future<bool> Function(String fingerprintSha256)? onUnknownHostKey,
+    Future<bool> Function(String savedFingerprint, String newFingerprint)? onHostKeyMismatch,
+    String? domain,
+  }) async {
     final stopwatch = Stopwatch()..start();
     final domainValue = domain ?? _settings.domain;
 
@@ -110,6 +168,13 @@ class AgentProvider {
 
     final toolCallResults = <ToolCallResult>[];
     int iteration = 0;
+    bool sshConnected = false;
+
+    // Если есть SSH-сервис — подключаемся при первом tool call
+    SshClientService? effectiveSshService;
+    if (profile != null && sshServiceOverride != null) {
+      effectiveSshService = sshServiceOverride;
+    }
 
     while (iteration < maxIterations) {
       iteration++;
@@ -129,6 +194,9 @@ class AgentProvider {
           tools: tools,
         );
       } catch (e) {
+        if (onEvent != null) {
+          onEvent(ErrorEvent(message: 'Ошибка вызова LLM: $e'));
+        }
         return AgentResult(
           finalAnswer: 'Ошибка вызова LLM: $e',
           toolCallResults: toolCallResults,
@@ -142,6 +210,48 @@ class AgentProvider {
         // Выполняем tool calls
         for (final toolCall in response.toolCalls) {
           debugPrint('  [Agent] Tool call: ${toolCall.name}(${toolCall.arguments})');
+
+          // Отправляем событие вызова tool
+          if (onEvent != null) {
+            onEvent(ToolCallEvent(
+              toolName: toolCall.name,
+              arguments: toolCall.arguments,
+            ));
+          }
+
+          // Подключаем SSH при первом tool call если нужно
+          if (effectiveSshService != null && !sshConnected) {
+            try {
+              await effectiveSshService.connect(
+                profile!,
+                privateKeyPem!,
+                onUnknownHostKey: onUnknownHostKey!,
+                onHostKeyMismatch: onHostKeyMismatch,
+              );
+              sshConnected = true;
+            } on SshConnectionException catch (e) {
+              if (onEvent != null) {
+                onEvent(ErrorEvent(message: e.rawMessage ?? 'SSH connection failed'));
+              }
+              // Не продолжаем цикл при ошибке подключения
+              return AgentResult(
+                finalAnswer: 'Ошибка подключения SSH: ${e.rawMessage}',
+                toolCallResults: toolCallResults,
+                iterations: iteration,
+                duration: stopwatch.elapsed,
+              );
+            } on Exception catch (e) {
+              if (onEvent != null) {
+                onEvent(ErrorEvent(message: 'SSH connection failed: $e'));
+              }
+              return AgentResult(
+                finalAnswer: 'Ошибка подключения SSH: $e',
+                toolCallResults: toolCallResults,
+                iterations: iteration,
+                duration: stopwatch.elapsed,
+              );
+            }
+          }
 
           // Вызываем RAG для retrieve_knowledge
           if (toolCall.name == 'retrieve_knowledge') {
@@ -204,11 +314,26 @@ class AgentProvider {
 
           // HITL для опасных инструментов
           if (tool.isDangerous) {
-            final hitlResult = await HitlManager.confirmHeadless(
-              tool,
-              toolCall.arguments,
-              callback: _hitlCallback,
-            );
+            HitlResult hitlResult;
+
+            if (onEvent != null) {
+              // UI-путь: отправляем HITL-запрос
+              onEvent(HitlRequestEvent(
+                toolName: toolCall.name,
+                arguments: toolCall.arguments,
+              ));
+
+              // Ждём подтверждение через callback (setNotifier в UI обновит state)
+              hitlResult = await _hitlCallback?.call(tool, toolCall.arguments)
+                  ?? HitlResult.approved;
+            } else {
+              // Headless-путь: используем существующий колбэк
+              hitlResult = await HitlManager.confirmHeadless(
+                tool,
+                toolCall.arguments,
+                callback: _hitlCallback,
+              );
+            }
 
             if (hitlResult == HitlResult.rejected) {
               final rejectedResult = ToolCallResult(
@@ -267,6 +392,17 @@ class AgentProvider {
           );
           toolCallResults.add(result);
 
+          // Отправляем событие результата tool
+          if (onEvent != null) {
+            onEvent(ToolResultEvent(
+              toolName: toolCall.name,
+              stdout: toolExecResult.output,
+              stderr: toolExecResult.error ?? '',
+              exitCode: toolExecResult.exitCode,
+              success: toolExecResult.success,
+            ));
+          }
+
           // GigaChat-3 требует: сначала assistant message с function_call, потом function result
           messages.add({
             'role': 'assistant',
@@ -289,6 +425,9 @@ class AgentProvider {
       }
 
       // Fинальный ответ от LLM
+      if (onEvent != null) {
+        onEvent(FinalAnswerEvent(text: response.answer));
+      }
       return AgentResult(
         finalAnswer: response.answer,
         toolCallResults: toolCallResults,
@@ -298,6 +437,11 @@ class AgentProvider {
     }
 
     // Превышен лимит итераций
+    if (onEvent != null) {
+      onEvent(ErrorEvent(
+        message: 'Превышен лимит итераций агента ($maxIterations).',
+      ));
+    }
     return AgentResult(
       finalAnswer: 'Превышен лимит итераций агента ($maxIterations). Не удалось сформировать финальный ответ.',
       toolCallResults: toolCallResults,

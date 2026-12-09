@@ -480,4 +480,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpTroubleshootingSsh => 'SSH not connecting? Check the terminal. If it fails, verify the SSH key and host.';
+
+  @override
+  String agentChatTitle(String label) {
+    return 'Agent Chat — $label';
+  }
+
+  @override
+  String get agentChatTooltip => 'Chat with agent';
+
+  @override
+  String get agentChatInputHint => 'Ask the agent...';
+
+  @override
+  String get agentChatSendButton => 'Send';
+
+  @override
+  String get agentChatDisconnectButton => 'Disconnect';
+
+  @override
+  String get agentChatConnecting => 'Connecting...';
+
+  @override
+  String get agentChatConnected => 'Connected';
+
+  @override
+  String get agentChatDisconnected => 'Disconnected';
+
+  @override
+  String get agentChatError => 'Error';
+
+  @override
+  String agentToolCallMessage(String toolName) {
+    return 'Calling $toolName…';
+  }
+
+  @override
+  String agentToolResultMessage(String toolName, String result) {
+    return '$toolName result:\n$result';
+  }
+
+  @override
+  String get agentHitlTitle => 'Confirm Dangerous Action';
+
+  @override
+  String get agentHitlCommandLabel => 'Command:';
+
+  @override
+  String get agentHitlExecuteButton => 'Execute';
+
+  @override
+  String get agentHitlCancelButton => 'Cancel';
+
+  @override
+  String get agentHitlCancelledMessage => 'User cancelled';
+
+  @override
+  String get agentFinalAnswerLabel => 'Answer:';
+
+  @override
+  String get agentErrorPrefix => 'Error';
 }

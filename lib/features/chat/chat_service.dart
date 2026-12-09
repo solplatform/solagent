@@ -146,6 +146,10 @@ class ChatService {
       throw Exception('Failed to get GigaChat token: ${response.statusCode}');
     }
 
+    if (response.statusCode != 200) {
+      throw Exception('Failed to get GigaChat token: ${response.statusCode}');
+    }
+
     final data = jsonDecode(responseBody) as Map<String, dynamic>;
     final accessToken = data['access_token'] as String;
     final expiresAtRaw = data['expires_at'] as int?;

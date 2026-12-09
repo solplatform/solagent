@@ -2,11 +2,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/settings/settings_screen.dart';
 import '../../features/chat/chat_screen.dart';
+import '../../screens/chat/agent_chat_screen.dart';
 import '../../screens/help/help_screen.dart';
 import '../../screens/servers/servers_screen.dart';
 import '../../ssh/host_key_store.dart';
 import '../../ssh/key_storage.dart';
 import '../../data/server_profile_store.dart';
+import '../../models/server_profile.dart';
 
 /// Экземпляры SSH-зависимостей для передачи в экраны
 final _keyStorage = SshKeyStorage();
@@ -50,6 +52,18 @@ abstract final class AppRouter {
           path: '/help',
           name: 'help',
           builder: (context, state) => const HelpScreen(),
+        ),
+        GoRoute(
+          path: '/servers/chat',
+          name: 'agentChat',
+          builder: (context, state) {
+            final profile = state.extra as ServerProfile;
+            return AgentChatScreen(
+              profile: profile,
+              keyStorage: _keyStorage,
+              hostKeyStore: _hostKeyStore,
+            );
+          },
         ),
       ],
     );

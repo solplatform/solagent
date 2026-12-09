@@ -480,4 +480,64 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get helpTroubleshootingSsh => 'Проверьте SSH — откройте терминал. Если не подключается, проверьте ключ и host.';
+
+  @override
+  String agentChatTitle(String label) {
+    return 'Чат с агентом — $label';
+  }
+
+  @override
+  String get agentChatTooltip => 'Чат с агентом';
+
+  @override
+  String get agentChatInputHint => 'Спросите агента...';
+
+  @override
+  String get agentChatSendButton => 'Отправить';
+
+  @override
+  String get agentChatDisconnectButton => 'Отключиться';
+
+  @override
+  String get agentChatConnecting => 'Подключение...';
+
+  @override
+  String get agentChatConnected => 'Подключено';
+
+  @override
+  String get agentChatDisconnected => 'Отключено';
+
+  @override
+  String get agentChatError => 'Ошибка';
+
+  @override
+  String agentToolCallMessage(String toolName) {
+    return 'Вызываю $toolName…';
+  }
+
+  @override
+  String agentToolResultMessage(String toolName, String result) {
+    return 'Результат $toolName:\n$result';
+  }
+
+  @override
+  String get agentHitlTitle => 'Подтверждение опасного действия';
+
+  @override
+  String get agentHitlCommandLabel => 'Команда:';
+
+  @override
+  String get agentHitlExecuteButton => 'Выполнить';
+
+  @override
+  String get agentHitlCancelButton => 'Отмена';
+
+  @override
+  String get agentHitlCancelledMessage => 'Пользователь отменил';
+
+  @override
+  String get agentFinalAnswerLabel => 'Ответ:';
+
+  @override
+  String get agentErrorPrefix => 'Ошибка';
 }
