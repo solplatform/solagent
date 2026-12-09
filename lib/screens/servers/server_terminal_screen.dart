@@ -104,11 +104,9 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     _sshService.onStateChanged.listen((state) {
       if (mounted) {
         setState(() => _connectionState = state);
-      // После успешного подключения открываем shell
-      if (state == SshConnectionState.connected) {
-        print('STATE: connected — opening shell');
-        _openShell();
-      }
+        if (state == SshConnectionState.connected) {
+          _openShell();
+        }
       }
     });
 
@@ -494,18 +492,6 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     try {
       final session = await _sshService.shell(cols: 80, rows: 24);
       _subscribeToSession(session);
-      // Тест: отправить команду чтобы проверить stdout
-      session.stdin.add(Uint8List.fromList(utf8.encode('echo SHELL_OK\n')));
-      // Сообщить что shell открыт
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Shell opened'),
-            duration: Duration(seconds: 3),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     } on SshConnectionException catch (e) {
       if (mounted) {
         _showErrorSnackBar(e);
