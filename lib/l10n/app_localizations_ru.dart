@@ -427,4 +427,57 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get toolsRunning => 'Выполняется...';
+
+  @override
+  String get helpTitle => 'Справка';
+
+  @override
+  String get helpCloseButton => 'Закрыть';
+
+  @override
+  String get helpModesTitle => 'Два режима работы';
+
+  @override
+  String get helpModesLlmTitle => 'Чат с LLM';
+
+  @override
+  String get helpModesLlmDesc => 'Главный экран для вопросов «что такое», «как настроить», проверки LLM и RAG. Работает без сервера и SSH.';
+
+  @override
+  String get helpModesServersTitle => 'Серверы';
+
+  @override
+  String get helpModesServersDesc => 'Подключение к серверу, терминал, tools через чат с агентом. Требует SSH и поддерживает HITL.';
+
+  @override
+  String get helpAddServerTitle => 'Как добавить сервер';
+
+  @override
+  String get helpAddServerDesc => 'Экран «Серверы» → «Добавить сервер» → host/port/user + ключ (или bootstrap по паролю) → сохранить → иконка терминала (терминал) или иконка чата (агент для этого сервера).';
+
+  @override
+  String get helpRagTitle => 'Что такое RAG';
+
+  @override
+  String helpRagDesc(String domain) {
+    return 'База знаний по домену ($domain). Отвечает на вопросы «как», «почему», «что такое». Работает и в обычном чате, и в чате с агентом.';
+  }
+
+  @override
+  String get helpToolsTitle => 'Что такое tools и HITL';
+
+  @override
+  String get helpToolsDesc => 'Агент может выполнять команды на сервере: прочитать файл, статус сервиса, логи. Опасные (перезапись файла, перезапуск сервиса) — с подтверждением.';
+
+  @override
+  String get helpTroubleshootingTitle => 'Что делать, если что-то не работает';
+
+  @override
+  String get helpTroubleshootingLlm => 'Проверьте подключение LLM — в настройках укажите API-ключ и модель.';
+
+  @override
+  String get helpTroubleshootingRag => 'Проверьте RAG — спросите «что такое Flexisip». Если пусто, домен не проиндексирован.';
+
+  @override
+  String get helpTroubleshootingSsh => 'Проверьте SSH — откройте терминал. Если не подключается, проверьте ключ и host.';
 }

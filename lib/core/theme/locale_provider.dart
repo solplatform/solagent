@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Ключ для сохранения выбранного языка
+import '../../features/settings/settings_provider.dart';
+
+/// Ключи для сохранения выбранного языка (два для синхронизации с SettingsNotifier)
 const _localeKey = 'app_locale';
+const _legacyLocaleKey = 'locale';
 
 /// Провайдер для управления языком.
 ///
@@ -21,7 +24,8 @@ class LocaleNotifier extends StateNotifier<Locale?> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_localeKey);
+    // Читаем из основного ключа, fallback на legacy (SettingsNotifier)
+    final saved = prefs.getString(_localeKey) ?? prefs.getString(_legacyLocaleKey);
     state = _parse(saved);
   }
 
@@ -29,12 +33,15 @@ class LocaleNotifier extends StateNotifier<Locale?> {
     state = locale;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_localeKey, locale.languageCode);
+    // Синхронизация с SettingsNotifier
+    await prefs.setString(_legacyLocaleKey, locale.languageCode);
   }
 
   Future<void> resetToSystem() async {
     state = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_localeKey);
+    await prefs.remove(_legacyLocaleKey);
   }
 
   Locale? _parse(String? value) {

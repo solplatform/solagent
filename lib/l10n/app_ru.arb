@@ -579,5 +579,79 @@
   "toolsRunning": "Выполняется...",
   "@toolsRunning": {
     "description": "Метка показывается пока инструмент выполняется"
+  },
+
+  "helpTitle": "Справка",
+  "@helpTitle": {
+    "description": "Заголовок экрана справки"
+  },
+  "helpCloseButton": "Закрыть",
+  "@helpCloseButton": {
+    "description": "Метка кнопки закрытия справки"
+  },
+  "helpModesTitle": "Два режима работы",
+  "@helpModesTitle": {
+    "description": "Заголовок раздела с режимами работы"
+  },
+  "helpModesLlmTitle": "Чат с LLM",
+  "@helpModesLlmTitle": {
+    "description": "Заголовок режима чата с LLM"
+  },
+  "helpModesLlmDesc": "Главный экран для вопросов «что такое», «как настроить», проверки LLM и RAG. Работает без сервера и SSH.",
+  "@helpModesLlmDesc": {
+    "description": "Описание режима чата с LLM"
+  },
+  "helpModesServersTitle": "Серверы",
+  "@helpModesServersTitle": {
+    "description": "Заголовок режима серверов"
+  },
+  "helpModesServersDesc": "Подключение к серверу, терминал, tools через чат с агентом. Требует SSH и поддерживает HITL.",
+  "@helpModesServersDesc": {
+    "description": "Описание режима серверов"
+  },
+  "helpAddServerTitle": "Как добавить сервер",
+  "@helpAddServerTitle": {
+    "description": "Заголовок раздела добавления сервера"
+  },
+  "helpAddServerDesc": "Экран «Серверы» → «Добавить сервер» → host/port/user + ключ (или bootstrap по паролю) → сохранить → иконка терминала (терминал) или иконка чата (агент для этого сервера).",
+  "@helpAddServerDesc": {
+    "description": "Описание добавления сервера"
+  },
+  "helpRagTitle": "Что такое RAG",
+  "@helpRagTitle": {
+    "description": "Заголовок раздела RAG"
+  },
+  "helpRagDesc": "База знаний по домену ({domain}). Отвечает на вопросы «как», «почему», «что такое». Работает и в обычном чате, и в чате с агентом.",
+  "@helpRagDesc": {
+    "description": "Описание RAG",
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "helpToolsTitle": "Что такое tools и HITL",
+  "@helpToolsTitle": {
+    "description": "Заголовок раздела tools и HITL"
+  },
+  "helpToolsDesc": "Агент может выполнять команды на сервере: прочитать файл, статус сервиса, логи. Опасные (перезапись файла, перезапуск сервиса) — с подтверждением.",
+  "@helpToolsDesc": {
+    "description": "Описание tools и HITL"
+  },
+  "helpTroubleshootingTitle": "Что делать, если что-то не работает",
+  "@helpTroubleshootingTitle": {
+    "description": "Заголовок раздела устранения неполадок"
+  },
+  "helpTroubleshootingLlm": "Проверьте подключение LLM — в настройках укажите API-ключ и модель.",
+  "@helpTroubleshootingLlm": {
+    "description": "Совет по отладке LLM"
+  },
+  "helpTroubleshootingRag": "Проверьте RAG — спросите «что такое Flexisip». Если пусто, домен не проиндексирован.",
+  "@helpTroubleshootingRag": {
+    "description": "Совет по отладке RAG"
+  },
+  "helpTroubleshootingSsh": "Проверьте SSH — откройте терминал. Если не подключается, проверьте ключ и host.",
+  "@helpTroubleshootingSsh": {
+    "description": "Совет по отладке SSH"
   }
 }

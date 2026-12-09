@@ -144,6 +144,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             tooltip: _l10n.settings,
             onPressed: () => context.push('/settings'),
           ),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: _l10n.helpTitle,
+            onPressed: () => context.push('/help'),
+          ),
           const SizedBox(width: 8),
         ],
       ),

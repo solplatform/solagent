@@ -117,7 +117,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         domain: _domainController.text.trim(),
         useRetrieval: _useRetrieval,
         themeMode: settings.themeMode,
-        locale: settings.locale,
+        locale: ref.read(localeProvider) ?? const Locale('en'),
       );
       setState(() => _isDirty = false);
       if (mounted) {

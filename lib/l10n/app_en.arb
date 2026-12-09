@@ -579,5 +579,76 @@
   "toolsRunning": "Running...",
   "@toolsRunning": {
     "description": "Label shown while a tool is executing"
-  }
+  },
+
+  "helpTitle": "Help",
+  "@helpTitle": {
+    "description": "Help screen title"
+  },
+  "helpCloseButton": "Close",
+  "@helpCloseButton": {
+    "description": "Close button label on help screen"
+  },
+  "helpModesTitle": "Two Work Modes",
+  "@helpModesTitle": {
+    "description": "Section title for work modes"
+  },
+  "helpModesLlmTitle": "Chat with LLM",
+  "@helpModesLlmTitle": {
+    "description": "LLM chat mode title"
+  },
+  "helpModesLlmDesc": "Main screen for questions like \"what is\", \"how to configure\", and checking LLM and RAG. Works without a server or SSH.",
+  "@helpModesLlmDesc": {
+    "description": "LLM chat mode description"
+  },
+  "helpModesServersTitle": "Servers",
+  "@helpModesServersTitle": {
+    "description": "Servers mode title"
+  },
+  "helpModesServersDesc": "Connect to a server, use the terminal, and run tools via chat with the agent. Requires SSH and supports HITL.",
+  "@helpModesServersDesc": {
+    "description": "Servers mode description"
+  },
+  "helpAddServerTitle": "How to Add a Server",
+  "@helpAddServerTitle": {
+    "description": "Section title for adding a server"
+  },
+  "helpAddServerDesc": "Go to \"Servers\" → \"Add server\". Enter host/port/user + SSH key (or bootstrap with password). Save, then use the terminal icon or chat icon for the agent on this server.",
+  "@helpAddServerDesc": {
+    "description": "Description of adding a server"
+  },
+  "helpRagTitle": "What is RAG",
+  "@helpRagTitle": {
+    "description": "Section title for RAG explanation"
+  },
+  "helpRagDesc": "A knowledge base for your domain ({domain}). Answers \"how\", \"why\", and \"what is\" questions. Works in both regular chat and agent chat.",
+  "@helpRagDesc": {
+    "description": "RAG explanation",
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "helpToolsTitle": "What are Tools and HITL",
+  "@helpToolsTitle": {
+    "description": "Section title for tools and HITL"
+  },
+  "helpToolsDesc": "The agent can run commands on the server: read files, check service status, view logs. Dangerous actions (overwriting files, restarting services) require your confirmation (HITL).",
+  "@helpToolsDesc": {
+    "description": "Tools and HITL explanation"
+  },
+  "helpTroubleshootingTitle": "Troubleshooting",
+  "@helpTroubleshootingTitle": {
+    "description": "Section title for troubleshooting"
+  },
+  "helpTroubleshootingLlm": "LLM not working? Check your API settings in Settings.",
+  "@helpTroubleshootingLlm": {
+    "description": "LLM troubleshooting hint"
+  },
+  "helpTroubleshootingRag": "RAG empty? Try asking \"what is Flexisip\". If no result, the domain is not indexed yet.",
+  "@helpTroubleshootingRag": {
+    "description": "RAG troubleshooting hint"
+  },
+  "helpTroubleshootingSsh": "SSH not connecting? Check the terminal. If it fails, verify the SSH key and host."
 }

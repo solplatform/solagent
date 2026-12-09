@@ -427,4 +427,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolsRunning => 'Running...';
+
+  @override
+  String get helpTitle => 'Help';
+
+  @override
+  String get helpCloseButton => 'Close';
+
+  @override
+  String get helpModesTitle => 'Two Work Modes';
+
+  @override
+  String get helpModesLlmTitle => 'Chat with LLM';
+
+  @override
+  String get helpModesLlmDesc => 'Main screen for questions like \"what is\", \"how to configure\", and checking LLM and RAG. Works without a server or SSH.';
+
+  @override
+  String get helpModesServersTitle => 'Servers';
+
+  @override
+  String get helpModesServersDesc => 'Connect to a server, use the terminal, and run tools via chat with the agent. Requires SSH and supports HITL.';
+
+  @override
+  String get helpAddServerTitle => 'How to Add a Server';
+
+  @override
+  String get helpAddServerDesc => 'Go to \"Servers\" → \"Add server\". Enter host/port/user + SSH key (or bootstrap with password). Save, then use the terminal icon or chat icon for the agent on this server.';
+
+  @override
+  String get helpRagTitle => 'What is RAG';
+
+  @override
+  String helpRagDesc(String domain) {
+    return 'A knowledge base for your domain ($domain). Answers \"how\", \"why\", and \"what is\" questions. Works in both regular chat and agent chat.';
+  }
+
+  @override
+  String get helpToolsTitle => 'What are Tools and HITL';
+
+  @override
+  String get helpToolsDesc => 'The agent can run commands on the server: read files, check service status, view logs. Dangerous actions (overwriting files, restarting services) require your confirmation (HITL).';
+
+  @override
+  String get helpTroubleshootingTitle => 'Troubleshooting';
+
+  @override
+  String get helpTroubleshootingLlm => 'LLM not working? Check your API settings in Settings.';
+
+  @override
+  String get helpTroubleshootingRag => 'RAG empty? Try asking \"what is Flexisip\". If no result, the domain is not indexed yet.';
+
+  @override
+  String get helpTroubleshootingSsh => 'SSH not connecting? Check the terminal. If it fails, verify the SSH key and host.';
 }

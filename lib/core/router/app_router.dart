@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/settings/settings_screen.dart';
 import '../../features/chat/chat_screen.dart';
+import '../../screens/help/help_screen.dart';
 import '../../screens/servers/servers_screen.dart';
 import '../../ssh/host_key_store.dart';
 import '../../ssh/key_storage.dart';
@@ -44,6 +45,11 @@ abstract final class AppRouter {
           path: '/settings',
           name: 'settings',
           builder: (context, state) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: '/help',
+          name: 'help',
+          builder: (context, state) => const HelpScreen(),
         ),
       ],
     );

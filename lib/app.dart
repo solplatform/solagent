@@ -42,6 +42,10 @@ class _AppState extends ConsumerState<App> {
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
 
+      // Передаём выбранный язык напрямую.
+      // appLocale == null → Flutter подхватит системный язык.
+      locale: appLocale,
+
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -49,19 +53,6 @@ class _AppState extends ConsumerState<App> {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      // При первом запуске подхватывает системный язык (ru-RU).
-      // Если пользователь сменит язык в настройках — localeProvider перезапишет
-      // SharedPreferences, и следующий запуск будет с выбранным языком.
-      localeResolutionCallback: (Locale? deviceLocale, Iterable<Locale> supportedLocales) {
-        if (deviceLocale != null) {
-          for (final locale in supportedLocales) {
-            if (locale.languageCode == deviceLocale.languageCode) {
-              return locale;
-            }
-          }
-        }
-        return const Locale('en');
-      },
 
       debugShowCheckedModeBanner: false,
       builder: (context, child) {

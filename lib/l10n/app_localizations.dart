@@ -922,6 +922,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Running...'**
   String get toolsRunning;
+
+  /// Help screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get helpTitle;
+
+  /// Close button label on help screen
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get helpCloseButton;
+
+  /// Section title for work modes
+  ///
+  /// In en, this message translates to:
+  /// **'Two Work Modes'**
+  String get helpModesTitle;
+
+  /// LLM chat mode title
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with LLM'**
+  String get helpModesLlmTitle;
+
+  /// LLM chat mode description
+  ///
+  /// In en, this message translates to:
+  /// **'Main screen for questions like \"what is\", \"how to configure\", and checking LLM and RAG. Works without a server or SSH.'**
+  String get helpModesLlmDesc;
+
+  /// Servers mode title
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get helpModesServersTitle;
+
+  /// Servers mode description
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a server, use the terminal, and run tools via chat with the agent. Requires SSH and supports HITL.'**
+  String get helpModesServersDesc;
+
+  /// Section title for adding a server
+  ///
+  /// In en, this message translates to:
+  /// **'How to Add a Server'**
+  String get helpAddServerTitle;
+
+  /// Description of adding a server
+  ///
+  /// In en, this message translates to:
+  /// **'Go to \"Servers\" → \"Add server\". Enter host/port/user + SSH key (or bootstrap with password). Save, then use the terminal icon or chat icon for the agent on this server.'**
+  String get helpAddServerDesc;
+
+  /// Section title for RAG explanation
+  ///
+  /// In en, this message translates to:
+  /// **'What is RAG'**
+  String get helpRagTitle;
+
+  /// RAG explanation
+  ///
+  /// In en, this message translates to:
+  /// **'A knowledge base for your domain ({domain}). Answers \"how\", \"why\", and \"what is\" questions. Works in both regular chat and agent chat.'**
+  String helpRagDesc(String domain);
+
+  /// Section title for tools and HITL
+  ///
+  /// In en, this message translates to:
+  /// **'What are Tools and HITL'**
+  String get helpToolsTitle;
+
+  /// Tools and HITL explanation
+  ///
+  /// In en, this message translates to:
+  /// **'The agent can run commands on the server: read files, check service status, view logs. Dangerous actions (overwriting files, restarting services) require your confirmation (HITL).'**
+  String get helpToolsDesc;
+
+  /// Section title for troubleshooting
+  ///
+  /// In en, this message translates to:
+  /// **'Troubleshooting'**
+  String get helpTroubleshootingTitle;
+
+  /// LLM troubleshooting hint
+  ///
+  /// In en, this message translates to:
+  /// **'LLM not working? Check your API settings in Settings.'**
+  String get helpTroubleshootingLlm;
+
+  /// RAG troubleshooting hint
+  ///
+  /// In en, this message translates to:
+  /// **'RAG empty? Try asking \"what is Flexisip\". If no result, the domain is not indexed yet.'**
+  String get helpTroubleshootingRag;
+
+  /// No description provided for @helpTroubleshootingSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH not connecting? Check the terminal. If it fails, verify the SSH key and host.'**
+  String get helpTroubleshootingSsh;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
