@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_provider.dart';
+import '../../data/chat_history_store.dart' as store;
 import '../../features/settings/settings_provider.dart';
 import 'backend_service.dart';
 import 'chat_service.dart';
@@ -54,9 +56,34 @@ final chatProvider = StateNotifierProvider<ChatNotifier, ChatState>((ref) {
 });
 
 class ChatNotifier extends StateNotifier<ChatState> {
-  ChatNotifier(this._ref) : super(const ChatState());
-
+  static const _chatId = 'main';
   final Ref _ref;
+
+  ChatNotifier(this._ref) : super(const ChatState()) {
+    debugPrint('[ChatNotifier] Constructor — loading history for chatId=$_chatId');
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    try {
+      final history = await store.ChatHistoryStore().load(_chatId);
+      debugPrint('[ChatNotifier] LOAD chatId=$_chatId, count=${history.length}');
+      if (history.isNotEmpty) {
+        state = state.copyWith(messages: _convertBack(history));
+      }
+    } catch (e) {
+      debugPrint('[ChatNotifier] LOAD FAILED: $e');
+    }
+  }
+
+  List<ChatMessage> _convertBack(List<store.ChatMessage> src) {
+    return src.map((m) => ChatMessage(
+      text: m.content,
+      role: m.role == store.ChatMessageRole.user ? MessageRole.user : MessageRole.assistant,
+      timestamp: m.timestamp,
+      isError: m.type == store.ChatMessageType.error,
+    )).toList();
+  }
 
   ChatService get _chatService {
     final dio = _ref.read(dioProvider);
@@ -179,9 +206,11 @@ class ChatNotifier extends StateNotifier<ChatState> {
         messages: [...state.messages, assistantMessage],
         isLoading: false,
       );
+      await _saveHistory();
     } catch (e) {
       final errorText = e.toString().replaceFirst('Exception: ', '');
       _addErrorMessage(errorText);
+      await _saveHistory();
     }
   }
 
@@ -213,8 +242,28 @@ class ChatNotifier extends StateNotifier<ChatState> {
     );
   }
 
+  Future<void> _saveHistory() async {
+    try {
+      await store.ChatHistoryStore().save(_chatId, _convertMessages(state.messages));
+      debugPrint('[ChatNotifier] SAVE chatId=$_chatId, count=${state.messages.length}');
+    } catch (e) {
+      debugPrint('[ChatNotifier] SAVE FAILED: $e');
+    }
+  }
+
+  List<store.ChatMessage> _convertMessages(List<ChatMessage> src) {
+    return src.map((m) => store.ChatMessage(
+      id: '',
+      role: m.role == MessageRole.user ? store.ChatMessageRole.user : store.ChatMessageRole.assistant,
+      content: m.text,
+      timestamp: m.timestamp,
+      type: m.isError ? store.ChatMessageType.error : store.ChatMessageType.text,
+    )).toList();
+  }
+
   void clearChat() {
     state = const ChatState();
+    store.ChatHistoryStore().clear(_chatId);
   }
 
   void setAttachedFile(String fileName, String content) {
