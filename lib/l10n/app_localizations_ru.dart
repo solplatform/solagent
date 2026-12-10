@@ -540,4 +540,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get agentErrorPrefix => 'Ошибка';
+
+  @override
+  String get showDetails => 'Показать детали';
+
+  @override
+  String get hideDetails => 'Скрыть детали';
+
+  @override
+  String get logActionActionLabel => 'Действие';
+
+  @override
+  String get logActionCommandLabel => 'Команда';
+
+  @override
+  String get logActionSummaryLabel => 'Описание';
+
+  @override
+  String get logActionDescription => 'Записать действие в журнал на сервере (~/.solagent/actions.log). Используйте для фиксации важных действий: установка пакетов, изменение конфигураций, перезапуск сервисов.';
+
+  @override
+  String get readActionsLogNLabel => 'Количество записей';
+
+  @override
+  String get readActionsLogDescription => 'Прочитать последние N записей из журнала действий сервера (~/.solagent/actions.log). Используйте в начале сессии для понимания контекста предыдущих действий.';
 }

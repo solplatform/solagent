@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/network/api_provider.dart';
+import '../../data/chat_history_store.dart';
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
 import '../../features/settings/settings_provider.dart';
@@ -16,7 +18,6 @@ import '../../ssh/ssh_client_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../tools/agent_event.dart';
 import '../../tools/agent_provider.dart';
-import '../../tools/hitl_manager.dart';
 
 class AgentChatScreen extends ConsumerStatefulWidget {
   final ServerProfile profile;
@@ -34,29 +35,12 @@ class AgentChatScreen extends ConsumerStatefulWidget {
   ConsumerState<AgentChatScreen> createState() => _AgentChatScreenState();
 }
 
-class _ChatMessageItem {
-  final String text;
-  final bool isUser;
-  final bool isError;
-  final bool isToolCall;
-  final bool isToolResult;
-  final bool isExpanded;
-
-  const _ChatMessageItem({
-    required this.text,
-    this.isUser = false,
-    this.isError = false,
-    this.isToolCall = false,
-    this.isToolResult = false,
-    this.isExpanded = false,
-  });
-}
-
 class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
-  final List<_ChatMessageItem> _messages = [];
+  final List<ChatMessage> _messages = [];
   late final ChatService _chatService;
+  late final ChatHistoryStore _historyStore;
   SshClientService? _sshService;
   String? _privateKey;
   SshConnectionState _connectionState = SshConnectionState.disconnected;
@@ -65,11 +49,54 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   String? _hitlToolName;
   Map<String, dynamic>? _hitlArguments;
 
+  String get _chatId => widget.profile.id;
+
   @override
   void initState() {
     super.initState();
     _chatService = ChatService(ref.read(dioProvider));
+    _historyStore = ChatHistoryStore();
+    _loadHistory();
     _loadAndConnect();
+  }
+
+  /// Загрузить историю чата из хранилища.
+  Future<void> _loadHistory() async {
+    final history = await _historyStore.load(_chatId);
+    if (mounted) {
+      setState(() {
+        // Все сообщения — свёрнуты по умолчанию (isExpanded=false)
+        _messages.clear();
+        _messages.addAll(history);
+      });
+    }
+  }
+
+  /// Сохранить текущие сообщения в хранилище.
+  Future<void> _saveHistory() async {
+    await _historyStore.save(_chatId, _messages);
+  }
+
+  /// Добавить сообщение и сохранить.
+  Future<void> _addMessageAndSave({
+    required String content,
+    required ChatMessageRole role,
+    required ChatMessageType type,
+    Map<String, dynamic> metadata = const {},
+  }) async {
+    final msg = ChatMessage(
+      id: const Uuid().v4(),
+      role: role,
+      content: content,
+      timestamp: DateTime.now(),
+      type: type,
+      metadata: metadata,
+    );
+    setState(() {
+      _messages.add(msg);
+    });
+    _scrollToBottom();
+    await _saveHistory();
   }
 
   @override
@@ -134,11 +161,12 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     });
   }
 
-  void _addMessage(String text, {bool isUser = false, bool isError = false}) {
-    setState(() {
-      _messages.add(_ChatMessageItem(text: text, isUser: isUser, isError: isError));
-    });
-    _scrollToBottom();
+  void _addUserMessage(String text) {
+    _addMessageAndSave(
+      content: text,
+      role: ChatMessageRole.user,
+      type: ChatMessageType.text,
+    );
   }
 
   void _addToolCallMessage(String toolName, Map<String, dynamic> args) {
@@ -146,10 +174,12 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final text = l10n != null
         ? l10n.agentToolCallMessage(toolName)
         : 'Calling $toolName...';
-    setState(() {
-      _messages.add(_ChatMessageItem(text: text, isToolCall: true));
-    });
-    _scrollToBottom();
+    _addMessageAndSave(
+      content: text,
+      role: ChatMessageRole.assistant,
+      type: ChatMessageType.toolCall,
+      metadata: {'toolName': toolName, 'args': args},
+    );
   }
 
   void _addToolResultMessage(
@@ -159,20 +189,28 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     int? exitCode,
     bool success,
   ) {
-    final l10n = AppLocalizations.of(context);
     final shortOutput = stdout.length > 300 ? '${stdout.substring(0, 300)}...' : stdout;
     final display = shortOutput.isNotEmpty
         ? 'stdout:\n$shortOutput${stderr.isNotEmpty ? '\nstderr: $stderr' : ''}\nexitCode: $exitCode'
         : (stderr.isNotEmpty
             ? 'stderr: $stderr\nexitCode: $exitCode'
             : 'exitCode: $exitCode');
+    final l10n = AppLocalizations.of(context);
     final text = l10n != null
         ? l10n.agentToolResultMessage(toolName, display)
         : 'Tool $toolName result: $display';
-    setState(() {
-      _messages.add(_ChatMessageItem(text: text, isToolResult: true, isExpanded: false));
-    });
-    _scrollToBottom();
+    _addMessageAndSave(
+      content: text,
+      role: ChatMessageRole.assistant,
+      type: ChatMessageType.toolResult,
+      metadata: {
+        'toolName': toolName,
+        'stdout': stdout,
+        'stderr': stderr,
+        'exitCode': exitCode,
+        'success': success,
+      },
+    );
   }
 
   void _addHitlRequest(String toolName, Map<String, dynamic> args) {
@@ -184,10 +222,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   }
 
   void _addFinalAnswer(String text) {
-    setState(() {
-      _messages.add(_ChatMessageItem(text: text));
-    });
-    _scrollToBottom();
+    _addMessageAndSave(
+      content: text,
+      role: ChatMessageRole.assistant,
+      type: ChatMessageType.finalAnswer,
+    );
   }
 
   void _addErrorMessage(String message) {
@@ -195,10 +234,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final text = l10n != null
         ? '${l10n.agentErrorPrefix} $message'
         : 'Error: $message';
-    setState(() {
-      _messages.add(_ChatMessageItem(text: text, isError: true));
-    });
-    _scrollToBottom();
+    _addMessageAndSave(
+      content: text,
+      role: ChatMessageRole.assistant,
+      type: ChatMessageType.error,
+    );
   }
 
   void _addCancelledMessage() {
@@ -206,10 +246,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final text = l10n != null
         ? l10n.agentHitlCancelledMessage
         : 'User cancelled';
-    setState(() {
-      _messages.add(_ChatMessageItem(text: text, isError: true));
-    });
-    _scrollToBottom();
+    _addMessageAndSave(
+      content: text,
+      role: ChatMessageRole.assistant,
+      type: ChatMessageType.hitlCancelled,
+    );
   }
 
   Future<bool> _handleUnknownHostKey(String fingerprintSha256) async {
@@ -273,7 +314,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       return;
     }
     if (_isProcessing) return;
-    _addMessage(question, isUser: true);
+    _addUserMessage(question);
     setState(() => _isProcessing = true);
     try {
       final settings = ref.read(settingsProvider);
@@ -390,10 +431,19 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     );
   }
 
-  Widget _buildBubble(_ChatMessageItem msg, ThemeData theme, AppLocalizations l10n, int idx) {
-    final isUser = msg.isUser;
-    final bg = msg.isError ? theme.colorScheme.errorContainer : isUser ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest;
-    final fg = msg.isError ? theme.colorScheme.onErrorContainer : isUser ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
+  Widget _buildBubble(ChatMessage msg, ThemeData theme, AppLocalizations l10n, int idx) {
+    final isUser = msg.role == ChatMessageRole.user;
+    final bg = msg.type == ChatMessageType.error
+        ? theme.colorScheme.errorContainer
+        : isUser
+            ? theme.colorScheme.primary
+            : theme.colorScheme.surfaceContainerHighest;
+    final fg = msg.type == ChatMessageType.error
+        ? theme.colorScheme.onErrorContainer
+        : isUser
+            ? theme.colorScheme.onPrimary
+            : theme.colorScheme.onSurface;
+
     return Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(
       mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,25 +454,59 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (msg.isToolCall) Row(children: [
+            // Tool call — иконка + текст
+            if (msg.type == ChatMessageType.toolCall) Row(children: [
               Icon(Icons.build, size: 16, color: theme.colorScheme.secondary),
               const SizedBox(width: 6),
-              Flexible(child: SelectableText(msg.text, style: TextStyle(color: fg, fontSize: 13, fontStyle: FontStyle.italic))),
+              Flexible(child: SelectableText(msg.content, style: TextStyle(color: fg, fontSize: 13, fontStyle: FontStyle.italic))),
             ])
-            else if (msg.isToolResult) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Tool result — иконка + текст + toggle
+            else if (msg.type == ChatMessageType.toolResult) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Icon(Icons.check_circle_outline, size: 16, color: theme.colorScheme.secondary),
                 const SizedBox(width: 6), Text('Tool result', style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.bold)),
               ]),
               const SizedBox(height: 4),
-              GestureDetector(onTap: () => setState(() => _messages[idx] = _ChatMessageItem(text: msg.text, isToolResult: true, isExpanded: !msg.isExpanded)),
-                child: SelectableText(msg.text, style: TextStyle(color: fg, fontSize: 12, fontFamily: 'monospace'))),
+              SelectableText(msg.content, style: TextStyle(color: fg, fontSize: 12, fontFamily: 'monospace')),
+              const SizedBox(height: 4),
+              GestureDetector(
+                onTap: () => setState(() { _messages[idx] = msg.copyWith(metadata: {...msg.metadata, '_expanded': !(msg.metadata['_expanded'] == true)}); }),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(
+                    msg.metadata['_expanded'] == true ? Icons.expand_less : Icons.expand_more,
+                    size: 14,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    msg.metadata['_expanded'] == true ? l10n.hideDetails : l10n.showDetails,
+                    style: TextStyle(color: theme.colorScheme.primary, fontSize: 11),
+                  ),
+                ]),
+              ),
             ])
-            else SelectableText(msg.text, style: TextStyle(color: fg, fontSize: 15, height: 1.4)),
-            if (!isUser && !msg.isError && !msg.isToolCall && !msg.isToolResult) ...[
+            // Final answer — метка
+            else if (msg.type == ChatMessageType.finalAnswer) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l10n.agentFinalAnswerLabel, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              SelectableText(msg.content, style: TextStyle(color: fg, fontSize: 15, height: 1.4)),
+            ])
+            // Ошибка — иконка
+            else if (msg.type == ChatMessageType.error) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.error_outline, size: 16, color: theme.colorScheme.error),
+                const SizedBox(width: 6), Text(l10n.agentErrorPrefix, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.bold)),
+              ]),
+              const SizedBox(height: 4),
+              SelectableText(msg.content, style: TextStyle(color: fg, fontSize: 15, height: 1.4)),
+            ])
+            // Обычное сообщение (user, system)
+            else SelectableText(msg.content, style: TextStyle(color: fg, fontSize: 15, height: 1.4)),
+            // Копировать для обычных сообщений ассистента
+            if (!isUser && msg.type == ChatMessageType.text) ...[
               const SizedBox(height: 6),
               GestureDetector(onTap: () async {
-                await Clipboard.setData(ClipboardData(text: msg.text));
+                await Clipboard.setData(ClipboardData(text: msg.content));
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied_to_clipboard), duration: const Duration(seconds: 1)));
               }, child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.copy_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),

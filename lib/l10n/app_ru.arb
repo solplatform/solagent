@@ -741,5 +741,40 @@
   "@agentFinalAnswerLabel": {
     "description": "Метка финального ответа"
   },
-  "agentErrorPrefix": "Ошибка"
+  "agentErrorPrefix": "Ошибка",
+
+  "showDetails": "Показать детали",
+  "@showDetails": {
+    "description": "Переключатель показа свёрнутых результатов инструментов"
+  },
+  "hideDetails": "Скрыть детали",
+  "@hideDetails": {
+    "description": "Переключатель скрытия развёрнутых результатов инструментов"
+  },
+
+  "logActionActionLabel": "Действие",
+  "@logActionActionLabel": {
+    "description": "log_action tool: метка поля action"
+  },
+  "logActionCommandLabel": "Команда",
+  "@logActionCommandLabel": {
+    "description": "log_action tool: метка поля command"
+  },
+  "logActionSummaryLabel": "Описание",
+  "@logActionSummaryLabel": {
+    "description": "log_action tool: метка поля summary"
+  },
+  "logActionDescription": "Записать действие в журнал на сервере (~/.solagent/actions.log). Используйте для фиксации важных действий: установка пакетов, изменение конфигураций, перезапуск сервисов.",
+  "@logActionDescription": {
+    "description": "log_action tool description for LLM function-calling"
+  },
+
+  "readActionsLogNLabel": "Количество записей",
+  "@readActionsLogNLabel": {
+    "description": "read_actions_log tool: метка параметра n"
+  },
+  "readActionsLogDescription": "Прочитать последние N записей из журнала действий сервера (~/.solagent/actions.log). Используйте в начале сессии для понимания контекста предыдущих действий.",
+  "@readActionsLogDescription": {
+    "description": "read_actions_log tool description for LLM function-calling"
+  }
 }

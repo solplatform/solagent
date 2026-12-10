@@ -540,4 +540,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentErrorPrefix => 'Error';
+
+  @override
+  String get showDetails => 'Show details';
+
+  @override
+  String get hideDetails => 'Hide details';
+
+  @override
+  String get logActionActionLabel => 'Action';
+
+  @override
+  String get logActionCommandLabel => 'Command';
+
+  @override
+  String get logActionSummaryLabel => 'Summary';
+
+  @override
+  String get logActionDescription => 'Log an action to the server\'s action journal (~/.solagent/actions.log). Use for recording important actions: package installations, configuration changes, service restarts.';
+
+  @override
+  String get readActionsLogNLabel => 'Number of entries';
+
+  @override
+  String get readActionsLogDescription => 'Read the last N entries from the server\'s action journal (~/.solagent/actions.log). Use at the start of a session to understand context of previous actions.';
 }

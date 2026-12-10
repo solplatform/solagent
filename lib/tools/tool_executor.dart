@@ -128,6 +128,34 @@ SOLEOF''';
       case 'validate_config':
         return 'flexisip -t 2>&1';
 
+      case 'log_action':
+        final action = parameters['action'] as String;
+        final command = parameters['command'] as String;
+        final summary = parameters['summary'] as String;
+        final sessionId = parameters['session_id'] as String? ?? '';
+        final ts = DateTime.now().toUtc().toIso8601String();
+        final jsonLine = '{"timestamp":"$ts","action":"$action","command":"$command","summary":"$summary","session_id":"$sessionId"}';
+        return "mkdir -p \$HOME/.solagent && echo '$jsonLine' >> \$HOME/.solagent/actions.log && echo 'Logged: $action'";
+
+      case 'read_actions_log':
+        final query = parameters['query'] as String?;
+        final offset = (parameters['offset'] as int? ?? 0).toInt();
+        final limit = (parameters['limit'] as int? ?? 50).toInt();
+
+        if (query != null && query.isNotEmpty) {
+          // Поиск по тексту: grep -> пропустить offset -> вернуть limit
+          final escapedQuery = query.replaceAll("'", r"'\''");
+          return "grep -i '$escapedQuery' ~/.solagent/actions.log 2>/dev/null | tail -n +\$((offset + 1)) | head -n $limit || echo 'No matching entries found'";
+        } else {
+          // Чтение последних N строк с offset
+          if (offset > 0) {
+            return "cat ~/.solagent/actions.log 2>/dev/null | tail -n +\$((offset + 1)) | head -n $limit || echo 'No actions log found'";
+          } else {
+            // Просто последние limit строк
+            return "cat ~/.solagent/actions.log 2>/dev/null | tail -n $limit || echo 'No actions log found'";
+          }
+        }
+
       default:
         throw ArgumentError('Unknown tool: ${tool.name}');
     }

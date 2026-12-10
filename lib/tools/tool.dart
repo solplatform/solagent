@@ -47,8 +47,8 @@ class Tool {
   });
 }
 
-/// Список всех доступных инструментов
-class ToolRegistry {
+  /// Список всех доступных инструментов
+  class ToolRegistry {
   static const List<Tool> all = [
     read_file_tool,
     write_file_tool,
@@ -58,6 +58,8 @@ class ToolRegistry {
     check_ports_tool,
     validate_config_tool,
     retrieve_knowledge_tool,
+    log_action_tool,
+    read_actions_log_tool,
   ];
 
   /// Инструмент: прочитать файл
@@ -194,6 +196,62 @@ class ToolRegistry {
         },
       },
       'required': ['domain', 'question'],
+    },
+    isDangerous: false,
+  );
+
+  /// Инструмент: log_action — запись действия в журнал на сервере
+  static const Tool log_action_tool = Tool(
+    name: 'log_action',
+    description:
+        'Записать действие в журнал действий сервера (~/.solagent/actions.log). '
+        'Используйте для записи важных действий: установка пакетов, изменение конфигураций, '
+        'перезапуск сервисов. Формат: JSON-line с timestamp, action, command, summary, session_id.',
+    parameters: {
+      'type': 'object',
+      'properties': {
+        'action': {
+          'type': 'string',
+          'description': 'Тип действия: install, config_change, service_restart, etc.',
+        },
+        'command': {
+          'type': 'string',
+          'description': 'Выполненная команда',
+        },
+        'summary': {
+          'type': 'string',
+          'description': 'Краткое описание что было сделано',
+        },
+      },
+      'required': ['action', 'command', 'summary'],
+    },
+    isDangerous: false,
+  );
+
+  /// Инструмент: read_actions_log — чтение журнала действий сервера
+  static const Tool read_actions_log_tool = Tool(
+    name: 'read_actions_log',
+    description:
+        'Прочитать записи из журнала действий сервера (~/.solagent/actions.log). '
+        'Поддерживает поиск по тексту (query), пропуск первых строк (offset) и лимит (limit). '
+        'Используйте в начале сессии для понимания контекста, или для поиска конкретных действий.',
+    parameters: {
+      'type': 'object',
+      'properties': {
+        'query': {
+          'type': 'string',
+          'description': 'Текст для поиска (case-insensitive grep). Если задан — фильтрует записи.',
+        },
+        'offset': {
+          'type': 'integer',
+          'description': 'Пропустить первые N строк из результата (по умолчанию 0).',
+        },
+        'limit': {
+          'type': 'integer',
+          'description': 'Вернуть не более N строк (по умолчанию 50).',
+        },
+      },
+      'required': [],
     },
     isDangerous: false,
   );

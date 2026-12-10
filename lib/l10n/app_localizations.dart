@@ -1132,6 +1132,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error'**
   String get agentErrorPrefix;
+
+  /// Toggle to show collapsed tool result details
+  ///
+  /// In en, this message translates to:
+  /// **'Show details'**
+  String get showDetails;
+
+  /// Toggle to hide collapsed tool result details
+  ///
+  /// In en, this message translates to:
+  /// **'Hide details'**
+  String get hideDetails;
+
+  /// log_action tool: action field label
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get logActionActionLabel;
+
+  /// log_action tool: command field label
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get logActionCommandLabel;
+
+  /// log_action tool: summary field label
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get logActionSummaryLabel;
+
+  /// log_action tool description for LLM function-calling
+  ///
+  /// In en, this message translates to:
+  /// **'Log an action to the server\'s action journal (~/.solagent/actions.log). Use for recording important actions: package installations, configuration changes, service restarts.'**
+  String get logActionDescription;
+
+  /// read_actions_log tool: n parameter label
+  ///
+  /// In en, this message translates to:
+  /// **'Number of entries'**
+  String get readActionsLogNLabel;
+
+  /// read_actions_log tool description for LLM function-calling
+  ///
+  /// In en, this message translates to:
+  /// **'Read the last N entries from the server\'s action journal (~/.solagent/actions.log). Use at the start of a session to understand context of previous actions.'**
+  String get readActionsLogDescription;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
