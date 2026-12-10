@@ -569,6 +569,19 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
         title: Text(widget.profile.label),
         centerTitle: true,
         actions: [
+          // Кнопки навигации по истории команд (↑ ↓)
+          if (_connectionState == SshConnectionState.connected) ...[
+            IconButton(
+              icon: const Icon(Icons.arrow_upward),
+              tooltip: 'History up',
+              onPressed: () => _terminal.keyInput(TerminalKey.arrowUp),
+            ),
+            IconButton(
+              icon: const Icon(Icons.arrow_downward),
+              tooltip: 'History down',
+              onPressed: () => _terminal.keyInput(TerminalKey.arrowDown),
+            ),
+          ],
           // Кнопка открытия инструментов
           IconButton(
             icon: const Icon(Icons.construction),

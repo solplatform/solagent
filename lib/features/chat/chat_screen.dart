@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:go_router/go_router.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
+import 'dart:io' show Platform;
 
 import 'package:sol_agent/l10n/app_localizations.dart';
 import '../../data/chat_history_store.dart' as _store;
@@ -23,6 +25,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   late AppLocalizations _l10n;
   String? _lastDirectory;
 
+  // Навигация по истории сообщений
+  int _historyIndex = -1;
+  List<String> get _userMessages =>
+      ref.read(chatProvider).messages.where((m) => m.role == MessageRole.user).map((m) => m.text).toList();
+
   @override
   void dispose() {
     _controller.dispose();
@@ -40,6 +47,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
       }
     });
+  }
+
+  /// Навигация по истории сообщений (↑ ↓)
+  void _navigateHistory(int direction) {
+    // Пересчитываем user-сообщения каждый раз (вдруг добавили новое)
+    final messages = _userMessages;
+    if (messages.isEmpty) return;
+
+    if (direction > 0) {
+      // Вниз — к последнему сообщению
+      if (_historyIndex < messages.length - 1) {
+        _historyIndex++;
+        _controller.text = messages[_historyIndex];
+        _controller.selection = TextSelection.fromPosition(
+          TextPosition(offset: _controller.text.length),
+        );
+      }
+    } else {
+      // Вверх — к первому сообщению
+      if (_historyIndex > 0) {
+        _historyIndex--;
+        _controller.text = messages[_historyIndex];
+        _controller.selection = TextSelection.fromPosition(
+          TextPosition(offset: _controller.text.length),
+        );
+      } else if (_historyIndex == 0) {
+        // Достигли начала — очищаем поле
+        _historyIndex = -1;
+        _controller.clear();
+      }
+    }
+    setState(() {});
   }
 
   void _sendMessage() {
@@ -318,6 +357,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Widget _buildInputBar(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
+    final hasHistory = _userMessages.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -339,6 +379,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               tooltip: l10n.attach_file,
               onPressed: _pickFile,
             ),
+            // Кнопки навигации по истории (десктоп — слева от TextField)
+            if (hasHistory && _isDesktop) ...[
+              _buildHistoryButton(theme, Icons.arrow_upward, () => _navigateHistory(-1), _historyIndex > 0),
+              const SizedBox(width: 2),
+              _buildHistoryButton(theme, Icons.arrow_downward, () => _navigateHistory(1), _historyIndex < _userMessages.length - 1),
+              const SizedBox(width: 4),
+            ],
             Expanded(
               child: TextField(
                 controller: _controller,
@@ -360,6 +407,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 onSubmitted: (_) => _sendMessage(),
               ),
             ),
+            // Кнопки навигации по истории (мобильные — справа от TextField)
+            if (hasHistory && _isMobile) ...[
+              const SizedBox(width: 4),
+              _buildHistoryButton(theme, Icons.arrow_upward, () => _navigateHistory(-1), _historyIndex > 0),
+              const SizedBox(width: 2),
+              _buildHistoryButton(theme, Icons.arrow_downward, () => _navigateHistory(1), _historyIndex < _userMessages.length - 1),
+            ],
             const SizedBox(width: 4),
             Material(
               color: theme.colorScheme.primary,
@@ -374,6 +428,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
     );
   }
+
+  Widget _buildHistoryButton(ThemeData theme, IconData icon, VoidCallback onPressed, bool enabled) {
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      shape: const CircleBorder(),
+      child: IconButton(
+        icon: Icon(icon, size: 18, color: enabled ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.outline),
+        onPressed: enabled ? onPressed : null,
+      ),
+    );
+  }
+
+  bool get _isDesktop => !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
+  bool get _isMobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 }
 
 class _MessageBubble extends StatelessWidget {

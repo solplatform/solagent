@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,6 +59,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   String? _attachedFileName;
   List<int>? _attachedFileBytes;
   String? _attachedFileMimeType;
+
+  // Навигация по истории сообщений (↑ ↓)
+  int _historyIndex = -1;
+  List<String> get _userMessages =>
+      _messages.where((m) => m.role == ChatMessageRole.user).map((m) => m.content).toList();
 
   String get _chatId => widget.profile.id;
 
@@ -169,6 +176,39 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       }
     });
   }
+
+  /// Навигация по истории сообщений (↑ ↓)
+  void _navigateHistory(int direction) {
+    final messages = _userMessages;
+    if (messages.isEmpty) return;
+
+    if (direction > 0) {
+      if (_historyIndex < messages.length - 1) {
+        _historyIndex++;
+        _controller.text = messages[_historyIndex];
+        _controller.selection = TextSelection.fromPosition(
+          TextPosition(offset: _controller.text.length),
+        );
+      }
+    } else {
+      if (_historyIndex > 0) {
+        _historyIndex--;
+        _controller.text = messages[_historyIndex];
+        _controller.selection = TextSelection.fromPosition(
+          TextPosition(offset: _controller.text.length),
+        );
+      } else if (_historyIndex == 0) {
+        _historyIndex = -1;
+        _controller.clear();
+      }
+    }
+    setState(() {});
+  }
+
+  bool get _isDesktop =>
+      !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
+  bool get _isMobile =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   void _addUserMessage(String text, {Map<String, dynamic> metadata = const {}}) {
     _addMessageAndSave(
@@ -427,6 +467,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final text = _controller.text.trim();
     if (text.isEmpty && _attachedFileBytes == null || _isProcessing) return;
     _controller.clear();
+    _historyIndex = -1;
     _processQuestion(text);
     // Очищаем прикреплённый файл после отправки (как на главном экране)
     _clearAttachedFile();
@@ -434,6 +475,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   /// Очистить экран (без подтверждения, история остаётся)
   void _clearScreen() {
+    _historyIndex = -1;
     setState(() => _messages.clear());
   }
 
@@ -771,6 +813,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   }
 
   Widget _buildInputBar(AppLocalizations l10n, ThemeData theme) {
+    final hasHistory = _userMessages.isNotEmpty;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(color: theme.colorScheme.surface, boxShadow: [
@@ -782,6 +826,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           tooltip: l10n.attach_file,
           onPressed: _isProcessing ? null : _pickFile,
         ),
+        // Кнопки навигации по истории (десктоп — слева от TextField)
+        if (hasHistory && _isDesktop) ...[
+          _buildHistoryButton(theme, Icons.arrow_upward, () => _navigateHistory(-1), _historyIndex > 0),
+          const SizedBox(width: 2),
+          _buildHistoryButton(theme, Icons.arrow_downward, () => _navigateHistory(1), _historyIndex < _userMessages.length - 1),
+          const SizedBox(width: 4),
+        ],
         Expanded(child: TextField(
           controller: _controller,
           decoration: InputDecoration(
@@ -793,12 +844,30 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           maxLines: null, minLines: 1, textInputAction: TextInputAction.send,
           onSubmitted: (_) => _sendMessage(),
         )),
+        // Кнопки навигации по истории (мобильные — справа от TextField)
+        if (hasHistory && _isMobile) ...[
+          const SizedBox(width: 4),
+          _buildHistoryButton(theme, Icons.arrow_upward, () => _navigateHistory(-1), _historyIndex > 0),
+          const SizedBox(width: 2),
+          _buildHistoryButton(theme, Icons.arrow_downward, () => _navigateHistory(1), _historyIndex < _userMessages.length - 1),
+        ],
         const SizedBox(width: 4),
         Material(color: theme.colorScheme.primary, shape: const CircleBorder(), child: IconButton(
           icon: const Icon(Icons.send_rounded, color: Colors.white),
           onPressed: _isProcessing ? null : _sendMessage,
         )),
       ])),
+    );
+  }
+
+  Widget _buildHistoryButton(ThemeData theme, IconData icon, VoidCallback onPressed, bool enabled) {
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      shape: const CircleBorder(),
+      child: IconButton(
+        icon: Icon(icon, size: 18, color: enabled ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.outline),
+        onPressed: enabled ? onPressed : null,
+      ),
     );
   }
 
