@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/network/api_provider.dart';
@@ -48,6 +50,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   bool _showHitlDialog = false;
   String? _hitlToolName;
   Map<String, dynamic>? _hitlArguments;
+
+  /// Прикреплённый файл (один файл, как на главном экране)
+  String? _attachedFileName;
+  String? _attachedFileContent;
 
   String get _chatId => widget.profile.id;
 
@@ -314,16 +320,27 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       return;
     }
     if (_isProcessing) return;
-    _addUserMessage(question);
+
+    // Формируем текст сообщения: если есть файл — показываем имя файла + вопрос
+    final hasFile = _attachedFileContent != null;
+    final displayText = hasFile
+        ? '[$_attachedFileName]\n\n$question'.trim()
+        : question;
+
+    _addUserMessage(displayText);
     setState(() => _isProcessing = true);
     try {
       final settings = ref.read(settingsProvider);
+      // Формируем промпт с файлом, если есть
+      final fullQuestion = hasFile
+          ? 'Пользователь прикрепил локальный файл (НЕ на сервере, НЕ пытайся читать его через read_file):\nИмя: $_attachedFileName\n\nСодержимое файла:\n${_attachedFileContent!}\n\n---\n\nВопрос пользователя: $question'
+          : question;
       final provider = AgentProvider(
         chatService: _chatService, sshService: _sshService!, settings: settings,
         backendService: BackendService(),
       );
       await provider.processQuestionWithServer(
-        question: question, profile: widget.profile, sshService: _sshService!,
+        question: fullQuestion, profile: widget.profile, sshService: _sshService!,
         onEvent: _onAgentEvent, privateKeyPem: _privateKey!,
         onUnknownHostKey: _handleUnknownHostKey, onHostKeyMismatch: _handleHostKeyMismatch,
       );
@@ -361,9 +378,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   void _sendMessage() {
     final text = _controller.text.trim();
-    if (text.isEmpty || _isProcessing) return;
+    if (text.isEmpty && _attachedFileContent == null || _isProcessing) return;
     _controller.clear();
     _processQuestion(text);
+    // Очищаем прикреплённый файл после отправки (как на главном экране)
+    _clearAttachedFile();
   }
 
   /// Очистить экран (без подтверждения, история остаётся)
@@ -457,6 +476,64 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     }
   }
 
+  /// Выбрать файл для прикрепления (один файл, те же типы что на главном экране)
+  Future<void> _pickFile() async {
+    final typeGroup = <XTypeGroup>[
+      const XTypeGroup(
+        label: 'Documents',
+        extensions: ['txt', 'md', 'pdf'],
+      ),
+    ];
+
+    final file = await openFile(acceptedTypeGroups: typeGroup);
+    if (file == null) return;
+
+    final bytes = await file.readAsBytes();
+    final ext = file.name.split('.').last.toLowerCase();
+
+    try {
+      String content;
+      if (ext == 'pdf') {
+        final document = PdfDocument(inputBytes: bytes);
+        final text = PdfTextExtractor(document).extractText();
+        document.dispose();
+        content = text;
+      } else {
+        content = String.fromCharCodes(bytes);
+      }
+
+      if (content.trim().isEmpty) {
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${l10n.file_read_error}: empty file'), duration: const Duration(seconds: 2)),
+          );
+        }
+        return;
+      }
+
+      setState(() {
+        _attachedFileName = file.name;
+        _attachedFileContent = content;
+      });
+    } catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${l10n.file_read_error}: ${e.toString()}'), duration: const Duration(seconds: 3)),
+        );
+      }
+    }
+  }
+
+  /// Убрать прикреплённый файл
+  void _clearAttachedFile() {
+    setState(() {
+      _attachedFileName = null;
+      _attachedFileContent = null;
+    });
+  }
+
   Widget _buildStatusChip() {
     final l10n = AppLocalizations.of(context);
     late String statusText;
@@ -532,6 +609,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                 ),
         ),
         if (_isProcessing) _buildThinkingBar(theme, l10n),
+        if (_attachedFileName != null) _buildFilePreview(l10n, theme),
         _buildInputBar(l10n, theme),
       ]),
       bottomSheet: _showHitlDialog ? _buildHitlBar(l10n) : null,
@@ -634,6 +712,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, -1)),
       ]),
       child: SafeArea(child: Row(children: [
+        IconButton(
+          icon: const Icon(Icons.attach_file_outlined),
+          tooltip: l10n.attach_file,
+          onPressed: _isProcessing ? null : _pickFile,
+        ),
         Expanded(child: TextField(
           controller: _controller,
           decoration: InputDecoration(
@@ -651,6 +734,46 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           onPressed: _isProcessing ? null : _sendMessage,
         )),
       ])),
+    );
+  }
+
+  /// Превью прикреплённого файла (как на главном экране)
+  Widget _buildFilePreview(AppLocalizations l10n, ThemeData theme) {
+    final fileName = _attachedFileName ?? '';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+        border: Border(top: BorderSide(color: theme.dividerColor)),
+      ),
+      child: Stack(
+        alignment: Alignment.centerRight,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.insert_drive_file, size: 18, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  fileName,
+                  style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: _clearAttachedFile,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              child: const Icon(Icons.close, size: 16),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
