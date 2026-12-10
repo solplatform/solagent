@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
@@ -179,6 +180,9 @@ class AgentProvider {
     while (iteration < maxIterations) {
       iteration++;
 
+      debugPrint('\n========== ITERATION $iteration / $maxIterations ==========');
+      debugPrint('[Agent] Messages in history: ${messages.length}');
+
       // Формируем tools для function-calling
       final tools = _buildTools();
 
@@ -194,6 +198,7 @@ class AgentProvider {
           tools: tools,
         );
       } catch (e) {
+        debugPrint('[Agent] LLM call failed: $e');
         if (onEvent != null) {
           onEvent(ErrorEvent(message: 'Ошибка вызова LLM: $e'));
         }
@@ -206,6 +211,15 @@ class AgentProvider {
       }
 
       // Проверяем: tool_calls или финальный ответ?
+      debugPrint('[Agent] hasToolCalls: ${response.hasToolCalls}');
+      debugPrint('[Agent] answer: ${response.answer.substring(0, response.answer.length > 100 ? 100 : response.answer.length)}');
+      if (response.hasToolCalls) {
+        debugPrint('[Agent] tool_calls count: ${response.toolCalls.length}');
+        for (final tc in response.toolCalls) {
+          debugPrint('[Agent]   tool_call: id=${tc.id}, name=${tc.name}, args=$tc.arguments');
+        }
+      }
+
       if (response.hasToolCalls) {
         // Выполняем tool calls
         for (final toolCall in response.toolCalls) {
@@ -263,10 +277,12 @@ class AgentProvider {
 
             // Добавляем результат в историю
             // GigaChat-3 требует: assistant message с function_call, потом function result
+            // Если GigaChat не вернул id — генерируем UUID
+            final toolCallId = _ensureToolCallId(toolCall.id);
             messages.add({
               'role': 'assistant',
               'function_call': {
-                'id': toolCall.id,
+                'id': toolCallId,
                 'name': toolCall.name,
                 'arguments': toolCall.arguments,
               },
@@ -296,10 +312,11 @@ class AgentProvider {
             );
             toolCallResults.add(errResult);
             // GigaChat-3 требует: assistant message с function_call, потом function result
+            final toolCallId = _ensureToolCallId(toolCall.id);
             messages.add({
               'role': 'assistant',
               'function_call': {
-                'id': toolCall.id,
+                'id': toolCallId,
                 'name': toolCall.name,
                 'arguments': toolCall.arguments,
               },
@@ -346,10 +363,11 @@ class AgentProvider {
               );
               toolCallResults.add(rejectedResult);
               // GigaChat-3 требует: assistant message с function_call, потом function result
+              final toolCallId = _ensureToolCallId(toolCall.id);
               messages.add({
                 'role': 'assistant',
                 'function_call': <String, dynamic>{
-                  'id': toolCall.id,
+                  'id': toolCallId,
                   'name': toolCall.name,
                   'arguments': toolCall.arguments,
                 },
@@ -404,10 +422,13 @@ class AgentProvider {
           }
 
           // GigaChat-3 требует: сначала assistant message с function_call, потом function result
+          final toolCallId = _ensureToolCallId(toolCall.id);
+          debugPrint('[Agent] Adding to history: role=assistant, function_call={id=$toolCallId, name=${toolCall.name}}');
+          debugPrint('[Agent] Adding to history: role=function, name=${toolCall.name}, content=${toolExecResult.output.substring(0, toolExecResult.output.length > 80 ? 80 : toolExecResult.output.length)}');
           messages.add({
             'role': 'assistant',
             'function_call': <String, dynamic>{
-              'id': toolCall.id,
+              'id': toolCallId,
               'name': toolCall.name,
               'arguments': toolCall.arguments,
             },
@@ -421,10 +442,12 @@ class AgentProvider {
         }
 
         // Продолжаем цикл — LLM увидит результаты tools
+        debugPrint('[Agent] Continuing loop — LLM will see tool results');
         continue;
       }
 
       // Fинальный ответ от LLM
+      debugPrint('[Agent] No more tool_calls — returning final answer');
       if (onEvent != null) {
         onEvent(FinalAnswerEvent(text: response.answer));
       }
@@ -437,6 +460,12 @@ class AgentProvider {
     }
 
     // Превышен лимит итераций
+    debugPrint('\n!!! MAX ITERATIONS REACHED ($maxIterations) — LOOP DETECTED !!!');
+    debugPrint('[Agent] Final messages in history: ${messages.length}');
+    for (var i = 0; i < messages.length; i++) {
+      final m = messages[i];
+      debugPrint('[Agent]   msg[$i]: role=${m['role']}, content=${(m['content'] as String?)?.substring(0, 60) ?? "null"}...');
+    }
     if (onEvent != null) {
       onEvent(ErrorEvent(
         message: 'Превышен лимит итераций агента ($maxIterations).',
@@ -476,7 +505,11 @@ class AgentProvider {
 6. Отвечай на языке пользователя (русский/английский).
 7. Форматируй ответы читаемо, используй markdown.
 8. При установке пакетов или изменении настроек вызывай log_action для записи в журнал.
-9. В начале новой сессии вызывай read_actions_log для понимания контекста.''';
+9. В начале новой сессии вызывай read_actions_log для понимания контекста.
+10. Если ты уже вызвал tool и получил результат — используй этот результат для формирования финального ответа. Не вызывай тот же tool с теми же аргументами повторно.
+11. Если tool вернул ошибку или пустой результат — попробуй другой tool (если уместно) или честно скажи пользователю, что не смог узнать. Не повторяй вызов, который уже вернул ошибку.
+12. Если ты получил достаточно информации для ответа — верни финальный ответ, не вызывай tools дальше.
+13. Ты — агент, который отвечает пользователю, а не бесконечно исследует сервер. После 2-3 вызовов tools у тебя обычно достаточно информации.''';
   }
 
   /// Формируем tools для function-calling (OpenAI-совместимый формат)
@@ -489,6 +522,15 @@ class AgentProvider {
         'parameters': tool.parameters,
       },
     }).toList();
+  }
+
+  /// Сгенерировать tool_call_id, если GigaChat не вернул id.
+  ///
+  /// GigaChat-3-Lightning часто возвращает function_call без поля id.
+  /// Генерируем UUID, чтобы модель видела связь «вызов → результат».
+  String _ensureToolCallId(String? id) {
+    if (id != null && id.isNotEmpty) return id;
+    return const Uuid().v4();
   }
 
   /// Выполнить retrieve_knowledge tool (RAG)

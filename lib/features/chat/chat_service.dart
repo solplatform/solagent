@@ -209,9 +209,13 @@ class ChatService {
     };
 
     // Добавляем tools если переданы (function-calling)
+    //
+    // GigaChat-3 понимает и tools (OpenAI-совместимый), и functions (legacy).
+    // Для GigaChat-3-Lightning функции работают стабильнее, поэтому отправляем
+    // оба формата. Если модель начнёт игнорировать tools — закомментировать
+    // строку ниже (body['tools'] = tools;) и оставить только functions.
     if (tools != null && tools.isNotEmpty) {
       body['tools'] = tools;
-      // GigaChat может требовать functions вместо tools
       body['functions'] = tools.map((t) => t['function']).toList();
     }
 
