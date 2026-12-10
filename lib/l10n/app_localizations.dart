@@ -1180,6 +1180,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read the last N entries from the server\'s action journal (~/.solagent/actions.log). Use at the start of a session to understand context of previous actions.'**
   String get readActionsLogDescription;
+
+  /// Clear only the visible chat bubbles
+  ///
+  /// In en, this message translates to:
+  /// **'Clear screen'**
+  String get clearScreen;
+
+  /// Clear all messages and delete stored history
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat history'**
+  String get clearHistory;
+
+  /// Confirmation dialog title for clearing history
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat history?'**
+  String get clearHistoryConfirmTitle;
+
+  /// Confirmation dialog message with label placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat history for {label}? This cannot be undone.'**
+  String clearHistoryConfirmMessage(String label);
+
+  /// Clear the actions.log file on the remote server
+  ///
+  /// In en, this message translates to:
+  /// **'Clear server log'**
+  String get clearServerLog;
+
+  /// Confirmation dialog title for clearing server log
+  ///
+  /// In en, this message translates to:
+  /// **'Clear server action log?'**
+  String get clearServerLogConfirmTitle;
+
+  /// Confirmation dialog message with host placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the action journal on server {host}? The agent will lose context from previous sessions. This cannot be undone.'**
+  String clearServerLogConfirmMessage(String host);
+
+  /// Confirmation button label
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearConfirm;
+
+  /// Cancel button label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get clearCancel;
+
+  /// Tooltip for the clear popup menu icon
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearScreenTooltip;
+
+  /// Success snackbar after clearing server log
+  ///
+  /// In en, this message translates to:
+  /// **'Server log cleared'**
+  String get clearServerLogSuccess;
+
+  /// Error snackbar after failing to clear server log
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to clear server log: {error}'**
+  String clearServerLogError(String error);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -564,4 +564,46 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get readActionsLogDescription => 'Прочитать последние N записей из журнала действий сервера (~/.solagent/actions.log). Используйте в начале сессии для понимания контекста предыдущих действий.';
+
+  @override
+  String get clearScreen => 'Очистить экран';
+
+  @override
+  String get clearHistory => 'Очистить историю чата';
+
+  @override
+  String get clearHistoryConfirmTitle => 'Очистить историю чата?';
+
+  @override
+  String clearHistoryConfirmMessage(String label) {
+    return 'Удалить историю чата для сервера «$label»? Это действие необратимо.';
+  }
+
+  @override
+  String get clearServerLog => 'Очистить журнал на сервере';
+
+  @override
+  String get clearServerLogConfirmTitle => 'Очистить журнал действий на сервере?';
+
+  @override
+  String clearServerLogConfirmMessage(String host) {
+    return 'Удалить журнал действий на сервере «$host»? Агент потеряет контекст прошлых сессий. Это действие необратимо.';
+  }
+
+  @override
+  String get clearConfirm => 'Удалить';
+
+  @override
+  String get clearCancel => 'Отмена';
+
+  @override
+  String get clearScreenTooltip => 'Очистить';
+
+  @override
+  String get clearServerLogSuccess => 'Журнал очищен';
+
+  @override
+  String clearServerLogError(String error) {
+    return 'Не удалось очистить журнал: $error';
+  }
 }

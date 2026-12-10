@@ -366,6 +366,97 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     _processQuestion(text);
   }
 
+  /// Очистить экран (без подтверждения, история остаётся)
+  void _clearScreen() {
+    setState(() => _messages.clear());
+  }
+
+  /// Очистить историю чата (с подтверждением)
+  Future<void> _clearHistory() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.clearHistoryConfirmTitle),
+            content: Text(l10n.clearHistoryConfirmMessage(widget.profile.label)),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.clearCancel)),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.clearConfirm)),
+            ],
+          ),
+        ) ?? false;
+    if (!confirmed) return;
+    await _historyStore.clear(_chatId);
+    if (mounted) setState(() => _messages.clear());
+  }
+
+  /// Очистить журнал на сервере (с подтверждением, требует SSH)
+  Future<void> _clearServerLog() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.clearServerLogConfirmTitle),
+            content: Text(l10n.clearServerLogConfirmMessage(widget.profile.host)),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.clearCancel)),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.clearConfirm)),
+            ],
+          ),
+        ) ?? false;
+    if (!confirmed) return;
+
+    // Подключаемся если нужно
+    if (_sshService == null || _connectionState != SshConnectionState.connected) {
+      try {
+        final pem = await widget.keyStorage.readPrivateKey(widget.profile.keyId);
+        if (pem == null || pem.isEmpty) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(l10n.errorKeyNotFound), backgroundColor: Colors.red.shade700),
+            );
+          }
+          return;
+        }
+        _privateKey = pem;
+        _sshService = SshClientService();
+        _sshService!.onStateChanged.listen((state) {
+          if (mounted) setState(() => _connectionState = state);
+        });
+        setState(() => _connectionState = SshConnectionState.connecting);
+        await _sshService!.connect(
+          widget.profile, _privateKey!,
+          onUnknownHostKey: _handleUnknownHostKey, onHostKeyMismatch: _handleHostKeyMismatch,
+        );
+      } on Exception catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('SSH: ${e.toString()}'), backgroundColor: Colors.red.shade700),
+          );
+        }
+        return;
+      }
+    }
+
+    // Выполняем обнуление файла
+    try {
+      await _sshService!.runCommand('> \$HOME/.solagent/actions.log');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.clearServerLogSuccess)),
+        );
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.clearServerLogError(e.toString())), backgroundColor: Colors.red.shade700),
+        );
+      }
+    }
+  }
+
   Widget _buildStatusChip() {
     final l10n = AppLocalizations.of(context);
     late String statusText;
@@ -404,6 +495,22 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         ]),
         centerTitle: true,
         actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            tooltip: l10n.clearScreenTooltip,
+            onSelected: (v) {
+              switch (v) {
+                case 'clear_screen': _clearScreen(); break;
+                case 'clear_history': _clearHistory(); break;
+                case 'clear_log': _clearServerLog(); break;
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'clear_screen', child: Text(l10n.clearScreen)),
+              PopupMenuItem(value: 'clear_history', child: Text(l10n.clearHistory)),
+              PopupMenuItem(value: 'clear_log', child: Text(l10n.clearServerLog)),
+            ],
+          ),
           if (_connectionState == SshConnectionState.connected)
             IconButton(icon: const Icon(Icons.exit_to_app), tooltip: l10n.agentChatDisconnectButton, onPressed: _disconnect),
         ],

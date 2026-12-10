@@ -776,5 +776,63 @@
   "readActionsLogDescription": "Read the last N entries from the server's action journal (~/.solagent/actions.log). Use at the start of a session to understand context of previous actions.",
   "@readActionsLogDescription": {
     "description": "read_actions_log tool description for LLM function-calling"
+  },
+
+  "clearScreen": "Clear screen",
+  "@clearScreen": {
+    "description": "Clear only the visible chat bubbles"
+  },
+  "clearHistory": "Clear chat history",
+  "@clearHistory": {
+    "description": "Clear all messages and delete stored history"
+  },
+  "clearHistoryConfirmTitle": "Clear chat history?",
+  "@clearHistoryConfirmTitle": {
+    "description": "Confirmation dialog title for clearing history"
+  },
+  "clearHistoryConfirmMessage": "Delete chat history for {label}? This cannot be undone.",
+  "@clearHistoryConfirmMessage": {
+    "description": "Confirmation dialog message with label placeholder",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "clearServerLog": "Clear server log",
+  "@clearServerLog": {
+    "description": "Clear the actions.log file on the remote server"
+  },
+  "clearServerLogConfirmTitle": "Clear server action log?",
+  "@clearServerLogConfirmTitle": {
+    "description": "Confirmation dialog title for clearing server log"
+  },
+  "clearServerLogConfirmMessage": "Delete the action journal on server {host}? The agent will lose context from previous sessions. This cannot be undone.",
+  "@clearServerLogConfirmMessage": {
+    "description": "Confirmation dialog message with host placeholder",
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "clearConfirm": "Clear",
+  "@clearConfirm": {
+    "description": "Confirmation button label"
+  },
+  "clearCancel": "Cancel",
+  "@clearCancel": {
+    "description": "Cancel button label"
+  },
+  "clearScreenTooltip": "Clear",
+  "@clearScreenTooltip": {
+    "description": "Tooltip for the clear popup menu icon"
+  },
+  "clearServerLogSuccess": "Server log cleared",
+  "@clearServerLogSuccess": {
+    "description": "Success snackbar after clearing server log"
+  },
+  "clearServerLogError": "Failed to clear server log: {error}",
+  "@clearServerLogError": {
+    "description": "Error snackbar after failing to clear server log",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
   }
 }

@@ -776,5 +776,63 @@
   "readActionsLogDescription": "Прочитать последние N записей из журнала действий сервера (~/.solagent/actions.log). Используйте в начале сессии для понимания контекста предыдущих действий.",
   "@readActionsLogDescription": {
     "description": "read_actions_log tool description for LLM function-calling"
+  },
+
+  "clearScreen": "Очистить экран",
+  "@clearScreen": {
+    "description": "Очистить только видимые сообщения в чате"
+  },
+  "clearHistory": "Очистить историю чата",
+  "@clearHistory": {
+    "description": "Удалить все сообщения и сохранённую историю"
+  },
+  "clearHistoryConfirmTitle": "Очистить историю чата?",
+  "@clearHistoryConfirmTitle": {
+    "description": "Заголовок диалога подтверждения очистки истории"
+  },
+  "clearHistoryConfirmMessage": "Удалить историю чата для сервера «{label}»? Это действие необратимо.",
+  "@clearHistoryConfirmMessage": {
+    "description": "Сообщение диалога подтверждения с плейсхолдером label",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "clearServerLog": "Очистить журнал на сервере",
+  "@clearServerLog": {
+    "description": "Очистить actions.log на удалённом сервере"
+  },
+  "clearServerLogConfirmTitle": "Очистить журнал действий на сервере?",
+  "@clearServerLogConfirmTitle": {
+    "description": "Заголовок диалога подтверждения очистки журнала сервера"
+  },
+  "clearServerLogConfirmMessage": "Удалить журнал действий на сервере «{host}»? Агент потеряет контекст прошлых сессий. Это действие необратимо.",
+  "@clearServerLogConfirmMessage": {
+    "description": "Сообщение диалога подтверждения с плейсхолдером host",
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "clearConfirm": "Удалить",
+  "@clearConfirm": {
+    "description": "Текст кнопки подтверждения"
+  },
+  "clearCancel": "Отмена",
+  "@clearCancel": {
+    "description": "Текст кнопки отмены"
+  },
+  "clearScreenTooltip": "Очистить",
+  "@clearScreenTooltip": {
+    "description": "Подсказка для иконки очистки"
+  },
+  "clearServerLogSuccess": "Журнал очищен",
+  "@clearServerLogSuccess": {
+    "description": "Успешное уведомление после очистки журнала сервера"
+  },
+  "clearServerLogError": "Не удалось очистить журнал: {error}",
+  "@clearServerLogError": {
+    "description": "Ошибка при очистке журнала сервера",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
   }
 }

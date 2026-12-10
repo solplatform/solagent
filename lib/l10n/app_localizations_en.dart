@@ -564,4 +564,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readActionsLogDescription => 'Read the last N entries from the server\'s action journal (~/.solagent/actions.log). Use at the start of a session to understand context of previous actions.';
+
+  @override
+  String get clearScreen => 'Clear screen';
+
+  @override
+  String get clearHistory => 'Clear chat history';
+
+  @override
+  String get clearHistoryConfirmTitle => 'Clear chat history?';
+
+  @override
+  String clearHistoryConfirmMessage(String label) {
+    return 'Delete chat history for $label? This cannot be undone.';
+  }
+
+  @override
+  String get clearServerLog => 'Clear server log';
+
+  @override
+  String get clearServerLogConfirmTitle => 'Clear server action log?';
+
+  @override
+  String clearServerLogConfirmMessage(String host) {
+    return 'Delete the action journal on server $host? The agent will lose context from previous sessions. This cannot be undone.';
+  }
+
+  @override
+  String get clearConfirm => 'Clear';
+
+  @override
+  String get clearCancel => 'Cancel';
+
+  @override
+  String get clearScreenTooltip => 'Clear';
+
+  @override
+  String get clearServerLogSuccess => 'Server log cleared';
+
+  @override
+  String clearServerLogError(String error) {
+    return 'Failed to clear server log: $error';
+  }
 }

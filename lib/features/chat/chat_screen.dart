@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 
 import 'package:sol_agent/l10n/app_localizations.dart';
+import '../../data/chat_history_store.dart' as _store;
 import '../../features/settings/settings_provider.dart';
 import 'chat_provider.dart';
 
@@ -48,6 +49,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     ref.read(chatProvider.notifier).sendMessage(text);
     _controller.clear();
     _scrollToBottom();
+  }
+
+  /// Очистить экран (без подтверждения)
+  void _clearScreen() {
+    ref.read(chatProvider.notifier).clearChat();
+  }
+
+  /// Очистить историю (с подтверждением)
+  Future<void> _clearHistory() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.clearHistoryConfirmTitle),
+            content: Text(l10n.clearHistoryConfirmMessage('SolAgent')),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.clearCancel)),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.clearConfirm)),
+            ],
+          ),
+        ) ?? false;
+    if (!confirmed) return;
+    ref.read(chatProvider.notifier).clearChat();
+    await _store.ChatHistoryStore().clear('main');
   }
 
   Future<void> _pickFile() async {
@@ -132,12 +158,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             tooltip: _l10n.serversNavTitle,
             onPressed: () => context.push('/servers'),
           ),
-          IconButton(
+          PopupMenuButton<String>(
             icon: const Icon(Icons.delete_sweep_outlined),
-            tooltip: _l10n.clear_chat,
-            onPressed: chatState.messages.isEmpty
-                ? null
-                : () => ref.read(chatProvider.notifier).clearChat(),
+            tooltip: _l10n.clearScreenTooltip,
+            onSelected: (v) {
+              if (v == 'clear_screen') _clearScreen();
+              if (v == 'clear_history') _clearHistory();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'clear_screen', child: Text(_l10n.clearScreen)),
+              PopupMenuItem(value: 'clear_history', child: Text(_l10n.clearHistory)),
+            ],
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
