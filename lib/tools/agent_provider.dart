@@ -464,7 +464,9 @@ class AgentProvider {
     debugPrint('[Agent] Final messages in history: ${messages.length}');
     for (var i = 0; i < messages.length; i++) {
       final m = messages[i];
-      debugPrint('[Agent]   msg[$i]: role=${m['role']}, content=${(m['content'] as String?)?.substring(0, 60) ?? "null"}...');
+      final content = m['content'] as String? ?? '';
+      final truncated = content.length > 60 ? content.substring(0, 60) : content;
+      debugPrint('[Agent]   msg[$i]: role=${m['role']}, content=$truncated...');
     }
     if (onEvent != null) {
       onEvent(ErrorEvent(
