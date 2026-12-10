@@ -47,6 +47,7 @@ class GigaChatAttachmentUploader implements AttachmentUploader {
       options: Options(
         headers: {
           'Authorization': 'Bearer $token',
+          'X-Client-ID': 'sol-agent-client',
         },
         contentType: null, // Dio auto-sets multipart boundary
       ),

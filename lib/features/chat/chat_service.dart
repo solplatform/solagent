@@ -117,6 +117,9 @@ class ChatService {
   final Dio _dio;
   CachedToken? _cachedToken;
 
+  /// Уникальный идентификатор клиента для GigaChat (привязка файлов к generation)
+  static const _clientId = 'sol-agent-client';
+
   ChatService(this._dio);
 
   /// Получить токен GigaChat (с кэшированием на 24 часа)
@@ -209,6 +212,12 @@ class ChatService {
       'tool_choice': 'auto',
     };
 
+    // GigaChat требует function_call: auto для активации get_file_content
+    // при наличии attachments в сообщениях. Без этого поля модель игнорирует файлы.
+    if (_hasAttachment(messages)) {
+      body['function_call'] = 'auto';
+    }
+
     // Добавляем tools если переданы (function-calling)
     //
     // GigaChat-3 понимает и tools (OpenAI-совместимый), и functions (legacy).
@@ -225,6 +234,10 @@ class ChatService {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
+
+    // GigaChat: X-Client-ID — идентификатор клиента для привязки файлов
+    // (файлы, загруженные без X-Client-ID, могут не быть видны в generation)
+    headers['X-Client-ID'] = _clientId;
 
     String? token;
     switch (provider.authProtocol) {
@@ -338,23 +351,27 @@ class ChatService {
   }
 
   /// Извлечь file_id из первого сообщения с attachment.
+  /// Поддерживает:
+  /// - GigaChat: {'attachments': ['file_id']} (массив строк)
+  /// - OpenAI:   {'attachments': [{'file_id': '...'}]} (массив объектов)
+  /// - Claude:   {'content': [{'type': 'file', 'source': {...}}]}
   static String? _extractAttachmentId(List<Map<String, dynamic>> messages) {
     for (final msg in messages) {
       final attachments = msg['attachments'] as List?;
       if (attachments != null && attachments.isNotEmpty) {
         final first = attachments.first;
+        // GigaChat-формат: массив строк ['file_id']
+        if (first is String) return first;
+        // OpenAI-формат: [{'file_id': '...'}]
         if (first is Map<String, dynamic>) {
-          // OpenAI/GigaChat формат: {'type': 'file', 'file_id': '...'}
           return first['file_id'] as String?;
         }
-        if (first is String) return first;
       }
       // Claude-формат
       final content = msg['content'];
       if (content is List) {
         for (final block in content) {
           if (block is Map<String, dynamic> && block['type'] == 'file') {
-            // source: {'type': 'input_file', 'source': 'file_id'}
             final source = block['source'];
             if (source is String) return source;
             if (source is Map<String, dynamic>) {
