@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_provider.dart';
+import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
 import '../../features/settings/settings_provider.dart';
 import '../../l10n/l10n.dart';
@@ -278,6 +279,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       final settings = ref.read(settingsProvider);
       final provider = AgentProvider(
         chatService: _chatService, sshService: _sshService!, settings: settings,
+        backendService: BackendService(),
       );
       await provider.processQuestionWithServer(
         question: question, profile: widget.profile, sshService: _sshService!,
