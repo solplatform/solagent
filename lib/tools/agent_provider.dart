@@ -10,6 +10,12 @@ import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
 import '../../features/settings/settings_provider.dart';
 import '../../models/server_profile.dart';
+import '../../services/attachment/claude_message_builder.dart';
+import '../../services/attachment/deepseek_message_builder.dart';
+import '../../services/attachment/gemini_message_builder.dart';
+import '../../services/attachment/gigachat_message_builder.dart';
+import '../../services/attachment/message_builder.dart';
+import '../../services/attachment/openai_message_builder.dart';
 import '../../ssh/ssh_client_service.dart';
 import '../../ssh/ssh_errors.dart';
 import 'agent_event.dart';
@@ -117,9 +123,10 @@ class AgentProvider {
   /// [sshService] — SSH-сервис (если null — создастся свой).
   /// [onEvent] — колбэк для промежуточных событий (tool call, результат, HITL и т.д.).
   /// [privateKeyPem] — PEM-ключ для SSH (если null — будет запрошен из keyStorage).
-  /// [keyStorage] — хранилище ключей для загрузки приватного ключа.
   /// [onUnknownHostKey] — колбэк для верификации хостового ключа.
   /// [onHostKeyMismatch] — колбэк при несовпадении хостового ключа.
+  /// [attachmentId] — идентификатор загруженного файла (если есть).
+  /// [mimeType] — MIME-тип attachment.
   ///
   /// Возвращает [AgentResult]. События отправляются в [onEvent].
   Future<AgentResult> processQuestionWithServer({
@@ -127,10 +134,12 @@ class AgentProvider {
     required ServerProfile profile,
     required SshClientService sshService,
     ValueChanged<AgentEvent>? onEvent,
-    required String privateKeyPem,
-    required Future<bool> Function(String fingerprintSha256) onUnknownHostKey,
+    String? privateKeyPem,
+    Future<bool> Function(String fingerprintSha256)? onUnknownHostKey,
     Future<bool> Function(String savedFingerprint, String newFingerprint)? onHostKeyMismatch,
     String? domain,
+    String? attachmentId,
+    String? mimeType,
   }) async {
     return _processQuestionInternal(
       question,
@@ -141,6 +150,8 @@ class AgentProvider {
       onUnknownHostKey: onUnknownHostKey,
       onHostKeyMismatch: onHostKeyMismatch,
       domain: domain,
+      attachmentId: attachmentId,
+      mimeType: mimeType,
     );
   }
 
@@ -154,6 +165,8 @@ class AgentProvider {
     Future<bool> Function(String fingerprintSha256)? onUnknownHostKey,
     Future<bool> Function(String savedFingerprint, String newFingerprint)? onHostKeyMismatch,
     String? domain,
+    String? attachmentId,
+    String? mimeType,
   }) async {
     final stopwatch = Stopwatch()..start();
     final domainValue = domain ?? _settings.domain;
@@ -164,8 +177,14 @@ class AgentProvider {
     // История сообщений: system + user
     final messages = <Map<String, dynamic>>[
       {'role': 'system', 'content': systemPrompt},
-      {'role': 'user', 'content': question},
     ];
+
+    // Используем MessageBuilder для формирования user message с attachment
+    final providerId = _settings.provider.id;
+    final userMessage = _buildUserMessageWithAttachment(
+      question, attachmentId, mimeType, providerId,
+    );
+    messages.add(userMessage);
 
     final toolCallResults = <ToolCallResult>[];
     int iteration = 0;
@@ -482,6 +501,40 @@ class AgentProvider {
     );
   }
 
+  /// Сформировать user message с attachment через MessageBuilder.
+  Map<String, dynamic> _buildUserMessageWithAttachment(
+    String question,
+    String? attachmentId,
+    String? mimeType,
+    String providerId,
+  ) {
+    final builder = _getMessageBuilder(providerId);
+    return builder.buildUserMessage(
+      question,
+      attachmentId: attachmentId,
+      mimeType: mimeType,
+    );
+  }
+
+  /// Создать MessageBuilder по provider id.
+  MessageBuilder _getMessageBuilder(String providerId) {
+    switch (providerId) {
+      case 'gigachat':
+        return GigaChatMessageBuilder();
+      case 'deepseek':
+        return DeepSeekMessageBuilder();
+      case 'openai':
+        return OpenAIMessageBuilder();
+      case 'claude':
+        return ClaudeMessageBuilder();
+      case 'gemini':
+        return GeminiMessageBuilder();
+      default:
+        // Fallback: стандартный OpenAI-формат
+        return _DefaultMessageBuilder();
+    }
+  }
+
   /// Системный промпт для агента
   String _buildSystemPrompt() {
     return '''Ты — системный администратор SolPlatform. Ты управляешь SSH-серверами.
@@ -600,6 +653,30 @@ class AgentProvider {
         success: false,
       );
     }
+  }
+}
+
+/// Дефолтный MessageBuilder (OpenAI-формат)
+class _DefaultMessageBuilder implements MessageBuilder {
+  @override
+  Map<String, dynamic> buildUserMessage(
+    String question, {
+    String? attachmentId,
+    String? mimeType,
+  }) {
+    if (attachmentId != null && attachmentId.isNotEmpty) {
+      return {
+        'role': 'user',
+        'content': question,
+        'attachments': [
+          {'type': 'file', 'file_id': attachmentId},
+        ],
+      };
+    }
+    return {
+      'role': 'user',
+      'content': question,
+    };
   }
 }
 

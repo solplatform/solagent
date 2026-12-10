@@ -18,6 +18,7 @@ import '../../ssh/host_key_store.dart';
 import '../../ssh/key_storage.dart';
 import '../../ssh/ssh_client_service.dart';
 import '../../ssh/ssh_errors.dart';
+import '../../services/attachment/attachment_factory.dart';
 import '../../tools/agent_event.dart';
 import '../../tools/agent_provider.dart';
 
@@ -53,7 +54,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   /// Прикреплённый файл (один файл, как на главном экране)
   String? _attachedFileName;
-  String? _attachedFileContent;
+  List<int>? _attachedFileBytes;
+  String? _attachedFileMimeType;
 
   String get _chatId => widget.profile.id;
 
@@ -322,7 +324,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     if (_isProcessing) return;
 
     // Формируем текст сообщения: если есть файл — показываем имя файла + вопрос
-    final hasFile = _attachedFileContent != null;
+    final hasFile = _attachedFileBytes != null;
     final displayText = hasFile
         ? '[$_attachedFileName]\n\n$question'.trim()
         : question;
@@ -331,18 +333,30 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     setState(() => _isProcessing = true);
     try {
       final settings = ref.read(settingsProvider);
-      // Формируем промпт с файлом, если есть
-      final fullQuestion = hasFile
-          ? 'Пользователь прикрепил локальный файл (НЕ на сервере, НЕ пытайся читать его через read_file):\nИмя: $_attachedFileName\n\nСодержимое файла:\n${_attachedFileContent!}\n\n---\n\nВопрос пользователя: $question'
-          : question;
       final provider = AgentProvider(
         chatService: _chatService, sshService: _sshService!, settings: settings,
         backendService: BackendService(),
       );
+
+      String? attachmentId;
+      String? mimeType;
+      if (hasFile) {
+        final factory = AttachmentFactory(dio: ref.read(dioProvider), settings: settings);
+        final uploader = factory.createUploader();
+        attachmentId = await uploader.upload(
+          _attachedFileBytes!,
+          _attachedFileName!,
+          _attachedFileMimeType ?? 'application/octet-stream',
+        );
+        mimeType = _attachedFileMimeType;
+      }
+
       await provider.processQuestionWithServer(
-        question: fullQuestion, profile: widget.profile, sshService: _sshService!,
+        question: question, profile: widget.profile, sshService: _sshService!,
         onEvent: _onAgentEvent, privateKeyPem: _privateKey!,
         onUnknownHostKey: _handleUnknownHostKey, onHostKeyMismatch: _handleHostKeyMismatch,
+        attachmentId: attachmentId,
+        mimeType: mimeType,
       );
     } catch (e) {
       if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
@@ -378,7 +392,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   void _sendMessage() {
     final text = _controller.text.trim();
-    if (text.isEmpty && _attachedFileContent == null || _isProcessing) return;
+    if (text.isEmpty && _attachedFileBytes == null || _isProcessing) return;
     _controller.clear();
     _processQuestion(text);
     // Очищаем прикреплённый файл после отправки (как на главном экране)
@@ -491,6 +505,22 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final bytes = await file.readAsBytes();
     final ext = file.name.split('.').last.toLowerCase();
 
+    // Определяем MIME-тип
+    String mimeType;
+    switch (ext) {
+      case 'txt':
+        mimeType = 'text/plain';
+        break;
+      case 'md':
+        mimeType = 'text/markdown';
+        break;
+      case 'pdf':
+        mimeType = 'application/pdf';
+        break;
+      default:
+        mimeType = 'application/octet-stream';
+    }
+
     try {
       String content;
       if (ext == 'pdf') {
@@ -514,7 +544,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
       setState(() {
         _attachedFileName = file.name;
-        _attachedFileContent = content;
+        _attachedFileBytes = bytes;
+        _attachedFileMimeType = mimeType;
       });
     } catch (e) {
       if (mounted) {
@@ -530,7 +561,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   void _clearAttachedFile() {
     setState(() {
       _attachedFileName = null;
-      _attachedFileContent = null;
+      _attachedFileBytes = null;
+      _attachedFileMimeType = null;
     });
   }
 
