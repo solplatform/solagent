@@ -834,5 +834,13 @@
     "placeholders": {
       "error": {"type": "String"}
     }
+  },
+
+  "attachmentExpiredMessage": "Файл из истории больше недоступен (провайдер: {providerName}). Прикрепите файл заново.",
+  "@attachmentExpiredMessage": {
+    "description": "Сообщение об устаревшем файле из истории чата",
+    "placeholders": {
+      "providerName": {"type": "String"}
+    }
   }
 }

@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/exceptions.dart';
 import '../../core/network/api_provider.dart';
 import '../../data/chat_history_store.dart';
 import '../../features/chat/backend_service.dart';
@@ -169,11 +170,12 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     });
   }
 
-  void _addUserMessage(String text) {
+  void _addUserMessage(String text, {Map<String, dynamic> metadata = const {}}) {
     _addMessageAndSave(
       content: text,
       role: ChatMessageRole.user,
       type: ChatMessageType.text,
+      metadata: metadata,
     );
   }
 
@@ -323,24 +325,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     }
     if (_isProcessing) return;
 
-    // Формируем текст сообщения: если есть файл — показываем имя файла + вопрос
-    final hasFile = _attachedFileBytes != null;
-    final displayText = hasFile
-        ? '[$_attachedFileName]\n\n$question'.trim()
-        : question;
+    final settings = ref.read(settingsProvider);
 
-    _addUserMessage(displayText);
-    setState(() => _isProcessing = true);
-    try {
-      final settings = ref.read(settingsProvider);
-      final provider = AgentProvider(
-        chatService: _chatService, sshService: _sshService!, settings: settings,
-        backendService: BackendService(),
-      );
-
-      String? attachmentId;
-      String? mimeType;
-      if (hasFile) {
+    // Если есть новый прикреплённый файл — загружаем его
+    String? attachmentId;
+    String? mimeType;
+    String? fileNameForDisplay;
+    if (_attachedFileBytes != null) {
+      try {
         final factory = AttachmentFactory(dio: ref.read(dioProvider), settings: settings);
         final uploader = factory.createUploader();
         attachmentId = await uploader.upload(
@@ -349,7 +341,43 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           _attachedFileMimeType ?? 'application/octet-stream',
         );
         mimeType = _attachedFileMimeType;
+        fileNameForDisplay = _attachedFileName;
+      } catch (e) {
+        if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
+        return;
       }
+    } else {
+      // Нет нового файла — ищем attachmentId в последнем user-сообщении с файлом
+      for (var i = _messages.length - 1; i >= 0; i--) {
+        final msg = _messages[i];
+        if (msg.role == ChatMessageRole.user) {
+          final aid = msg.metadata['attachmentId'] as String?;
+          if (aid != null && aid.isNotEmpty) {
+            attachmentId = aid;
+            fileNameForDisplay = msg.metadata['attachmentName'] as String?;
+            break;
+          }
+        }
+      }
+    }
+
+    // Формируем текст сообщения: если есть файл — показываем имя файла + вопрос
+    final displayText = fileNameForDisplay != null
+        ? '[$fileNameForDisplay]\n\n$question'.trim()
+        : question;
+
+    // Сохраняем attachmentId в metadata если есть
+    final metadata = attachmentId != null
+        ? {'attachmentId': attachmentId, 'attachmentName': fileNameForDisplay}
+        : <String, dynamic>{};
+
+    _addUserMessage(displayText, metadata: metadata);
+    setState(() => _isProcessing = true);
+    try {
+      final provider = AgentProvider(
+        chatService: _chatService, sshService: _sshService!, settings: settings,
+        backendService: BackendService(),
+      );
 
       await provider.processQuestionWithServer(
         question: question, profile: widget.profile, sshService: _sshService!,
@@ -358,6 +386,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         attachmentId: attachmentId,
         mimeType: mimeType,
       );
+    } on AttachmentExpiredException catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        _addErrorMessage(l10n.attachmentExpiredMessage(e.providerName));
+      }
     } catch (e) {
       if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {

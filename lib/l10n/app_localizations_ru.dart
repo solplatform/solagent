@@ -606,4 +606,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String clearServerLogError(String error) {
     return 'Не удалось очистить журнал: $error';
   }
+
+  @override
+  String attachmentExpiredMessage(String providerName) {
+    return 'Файл из истории больше недоступен (провайдер: $providerName). Прикрепите файл заново.';
+  }
 }

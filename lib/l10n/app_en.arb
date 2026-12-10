@@ -834,5 +834,13 @@
     "placeholders": {
       "error": {"type": "String"}
     }
+  },
+
+  "attachmentExpiredMessage": "File from history is no longer available (provider: {providerName}). Please attach the file again.",
+  "@attachmentExpiredMessage": {
+    "description": "Message about an expired file from chat history",
+    "placeholders": {
+      "providerName": {"type": "String"}
+    }
   }
 }

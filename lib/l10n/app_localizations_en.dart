@@ -606,4 +606,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String clearServerLogError(String error) {
     return 'Failed to clear server log: $error';
   }
+
+  @override
+  String attachmentExpiredMessage(String providerName) {
+    return 'File from history is no longer available (provider: $providerName). Please attach the file again.';
+  }
 }

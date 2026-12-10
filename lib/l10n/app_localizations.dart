@@ -1252,6 +1252,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to clear server log: {error}'**
   String clearServerLogError(String error);
+
+  /// Message about an expired file from chat history
+  ///
+  /// In en, this message translates to:
+  /// **'File from history is no longer available (provider: {providerName}). Please attach the file again.'**
+  String attachmentExpiredMessage(String providerName);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

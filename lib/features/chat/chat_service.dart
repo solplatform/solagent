@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/exceptions.dart';
 import '../../features/settings/settings_provider.dart';
 
 /// Кэшированный OAuth-токен
@@ -271,6 +272,15 @@ class ChatService {
 
       throw Exception('Server returned status ${response.statusCode}');
     } on DioException catch (e) {
+      // Проверяем: если 404 и в сообщениях есть attachment — файл истёк
+      if (e.response?.statusCode == 404 && _hasAttachment(messages)) {
+        final providerName = provider.displayName ?? provider.id;
+        final attachmentId = _extractAttachmentId(messages);
+        throw AttachmentExpiredException(
+          providerName: providerName,
+          attachmentId: attachmentId ?? 'unknown',
+        );
+      }
       throw _mapDioError(e);
     } catch (e) {
       throw Exception('Unknown error: $e');
@@ -309,5 +319,51 @@ class ChatService {
         final message = e.message?.isNotEmpty == true ? e.message : 'Unknown network error';
         return Exception(message!);
     }
+  }
+
+  /// Проверить, есть ли в сообщениях attachment (file_id).
+  static bool _hasAttachment(List<Map<String, dynamic>> messages) {
+    for (final msg in messages) {
+      final attachments = msg['attachments'] as List?;
+      if (attachments != null && attachments.isNotEmpty) return true;
+      // Claude-формат: content — массив с block type 'file'
+      final content = msg['content'];
+      if (content is List) {
+        for (final block in content) {
+          if (block is Map && block['type'] == 'file') return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Извлечь file_id из первого сообщения с attachment.
+  static String? _extractAttachmentId(List<Map<String, dynamic>> messages) {
+    for (final msg in messages) {
+      final attachments = msg['attachments'] as List?;
+      if (attachments != null && attachments.isNotEmpty) {
+        final first = attachments.first;
+        if (first is Map<String, dynamic>) {
+          // OpenAI/GigaChat формат: {'type': 'file', 'file_id': '...'}
+          return first['file_id'] as String?;
+        }
+        if (first is String) return first;
+      }
+      // Claude-формат
+      final content = msg['content'];
+      if (content is List) {
+        for (final block in content) {
+          if (block is Map<String, dynamic> && block['type'] == 'file') {
+            // source: {'type': 'input_file', 'source': 'file_id'}
+            final source = block['source'];
+            if (source is String) return source;
+            if (source is Map<String, dynamic>) {
+              return source['id'] as String? ?? source['source'] as String?;
+            }
+          }
+        }
+      }
+    }
+    return null;
   }
 }
