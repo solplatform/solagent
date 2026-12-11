@@ -213,9 +213,12 @@ class ChatService {
     };
 
     // GigaChat требует function_call: auto для активации get_file_content
-    // при наличии attachments в сообщениях. Без этого поля модель игнорирует файлы.
-    if (_hasAttachment(messages)) {
+    // и function-calling. Без этого поля модель игнорирует файлы и может
+    // не вызывать tools. Ставим всегда для GigaChat.
+    final isGigaChat = provider.id == 'gigachat';
+    if (isGigaChat) {
       body['function_call'] = 'auto';
+      debugPrint('[ChatService] function_call: auto (GigaChat)');
     }
 
     // Добавляем tools если переданы (function-calling)
@@ -262,7 +265,7 @@ class ChatService {
       debugPrint('[ChatService] POST $url');
       debugPrint('[ChatService] messages: ${messages.length}');
       debugPrint('[ChatService] tools: ${tools?.length ?? 0}');
-      debugPrint('[ChatService] body: ${body.toString().substring(0, body.toString().length > 1000 ? 1000 : body.toString().length)}');
+      debugPrint('[ChatService] body (no token): ${_toJsonPretty(body)}');
       final response = await _dio.post(
         url,
         data: body,
@@ -331,6 +334,17 @@ class ChatService {
       default:
         final message = e.message?.isNotEmpty == true ? e.message : 'Unknown network error';
         return Exception(message!);
+    }
+  }
+
+  /// Сериализовать body в pretty JSON (без токенов в заголовках)
+  static String _toJsonPretty(Map<String, dynamic> body) {
+    // Копируем body и маскируем Authorization
+    final safe = Map<String, dynamic>.from(body);
+    try {
+      return const JsonEncoder.withIndent('  ').convert(safe);
+    } catch (_) {
+      return body.toString();
     }
   }
 

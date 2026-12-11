@@ -367,24 +367,41 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
     final settings = ref.read(settingsProvider);
 
+    // Определяем тип файла
+    final isTextFile = _isTextFile(_attachedFileName);
+
     // Если есть новый прикреплённый файл — загружаем его
     String? attachmentId;
     String? mimeType;
     String? fileNameForDisplay;
+    String? fileContent;  // Содержимое текстового файла (fallback)
     if (_attachedFileBytes != null) {
-      try {
-        final factory = AttachmentFactory(dio: ref.read(dioProvider), settings: settings);
-        final uploader = factory.createUploader();
-        attachmentId = await uploader.upload(
-          _attachedFileBytes!,
-          _attachedFileName!,
-          _attachedFileMimeType ?? 'application/octet-stream',
-        );
-        mimeType = _attachedFileMimeType;
+      if (isTextFile) {
+        // Текстовый файл — читаем содержимое локально (GigaChat не поддерживает
+        // get_file_content для текстовых файлов, только для изображений)
+        try {
+          fileContent = String.fromCharCodes(_attachedFileBytes!);
+        } catch (e) {
+          if (mounted) _addErrorMessage('Не удалось прочитать файл: ${e.toString().replaceFirst('Exception: ', '')}');
+          return;
+        }
         fileNameForDisplay = _attachedFileName;
-      } catch (e) {
-        if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
-        return;
+      } else {
+        // Бинарный/изображение — загружаем на сервер
+        try {
+          final factory = AttachmentFactory(dio: ref.read(dioProvider), settings: settings);
+          final uploader = factory.createUploader();
+          attachmentId = await uploader.upload(
+            _attachedFileBytes!,
+            _attachedFileName!,
+            _attachedFileMimeType ?? 'application/octet-stream',
+          );
+          mimeType = _attachedFileMimeType;
+          fileNameForDisplay = _attachedFileName;
+        } catch (e) {
+          if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
+          return;
+        }
       }
     } else {
       // Нет нового файла — ищем attachmentId в последнем user-сообщении с файлом
@@ -420,7 +437,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       );
 
       await provider.processQuestionWithServer(
-        question: question, profile: widget.profile, sshService: _sshService!,
+        question: fileContent != null ? 'Содержимое файла $_attachedFileName:\n\n$fileContent\n\n---\n\n$question' : question,
+        profile: widget.profile, sshService: _sshService!,
         onEvent: _onAgentEvent, privateKeyPem: _privateKey!,
         onUnknownHostKey: _handleUnknownHostKey, onHostKeyMismatch: _handleHostKeyMismatch,
         attachmentId: attachmentId,
@@ -436,6 +454,21 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
+  }
+
+  /// Определить, является ли файл текстовым (для fallback через content)
+  static bool _isTextFile(String? fileName) {
+    if (fileName == null) return false;
+    final ext = fileName.split('.').last.toLowerCase();
+    // Текстовые форматы, которые GigaChat не видит через get_file_content
+    const textExtensions = {
+      'txt', 'md', 'mdx', 'json', 'yaml', 'yml', 'xml', 'csv',
+      'log', 'py', 'js', 'ts', 'tsx', 'jsx', 'html', 'css', 'scss',
+      'sh', 'bash', 'zsh', 'rb', 'go', 'rs', 'c', 'cpp', 'h', 'hpp',
+      'java', 'kt', 'swift', 'php', 'sql', 'toml', 'ini', 'cfg',
+      'conf', 'env', 'dockerfile', 'makefile', 'gitignore',
+    };
+    return textExtensions.contains(ext);
   }
 
   void _onAgentEvent(AgentEvent event) {
