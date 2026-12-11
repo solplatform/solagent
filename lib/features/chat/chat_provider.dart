@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_provider.dart';
 import '../../data/chat_history_store.dart' as store;
 import '../../features/settings/settings_provider.dart';
+import '../../prompts/agent_prompts.dart';
 import '../../services/attachment/attachment_factory.dart';
 import 'backend_service.dart';
 import 'chat_service.dart';
@@ -188,7 +189,9 @@ class ChatNotifier extends StateNotifier<ChatState> {
                 .where((t) => t.isNotEmpty)
                 .join('\n\n---\n\n');
 
-            promptForLlm = 'Контекст из базы знаний:\n\n$context\n\nВопрос: $trimmed';
+            promptForLlm = ChatPrompts.retrievalPrompt
+                .replaceAll('{context}', context)
+                .replaceAll('{question}', trimmed);
           }
         } catch (e) {
           // Бэкенд недоступен — fallback на прямой LLM

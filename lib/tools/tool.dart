@@ -1,3 +1,5 @@
+import '../../prompts/agent_prompts.dart';
+
 /// Класс инструмента для выполнения команд на сервере через SSH.
 ///
 /// Tools выполняются на сервере пользователя через SSH-соединение из Flutter.
@@ -49,7 +51,7 @@ class Tool {
 
   /// Список всех доступных инструментов
   class ToolRegistry {
-  static const List<Tool> all = [
+  static final List<Tool> all = [
     read_file_tool,
     write_file_tool,
     systemctl_status_tool,
@@ -63,10 +65,9 @@ class Tool {
   ];
 
   /// Инструмент: прочитать файл
-  static const Tool read_file_tool = Tool(
+  static final Tool read_file_tool = Tool(
     name: 'read_file',
-    description:
-        'Прочитать содержимое файла. Безопасная команда — выполняется без подтверждения.',
+    description: AgentPrompts.toolDescriptions['read_file']!,
     parameters: {
       'type': 'object',
       'properties': {
@@ -81,10 +82,9 @@ class Tool {
   );
 
   /// Инструмент: записать файл
-  static const Tool write_file_tool = Tool(
+  static final Tool write_file_tool = Tool(
     name: 'write_file',
-    description:
-        'Записать содержимое в файл. Опасная команда — требует подтверждения пользователя.',
+    description: AgentPrompts.toolDescriptions['write_file']!,
     parameters: {
       'type': 'object',
       'properties': {
@@ -103,10 +103,9 @@ class Tool {
   );
 
   /// Инструмент: статус сервиса
-  static const Tool systemctl_status_tool = Tool(
+  static final Tool systemctl_status_tool = Tool(
     name: 'systemctl_status',
-    description:
-        'Проверить статус systemd-сервиса. Безопасная команда.',
+    description: AgentPrompts.toolDescriptions['systemctl_status']!,
     parameters: {
       'type': 'object',
       'properties': {
@@ -121,10 +120,9 @@ class Tool {
   );
 
   /// Инструмент: перезапуск сервиса
-  static const Tool systemctl_restart_tool = Tool(
+  static final Tool systemctl_restart_tool = Tool(
     name: 'systemctl_restart',
-    description:
-        'Перезапустить systemd-сервис. Опасная команда — требует подтверждения.',
+    description: AgentPrompts.toolDescriptions['systemctl_restart']!,
     parameters: {
       'type': 'object',
       'properties': {
@@ -139,9 +137,9 @@ class Tool {
   );
 
   /// Инструмент: получить логи
-  static const Tool get_logs_tool = Tool(
+  static final Tool get_logs_tool = Tool(
     name: 'get_logs',
-    description: 'Получить последние 50 строк логов сервиса.',
+    description: AgentPrompts.toolDescriptions['get_logs']!,
     parameters: {
       'type': 'object',
       'properties': {
@@ -156,9 +154,9 @@ class Tool {
   );
 
   /// Инструмент: проверить порты
-  static const Tool check_ports_tool = Tool(
+  static final Tool check_ports_tool = Tool(
     name: 'check_ports',
-    description: 'Проверить слушающие TCP-порты.',
+    description: AgentPrompts.toolDescriptions['check_ports']!,
     parameters: {
       'type': 'object',
       'properties': {},
@@ -167,10 +165,9 @@ class Tool {
   );
 
   /// Инструмент: проверить конфиг
-  static const Tool validate_config_tool = Tool(
+  static final Tool validate_config_tool = Tool(
     name: 'validate_config',
-    description:
-        'Проверить конфигурацию Flexisip (flexisip -t).',
+    description: AgentPrompts.toolDescriptions['validate_config']!,
     parameters: {
       'type': 'object',
       'properties': {},
@@ -179,10 +176,9 @@ class Tool {
   );
 
   /// Инструмент: retrieve_knowledge (RAG)
-  static const Tool retrieve_knowledge_tool = Tool(
+  static final Tool retrieve_knowledge_tool = Tool(
     name: 'retrieve_knowledge',
-    description:
-        'Поиск информации в базе знаний SolPlatform по домену. Используйте для вопросов о конфигурации, архитектуре, настройке сервисов (flexisip, asterisk, nginx и др.).',
+    description: AgentPrompts.toolDescriptions['retrieve_knowledge']!,
     parameters: {
       'type': 'object',
       'properties': {
@@ -201,12 +197,9 @@ class Tool {
   );
 
   /// Инструмент: log_action — запись действия в журнал на сервере
-  static const Tool log_action_tool = Tool(
+  static final Tool log_action_tool = Tool(
     name: 'log_action',
-    description:
-        'Записать действие в журнал действий сервера (~/.solagent/actions.log). '
-        'Используйте для записи важных действий: установка пакетов, изменение конфигураций, '
-        'перезапуск сервисов. Формат: JSON-line с timestamp, action, command, summary, session_id.',
+    description: AgentPrompts.toolDescriptions['log_action']!,
     parameters: {
       'type': 'object',
       'properties': {
@@ -229,12 +222,9 @@ class Tool {
   );
 
   /// Инструмент: read_actions_log — чтение журнала действий сервера
-  static const Tool read_actions_log_tool = Tool(
+  static final Tool read_actions_log_tool = Tool(
     name: 'read_actions_log',
-    description:
-        'Прочитать записи из журнала действий сервера (~/.solagent/actions.log). '
-        'Поддерживает поиск по тексту (query), пропуск первых строк (offset) и лимит (limit). '
-        'Используйте в начале сессии для понимания контекста, или для поиска конкретных действий.',
+    description: AgentPrompts.toolDescriptions['read_actions_log']!,
     parameters: {
       'type': 'object',
       'properties': {
