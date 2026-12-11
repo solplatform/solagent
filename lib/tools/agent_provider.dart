@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -592,7 +591,7 @@ class AgentProvider {
     }
 
     try {
-      final result = await _backendService!.retrieve(
+      final result = await _backendService.retrieve(
         domain: domain,
         question: question,
         k: 5,
@@ -679,38 +678,12 @@ class AgentMessage {
 /// HITL на опасных действиях.
 /// Без LangGraph (Вариант C).
 class AgentNotifier extends StateNotifier<List<AgentMessage>> {
-  final SshClientService _sshService;
-  final SettingsNotifier _settingsNotifier;
-
-  AgentNotifier(this._sshService, this._settingsNotifier)
+  AgentNotifier()
       : super([]);
 
   /// Добавить сообщение
   void _addMessage(AgentMessage message) {
     state = [...state, message];
-  }
-
-  /// Выполнить инструмент с HITL
-  Future<ToolResult?> _executeWithHitl(
-    BuildContext context,
-    Tool tool,
-    Map<String, dynamic> parameters,
-  ) async {
-    // Безопасные инструменты — выполняем сразу
-    if (!tool.isDangerous) {
-      final executor = ToolExecutor(_sshService);
-      return await executor.execute(tool, parameters);
-    }
-
-    // Опасные инструменты — HITL
-    final result = await HitlManager.confirm(context, tool, parameters);
-
-    if (result == HitlResult.rejected) {
-      return null;
-    }
-
-    final executor = ToolExecutor(_sshService);
-    return await executor.execute(tool, parameters);
   }
 
   /// Обработать вопрос пользователя
@@ -739,10 +712,7 @@ class AgentNotifier extends StateNotifier<List<AgentMessage>> {
 /// Провайдер агента
 final agentProvider =
     StateNotifierProvider<AgentNotifier, List<AgentMessage>>((ref) {
-  final sshService = ref.watch(sshClientServiceProvider);
-  final settingsNotifier = ref.watch(settingsProvider.notifier);
-
-  return AgentNotifier(sshService, settingsNotifier);
+  return AgentNotifier();
 });
 
 /// Провайдер SSH-клиента (заглушка для тестирования)

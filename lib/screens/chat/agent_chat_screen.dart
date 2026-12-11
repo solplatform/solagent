@@ -128,7 +128,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       final pem = await widget.keyStorage.readPrivateKey(widget.profile.keyId);
       if (pem == null || pem.isEmpty) {
         if (mounted) {
-          final l10n = AppLocalizations.of(context)!;
+          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(l10n.errorKeyNotFound),
@@ -221,9 +221,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   void _addToolCallMessage(String toolName, Map<String, dynamic> args) {
     final l10n = AppLocalizations.of(context);
-    final text = l10n != null
-        ? l10n.agentToolCallMessage(toolName)
-        : 'Calling $toolName...';
+    final text = l10n.agentToolCallMessage(toolName);
     _addMessageAndSave(
       content: text,
       role: ChatMessageRole.assistant,
@@ -246,9 +244,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             ? 'stderr: $stderr\nexitCode: $exitCode'
             : 'exitCode: $exitCode');
     final l10n = AppLocalizations.of(context);
-    final text = l10n != null
-        ? l10n.agentToolResultMessage(toolName, display)
-        : 'Tool $toolName result: $display';
+    final text = l10n.agentToolResultMessage(toolName, display);
     _addMessageAndSave(
       content: text,
       role: ChatMessageRole.assistant,
@@ -281,9 +277,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   void _addErrorMessage(String message) {
     final l10n = AppLocalizations.of(context);
-    final text = l10n != null
-        ? '${l10n.agentErrorPrefix} $message'
-        : 'Error: $message';
+    final text = '${l10n.agentErrorPrefix} $message';
     _addMessageAndSave(
       content: text,
       role: ChatMessageRole.assistant,
@@ -293,9 +287,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   void _addCancelledMessage() {
     final l10n = AppLocalizations.of(context);
-    final text = l10n != null
-        ? l10n.agentHitlCancelledMessage
-        : 'User cancelled';
+    final text = l10n.agentHitlCancelledMessage;
     _addMessageAndSave(
       content: text,
       role: ChatMessageRole.assistant,
@@ -305,7 +297,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   Future<bool> _handleUnknownHostKey(String fingerprintSha256) async {
     if (!mounted) return false;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final trusted = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -332,7 +324,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   Future<bool> _handleHostKeyMismatch(String savedFingerprint, String newFingerprint) async {
     if (!mounted) return false;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final trusted = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -360,7 +352,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   Future<void> _processQuestion(String question) async {
     if (_sshService == null || _connectionState != SshConnectionState.connected) {
       final l10n = AppLocalizations.of(context);
-      _addErrorMessage(l10n?.errorConnectionFailed ?? 'Not connected');
+      _addErrorMessage(l10n.errorConnectionFailed);
       return;
     }
     if (_isProcessing) return;
@@ -428,7 +420,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       );
     } on AttachmentExpiredException catch (e) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = AppLocalizations.of(context);
         _addErrorMessage(l10n.attachmentExpiredMessage(e.providerName));
       }
     } catch (e) {
@@ -482,7 +474,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   /// Очистить историю чата (с подтверждением)
   Future<void> _clearHistory() async {
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -502,7 +494,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   /// Очистить журнал на сервере (с подтверждением, требует SSH)
   Future<void> _clearServerLog() async {
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -609,7 +601,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
       if (content.trim().isEmpty) {
         if (mounted) {
-          final l10n = AppLocalizations.of(context)!;
+          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('${l10n.file_read_error}: empty file'), duration: const Duration(seconds: 2)),
           );
@@ -624,8 +616,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       });
     } catch (e) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
+          final l10n = AppLocalizations.of(context);
+          ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('${l10n.file_read_error}: ${e.toString()}'), duration: const Duration(seconds: 3)),
         );
       }
@@ -648,16 +640,16 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     late Color statusColor;
     switch (_connectionState) {
       case SshConnectionState.connecting:
-        statusText = l10n?.agentChatConnecting ?? 'Connecting...';
+        statusText = l10n.agentChatConnecting;
         statusIcon = Icons.sync; statusColor = Colors.orange; break;
       case SshConnectionState.connected:
-        statusText = l10n?.agentChatConnected ?? 'Connected';
+        statusText = l10n.agentChatConnected;
         statusIcon = Icons.check_circle; statusColor = Colors.green; break;
       case SshConnectionState.disconnected:
-        statusText = l10n?.agentChatDisconnected ?? 'Disconnected';
+        statusText = l10n.agentChatDisconnected;
         statusIcon = Icons.cancel; statusColor = Colors.grey; break;
       case SshConnectionState.error:
-        statusText = l10n?.agentChatError ?? 'Error';
+        statusText = l10n.agentChatError;
         statusIcon = Icons.error; statusColor = Colors.red; break;
     }
     return Row(mainAxisSize: MainAxisSize.min, children: [
@@ -670,7 +662,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -799,7 +791,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
               const SizedBox(height: 6),
               GestureDetector(onTap: () async {
                 await Clipboard.setData(ClipboardData(text: msg.content));
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied_to_clipboard), duration: const Duration(seconds: 1)));
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied_to_clipboard), duration: const Duration(seconds: 1)));
               }, child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.copy_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
                 const SizedBox(width: 4), Text(l10n.copy, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),

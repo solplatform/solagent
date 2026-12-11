@@ -31,8 +31,6 @@ class HitlManager {
     Tool tool,
     Map<String, dynamic> parameters,
   ) async {
-    final l10n = AppLocalizations.of(context)!;
-
     final result = await showDialog<HitlResult>(
       context: context,
       barrierDismissible: false,
@@ -89,7 +87,7 @@ class _HitlConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     return AlertDialog(
       title: Row(
