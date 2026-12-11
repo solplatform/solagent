@@ -680,7 +680,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         centerTitle: true,
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(Icons.delete_sweep_outlined),
             tooltip: l10n.clearScreenTooltip,
             onSelected: (v) {
               switch (v) {

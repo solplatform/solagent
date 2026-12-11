@@ -227,9 +227,18 @@ class ChatService {
     // Для GigaChat-3-Lightning функции работают стабильнее, поэтому отправляем
     // оба формата. Если модель начнёт игнорировать tools — закомментировать
     // строку ниже (body['tools'] = tools;) и оставить только functions.
+    //
+    // ВАЖНО: если есть attachments, нужно добавить get_file_content в functions,
+    // иначе модель не вызовет встроенную функцию для чтения файлов.
     if (tools != null && tools.isNotEmpty) {
       body['tools'] = tools;
-      body['functions'] = tools.map((t) => t['function']).toList();
+      final functions = tools.map((t) => t['function']).toList();
+      // GigaChat: если есть attachments, добавляем get_file_content в functions
+      if (_hasAttachment(messages)) {
+        functions.add({'name': 'get_file_content'});
+        debugPrint('[ChatService] Added get_file_content to functions (attachments present)');
+      }
+      body['functions'] = functions;
     }
 
     // Формируем заголовки авторизации
