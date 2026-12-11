@@ -15,13 +15,31 @@ class ChatMessage {
   final MessageRole role;
   final DateTime timestamp;
   final bool isError;
+  final String? attachmentId;
 
   ChatMessage({
     required this.text,
     required this.role,
     required this.timestamp,
     this.isError = false,
+    this.attachmentId,
   });
+
+  ChatMessage copyWith({
+    String? text,
+    MessageRole? role,
+    DateTime? timestamp,
+    bool? isError,
+    String? attachmentId,
+  }) {
+    return ChatMessage(
+      text: text ?? this.text,
+      role: role ?? this.role,
+      timestamp: timestamp ?? this.timestamp,
+      isError: isError ?? this.isError,
+      attachmentId: attachmentId ?? this.attachmentId,
+    );
+  }
 }
 
 class ChatState {
@@ -78,12 +96,16 @@ class ChatNotifier extends StateNotifier<ChatState> {
   }
 
   List<ChatMessage> _convertBack(List<store.ChatMessage> src) {
-    return src.map((m) => ChatMessage(
-      text: m.content,
-      role: m.role == store.ChatMessageRole.user ? MessageRole.user : MessageRole.assistant,
-      timestamp: m.timestamp,
-      isError: m.type == store.ChatMessageType.error,
-    )).toList();
+    return src.map((m) {
+      final attachmentId = m.metadata?['attachmentId'] as String?;
+      return ChatMessage(
+        text: m.content,
+        role: m.role == store.ChatMessageRole.user ? MessageRole.user : MessageRole.assistant,
+        timestamp: m.timestamp,
+        isError: m.type == store.ChatMessageType.error,
+        attachmentId: attachmentId,
+      );
+    }).toList();
   }
 
   ChatService get _chatService {
@@ -93,6 +115,17 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
   BackendService get _backendService {
     return BackendService();
+  }
+
+  /// Получить attachmentId из последнего user-сообщения с файлом
+  String? _findLastAttachmentId() {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      final msg = state.messages[i];
+      if (msg.role == MessageRole.user && msg.attachmentId != null && msg.attachmentId!.isNotEmpty) {
+        return msg.attachmentId;
+      }
+    }
+    return null;
   }
 
   Future<void> sendMessage(String text) async {
@@ -134,7 +167,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     try {
       String promptForLlm;
-      String? attachmentId;
+      String? newAttachmentId;
 
       if (settings.useRetrieval) {
         // === Retrieval mode: бэкенд → chunks → LLM ===
@@ -168,7 +201,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
         promptForLlm = trimmed;
       }
 
-      // Загружаем файл через AttachmentUploader и формируем сообщение через MessageBuilder
+      // Загружаем файл через AttachmentUploader, если есть новый файл
       if (hasFile) {
         try {
           final factory = AttachmentFactory(
@@ -176,7 +209,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
             settings: settings,
           );
           final uploader = factory.createUploader();
-          attachmentId = await uploader.upload(
+          newAttachmentId = await uploader.upload(
             fileContent!.codeUnits,
             fileContent.split('\n').first.replaceAll('[Attached file: ', '').replaceAll(']', ''),
             'text/plain',
@@ -184,8 +217,11 @@ class ChatNotifier extends StateNotifier<ChatState> {
         } catch (e) {
           final errorText = e.toString().replaceFirst('Exception: ', '');
           _addInfoMessage('File upload failed: $errorText');
-          attachmentId = null;
+          newAttachmentId = null;
         }
+      } else {
+        // Нет нового файла — берём attachmentId из последнего user-сообщения
+        newAttachmentId = _findLastAttachmentId();
       }
 
       // Формируем историю для LLM
@@ -197,15 +233,21 @@ class ChatNotifier extends StateNotifier<ChatState> {
               })
           .toList();
 
-      // Заменяем последнее сообщение на версию с attachment (если есть файл)
-      if (history.isNotEmpty) {
+      // Заменяем последнее сообщение на версию с attachment (если есть attachmentId)
+      if (history.isNotEmpty && newAttachmentId != null) {
         final factory = AttachmentFactory(
           dio: _ref.read(dioProvider),
           settings: settings,
         );
         final builder = factory.createMessageBuilder();
-        final builtMessage = builder.buildUserMessage(promptForLlm, attachmentId: attachmentId);
+        final builtMessage = builder.buildUserMessage(promptForLlm, attachmentId: newAttachmentId);
         history[history.length - 1] = builtMessage;
+      } else if (history.isNotEmpty) {
+        // Нет attachment — просто заменяем prompt
+        history[history.length - 1] = {
+          'role': 'user',
+          'content': promptForLlm,
+        };
       }
 
       final response = await _chatService.sendMessage(
@@ -221,6 +263,21 @@ class ChatNotifier extends StateNotifier<ChatState> {
         role: MessageRole.assistant,
         timestamp: DateTime.now(),
       );
+
+      // Сохраняем attachmentId в последнее user-сообщение
+      if (newAttachmentId != null && state.messages.isNotEmpty) {
+        final lastIdx = state.messages.length - 1;
+        final lastMsg = state.messages[lastIdx];
+        if (lastMsg.role == MessageRole.user) {
+          state = state.copyWith(
+            messages: [
+              ...state.messages.take(lastIdx),
+              lastMsg.copyWith(attachmentId: newAttachmentId),
+              ...state.messages.skip(lastIdx + 1),
+            ],
+          );
+        }
+      }
 
       state = state.copyWith(
         messages: [...state.messages, assistantMessage],
@@ -272,13 +329,20 @@ class ChatNotifier extends StateNotifier<ChatState> {
   }
 
   List<store.ChatMessage> _convertMessages(List<ChatMessage> src) {
-    return src.map((m) => store.ChatMessage(
-      id: '',
-      role: m.role == MessageRole.user ? store.ChatMessageRole.user : store.ChatMessageRole.assistant,
-      content: m.text,
-      timestamp: m.timestamp,
-      type: m.isError ? store.ChatMessageType.error : store.ChatMessageType.text,
-    )).toList();
+    return src.map((m) {
+      final metadata = <String, dynamic>{};
+      if (m.attachmentId != null && m.attachmentId!.isNotEmpty) {
+        metadata['attachmentId'] = m.attachmentId;
+      }
+      return store.ChatMessage(
+        id: '',
+        role: m.role == MessageRole.user ? store.ChatMessageRole.user : store.ChatMessageRole.assistant,
+        content: m.text,
+        timestamp: m.timestamp,
+        type: m.isError ? store.ChatMessageType.error : store.ChatMessageType.text,
+        metadata: metadata,
+      );
+    }).toList();
   }
 
   void clearChat() {
