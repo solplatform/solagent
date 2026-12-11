@@ -341,7 +341,7 @@ flutter run -d android
 
 ## Backend
 
-Серверная часть (Python/FastAPI + RAG) развёрнута на `PLACEHOLDER_PROD_SERVER`. Исходный код бэкенда находится в отдельном репозитории `PLACEHOLDER_DEV_PATH/Projects/sol_agent_backend/`.
+Серверная часть (Python/FastAPI + RAG) развёрнута на `PLACEHOLDER_PROD_SERVER`. Исходный код бэкенда находится в отдельном репозитории `PLACEHOLDER_DEV_PATH/Projects/sol-agent-server/`.
 
 ### API для клиента
 
