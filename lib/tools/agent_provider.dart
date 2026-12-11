@@ -24,6 +24,58 @@ import 'tool.dart';
 import 'tool_executor.dart';
 import 'trajectory_logger.dart';
 
+/// Хеш-ключ для отслеживания повторяющихся ошибок инструментов:
+/// toolName + аргументы + тип ошибки.
+class _ToolErrorKey {
+  final String toolName;
+  final String argsHash;
+  final String errorType;
+
+  const _ToolErrorKey(this.toolName, this.argsHash, this.errorType);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _ToolErrorKey &&
+          runtimeType == other.runtimeType &&
+          toolName == other.toolName &&
+          argsHash == other.argsHash &&
+          errorType == other.errorType;
+
+  @override
+  int get hashCode => Object.hash(toolName, argsHash, errorType);
+}
+
+/// Простой хеш для аргументов инструмента.
+String _argsHash(Map<String, dynamic> args) {
+  final sorted = args.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+  final parts = sorted.map((e) => '${e.key}=${e.value}');
+  return parts.join('|');
+}
+
+/// Извлечение типа ошибки из строки ошибки.
+/// Выделяет HTTP-код (502, 503 и т.д.) или общий тип.
+String _extractErrorType(String error) {
+  // Проверяем HTTP-коды
+  final httpMatch = RegExp(r'(HTTP|http)\s*([0-9]{3})').firstMatch(error);
+  if (httpMatch != null) {
+    return 'http_${httpMatch.group(2)!}';
+  }
+  // Общие типы ошибок
+  final errorLower = error.toLowerCase();
+  if (errorLower.contains('timeout')) return 'timeout';
+  if (errorLower.contains('connection refused')) return 'connection_refused';
+  if (errorLower.contains('connection reset')) return 'connection_reset';
+  if (errorLower.contains('unavailable')) return 'unavailable';
+  if (errorLower.contains('503')) return 'http_503';
+  if (errorLower.contains('504')) return 'http_504';
+  if (errorLower.contains('502')) return 'http_502';
+  if (errorLower.contains('500')) return 'http_500';
+  // Общий тип ошибки
+  if (errorLower.contains('error')) return 'error';
+  return 'unknown';
+}
+
 /// Результат выполнения одного tool call
 class ToolCallResult {
   final String toolCallId;
@@ -95,7 +147,7 @@ class AgentProvider {
     required Settings settings,
     TrajectoryLogger? trajectoryLogger,
     HitlConfirmCallback? hitlCallback,
-    this.maxIterations = 5,
+    this.maxIterations = 10,
   })  : _chatService = chatService,
         _sshService = sshService,
         _backendService = backendService,
@@ -189,6 +241,11 @@ class AgentProvider {
     final toolCallResults = <ToolCallResult>[];
     int iteration = 0;
     bool sshConnected = false;
+
+    // Loop breaker: отслеживание повторяющихся ошибок инструментов.
+    // Ключ: toolName + argsHash + errorType. Значение: количество подряд идущих одинаковых ошибок.
+    final Map<_ToolErrorKey, int> _consecutiveErrors = {};
+    const _maxConsecutiveErrors = 2;
 
     // Если есть SSH-сервис — подключаемся при первом tool call
     SshClientService? effectiveSshService;
@@ -294,6 +351,36 @@ class AgentProvider {
             );
             toolCallResults.add(ragResult);
 
+            // Loop breaker: проверяем повторяющиеся ошибки
+            if (!ragResult.success && ragResult.error != null) {
+              final argsH = _argsHash(ragResult.arguments);
+              final errorType = _extractErrorType(ragResult.error!);
+              final key = _ToolErrorKey(ragResult.toolName, argsH, errorType);
+              final count = (_consecutiveErrors[key] ?? 0) + 1;
+              _consecutiveErrors[key] = count;
+              debugPrint(
+                '[Agent] Loop breaker: ${ragResult.toolName} error count=$count (max=$_maxConsecutiveErrors)',
+              );
+              if (count >= _maxConsecutiveErrors) {
+                debugPrint(
+                  '[Agent] LOOP BREAKER TRIGGERED: ${ragResult.toolName} returned same error $_maxConsecutiveErrors times',
+                );
+                final localizedError =
+                    'Инструмент `${ragResult.toolName}` вернул ошибку: ${ragResult.error}. Сервис временно недоступен, попробуйте позже.';
+                debugPrint('[Agent] Returning loop breaker answer: $localizedError');
+                return AgentResult(
+                  finalAnswer: localizedError,
+                  toolCallResults: toolCallResults,
+                  iterations: iteration,
+                  duration: stopwatch.elapsed,
+                );
+              }
+            } else {
+              // Успешный результат — сбрасываем счётчики для этого инструмента
+              _consecutiveErrors.removeWhere((key, _) =>
+                  key.toolName == ragResult.toolName);
+            }
+
             // Добавляем результат в историю
             // GigaChat-3 требует: assistant message с function_call, потом function result
             // Если GigaChat не вернул id — генерируем UUID
@@ -330,6 +417,28 @@ class AgentProvider {
               success: false,
             );
             toolCallResults.add(errResult);
+
+            // Loop breaker для неизвестного tool
+            if (errResult.error != null) {
+              final argsH = _argsHash(errResult.arguments);
+              final errorType = _extractErrorType(errResult.error!);
+              final key = _ToolErrorKey(errResult.toolName, argsH, errorType);
+              final count = (_consecutiveErrors[key] ?? 0) + 1;
+              _consecutiveErrors[key] = count;
+              if (count >= _maxConsecutiveErrors) {
+                debugPrint(
+                  '[Agent] LOOP BREAKER TRIGGERED: ${errResult.toolName} (unknown tool)',
+                );
+                final localizedError =
+                    'Инструмент `${errResult.toolName}` недоступен. Сервис временно недоступен, попробуйте позже.';
+                return AgentResult(
+                  finalAnswer: localizedError,
+                  toolCallResults: toolCallResults,
+                  iterations: iteration,
+                  duration: stopwatch.elapsed,
+                );
+              }
+            }
             // GigaChat-3 требует: assistant message с function_call, потом function result
             final toolCallId = _ensureToolCallId(toolCall.id);
             messages.add({
@@ -381,6 +490,12 @@ class AgentProvider {
                 success: false,
               );
               toolCallResults.add(rejectedResult);
+
+              // Loop breaker для отменённых инструментов (не критично, но для полноты)
+              // HITL rejection не считается за error loop, но сбрасываем счётчик
+              _consecutiveErrors.removeWhere(
+                (key, _) => key.toolName == rejectedResult.toolName,
+              );
               // GigaChat-3 требует: assistant message с function_call, потом function result
               final toolCallId = _ensureToolCallId(toolCall.id);
               messages.add({
@@ -428,6 +543,37 @@ class AgentProvider {
             success: toolExecResult.success,
           );
           toolCallResults.add(result);
+
+          // Loop breaker: проверяем повторяющиеся ошибки обычных инструментов
+          if (!result.success && result.error != null) {
+            final argsH = _argsHash(result.arguments);
+            final errorType = _extractErrorType(result.error!);
+            final key = _ToolErrorKey(result.toolName, argsH, errorType);
+            final count = (_consecutiveErrors[key] ?? 0) + 1;
+            _consecutiveErrors[key] = count;
+            debugPrint(
+              '[Agent] Loop breaker: ${result.toolName} error count=$count (max=$_maxConsecutiveErrors)',
+            );
+            if (count >= _maxConsecutiveErrors) {
+              debugPrint(
+                '[Agent] LOOP BREAKER TRIGGERED: ${result.toolName} returned same error $_maxConsecutiveErrors times',
+              );
+              final localizedError =
+                  'Инструмент `${result.toolName}` вернул ошибку: ${result.error}. Сервис временно недоступен, попробуйте позже.';
+              debugPrint('[Agent] Returning loop breaker answer: $localizedError');
+              return AgentResult(
+                finalAnswer: localizedError,
+                toolCallResults: toolCallResults,
+                iterations: iteration,
+                duration: stopwatch.elapsed,
+              );
+            }
+          } else {
+            // Успешный результат — сбрасываем счётчики для этого инструмента
+            _consecutiveErrors.removeWhere(
+              (key, _) => key.toolName == result.toolName,
+            );
+          }
 
           // Отправляем событие результата tool
           if (onEvent != null) {
