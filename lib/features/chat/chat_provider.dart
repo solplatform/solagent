@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_provider.dart';
 import '../../data/chat_history_store.dart' as store;
 import '../../features/settings/settings_provider.dart';
+import '../../services/attachment/attachment_factory.dart';
 import 'backend_service.dart';
 import 'chat_service.dart';
 
@@ -133,6 +134,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     try {
       String promptForLlm;
+      String? attachmentId;
 
       if (settings.useRetrieval) {
         // === Retrieval mode: бэкенд → chunks → LLM ===
@@ -166,26 +168,44 @@ class ChatNotifier extends StateNotifier<ChatState> {
         promptForLlm = trimmed;
       }
 
-      // Объединяем с файлом, если есть
-      final fullTextForLlm = hasFile
-          ? '$fileContent\n\n---\n\n$promptForLlm'.trim()
-          : promptForLlm;
+      // Загружаем файл через AttachmentUploader и формируем сообщение через MessageBuilder
+      if (hasFile) {
+        try {
+          final factory = AttachmentFactory(
+            dio: _ref.read(dioProvider),
+            settings: settings,
+          );
+          final uploader = factory.createUploader();
+          attachmentId = await uploader.upload(
+            fileContent!.codeUnits,
+            fileContent.split('\n').first.replaceAll('[Attached file: ', '').replaceAll(']', ''),
+            'text/plain',
+          );
+        } catch (e) {
+          final errorText = e.toString().replaceFirst('Exception: ', '');
+          _addInfoMessage('File upload failed: $errorText');
+          attachmentId = null;
+        }
+      }
 
       // Формируем историю для LLM
-      final history = state.messages
+      final List<Map<String, dynamic>> history = state.messages
           .where((m) => !m.isError)
-          .map((m) => {
+          .map((m) => <String, dynamic>{
                 'role': m.role == MessageRole.user ? 'user' : 'assistant',
                 'content': m.text,
               })
           .toList();
 
-      // Заменяем последнее сообщение на версию с полным текстом
+      // Заменяем последнее сообщение на версию с attachment (если есть файл)
       if (history.isNotEmpty) {
-        history[history.length - 1] = {
-          'role': 'user',
-          'content': fullTextForLlm,
-        };
+        final factory = AttachmentFactory(
+          dio: _ref.read(dioProvider),
+          settings: settings,
+        );
+        final builder = factory.createMessageBuilder();
+        final builtMessage = builder.buildUserMessage(promptForLlm, attachmentId: attachmentId);
+        history[history.length - 1] = builtMessage;
       }
 
       final response = await _chatService.sendMessage(
