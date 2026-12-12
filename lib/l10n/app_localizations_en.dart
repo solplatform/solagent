@@ -781,4 +781,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refreshModelsUnsupported => 'Models list is unavailable for this provider, enter the model manually';
+
+  @override
+  String get activeDomainLabel => 'Domain';
+
+  @override
+  String get selectDomain => 'Select domain';
+
+  @override
+  String get selectDomainTitle => 'Select a domain';
+
+  @override
+  String get noDomainsConfigured => 'No domains configured. Create one in Settings.';
+
+  @override
+  String get useRetrievalLabel => 'Use knowledge base (RAG)';
+
+  @override
+  String get useRetrievalSubtitle => 'In regular chat, injects context from the knowledge base. In agent chat, the LLM decides when to call retrieve_knowledge.';
 }

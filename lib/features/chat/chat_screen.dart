@@ -9,6 +9,9 @@ import 'dart:io' show Platform;
 
 import 'package:sol_agent/l10n/app_localizations.dart';
 import '../../data/chat_history_store.dart' as _store;
+import '../../data/active_domain_store.dart';
+import '../../data/domain_store.dart';
+import '../../models/domain.dart';
 import '../../features/settings/settings_provider.dart';
 import 'chat_provider.dart';
 
@@ -172,6 +175,90 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Показать bottom sheet с выбором домена
+  Future<void> _showDomainSelector() async {
+    final activeStore = ref.read(activeDomainStoreProvider);
+    final domainStore = ref.read(domainStoreProvider);
+    final currentId = await activeStore.getActiveDomainId();
+    final domains = await domainStore.loadAll();
+
+    if (!mounted) return;
+
+    showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  _l10n.selectDomainTitle,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              if (domains.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    _l10n.noDomainsConfigured,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ...domains.map((d) {
+                final isActive = d.id == currentId;
+                return ListTile(
+                  leading: CircleAvatar(
+                    radius: 14,
+                    child: Text(
+                      d.name.isNotEmpty ? d.name[0].toUpperCase() : 'D',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  title: Text(d.name),
+                  subtitle: Text(d.value, style: theme.textTheme.bodySmall),
+                  trailing: isActive
+                      ? const Icon(Icons.check_circle, color: Colors.green)
+                      : null,
+                  selected: isActive,
+                  onTap: () => Navigator.pop(ctx, d.id),
+                );
+              }).toList(),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    ).then((selectedId) {
+      if (selectedId != null && mounted) {
+        activeStore.setActiveDomainId(selectedId);
+        setState(() {}); // перерисовка AppBar
+      }
+    });
+  }
+
+  /// Получить имя активного домена
+  Future<String?> _getActiveDomainName() async {
+    final activeStore = ref.read(activeDomainStoreProvider);
+    final domainStore = ref.read(domainStoreProvider);
+    final activeId = await activeStore.getActiveDomainId();
+    if (activeId == null) return null;
+    try {
+      final domain = await domainStore.getById(activeId);
+      return domain!.name;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final chatState = ref.watch(chatProvider);
@@ -188,7 +275,91 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SolAgent'),
+        title: FutureBuilder<String?>(
+          future: _getActiveDomainName(),
+          builder: (ctx, snapshot) {
+            final domainName = snapshot.data;
+            final hasDomain = domainName != null && domainName.isNotEmpty;
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('SolAgent'),
+                const SizedBox(width: 12),
+                if (hasDomain)
+                  InkWell(
+                    onTap: _showDomainSelector,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Theme.of(ctx).colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.public,
+                            size: 14,
+                            color: Theme.of(ctx).colorScheme.onPrimaryContainer,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            domainName!,
+                            style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.arrow_drop_down,
+                            size: 18,
+                            color: Theme.of(ctx).colorScheme.onPrimaryContainer,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  InkWell(
+                    onTap: _showDomainSelector,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.help_outline,
+                            size: 14,
+                            color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _l10n.selectDomain,
+                            style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.arrow_drop_down,
+                            size: 18,
+                            color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
         centerTitle: true,
         actions: [
           IconButton(

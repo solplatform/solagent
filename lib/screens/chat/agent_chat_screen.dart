@@ -686,6 +686,92 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     });
   }
 
+  // === Domain selector (shared with main chat) ===
+
+  Future<String?> _getActiveDomainName() async {
+    final activeStore = ref.read(activeDomainStoreProvider);
+    final domainStore = ref.read(domainStoreProvider);
+    final activeId = await activeStore.getActiveDomainId();
+    if (activeId == null) return null;
+    try {
+      final domain = await domainStore.getById(activeId);
+      return domain!.name;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _showDomainSelector() async {
+    final activeStore = ref.read(activeDomainStoreProvider);
+    final domainStore = ref.read(domainStoreProvider);
+    final currentId = await activeStore.getActiveDomainId();
+    final domains = await domainStore.loadAll();
+
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context);
+
+    showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  l10n.selectDomainTitle,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              if (domains.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    l10n.noDomainsConfigured,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ...domains.map((d) {
+                final isActive = d.id == currentId;
+                return ListTile(
+                  leading: CircleAvatar(
+                    radius: 14,
+                    child: Text(
+                      d.name.isNotEmpty ? d.name[0].toUpperCase() : 'D',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  title: Text(d.name),
+                  subtitle: Text(d.value, style: theme.textTheme.bodySmall),
+                  trailing: isActive
+                      ? const Icon(Icons.check_circle, color: Colors.green)
+                      : null,
+                  selected: isActive,
+                  onTap: () => Navigator.pop(ctx, d.id),
+                );
+              }).toList(),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    ).then((selectedId) {
+      if (selectedId != null && mounted) {
+        activeStore.setActiveDomainId(selectedId);
+        setState(() {});
+      }
+    });
+  }
+
   Widget _buildStatusChip() {
     final l10n = AppLocalizations.of(context);
     late String statusText;
@@ -718,10 +804,71 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(widget.profile.label),
-          _buildStatusChip(),
-        ]),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                widget.profile.label,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ),
+            const SizedBox(width: 8),
+            _buildStatusChip(),
+            const SizedBox(width: 8),
+            FutureBuilder<String?>(
+              future: _getActiveDomainName(),
+              builder: (ctx, snapshot) {
+                final domainName = snapshot.data;
+                final hasDomain = domainName != null && domainName.isNotEmpty;
+                return InkWell(
+                  onTap: _showDomainSelector,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: hasDomain
+                          ? theme.colorScheme.primaryContainer
+                          : theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          hasDomain ? Icons.public : Icons.help_outline,
+                          size: 12,
+                          color: hasDomain
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          hasDomain ? domainName! : l10n.selectDomain,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: hasDomain
+                                ? theme.colorScheme.onPrimaryContainer
+                                : theme.colorScheme.onSurfaceVariant,
+                            fontWeight: hasDomain ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                        ),
+                        const SizedBox(width: 1),
+                        Icon(
+                          Icons.arrow_drop_down,
+                          size: 16,
+                          color: hasDomain
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
         centerTitle: true,
         actions: [
           PopupMenuButton<String>(

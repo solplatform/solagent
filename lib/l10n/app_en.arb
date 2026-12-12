@@ -1072,5 +1072,30 @@
   "@refreshModelsNoKey": {
     "description": "Message when API key is empty"
   },
-  "refreshModelsUnsupported": "Models list is unavailable for this provider, enter the model manually"
+  "refreshModelsUnsupported": "Models list is unavailable for this provider, enter the model manually",
+
+  "activeDomainLabel": "Domain",
+  "@activeDomainLabel": {
+    "description": "Label for the active domain indicator in chat AppBar"
+  },
+  "selectDomain": "Select domain",
+  "@selectDomain": {
+    "description": "Text shown when no domain is selected"
+  },
+  "selectDomainTitle": "Select a domain",
+  "@selectDomainTitle": {
+    "description": "Title for the domain selection bottom sheet"
+  },
+  "noDomainsConfigured": "No domains configured. Create one in Settings.",
+  "@noDomainsConfigured": {
+    "description": "Message shown when there are no domains"
+  },
+  "useRetrievalLabel": "Use knowledge base (RAG)",
+  "@useRetrievalLabel": {
+    "description": "Label for the useRetrieval toggle in LLM profile dialog"
+  },
+  "useRetrievalSubtitle": "In regular chat, injects context from the knowledge base. In agent chat, the LLM decides when to call retrieve_knowledge.",
+  "@useRetrievalSubtitle": {
+    "description": "Subtitle explaining the useRetrieval toggle behavior"
+  }
 }

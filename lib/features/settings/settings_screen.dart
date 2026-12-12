@@ -559,6 +559,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
 
   // Сохраняем выбранные значения между открытиями диалога
   String? _selectedProviderId;
+  bool _useRetrieval = false;
 
   // Видимость секретных полей
   bool _apiKeyVisible = false;
@@ -673,6 +674,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
       _nameCtrl.text = profile.name;
       _modelCtrl.text = profile.model;
       _selectedProviderId = profile.providerId;
+      _useRetrieval = profile.useRetrieval;
     }
 
     String? existingApiKey;
@@ -880,6 +882,13 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    title: Text(l10n.useRetrievalLabel),
+                    subtitle: Text(l10n.useRetrievalSubtitle),
+                    value: _useRetrieval,
+                    onChanged: (v) => setDialogState(() => _useRetrieval = v),
+                  ),
                 ],
               ),
             ),
@@ -957,7 +966,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                       name: name,
                       providerId: _selectedProviderId!,
                       model: model,
-                      useRetrieval: true,
+                      useRetrieval: _useRetrieval,
                       createdAt: profile?.createdAt ?? DateTime.now(),
                     );
 

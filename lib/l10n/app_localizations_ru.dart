@@ -781,4 +781,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get refreshModelsUnsupported => 'Список моделей недоступен для этого провайдера, введите модель вручную';
+
+  @override
+  String get activeDomainLabel => 'Домен';
+
+  @override
+  String get selectDomain => 'Выбрать домен';
+
+  @override
+  String get selectDomainTitle => 'Выберите домен';
+
+  @override
+  String get noDomainsConfigured => 'Нет доменов. Создайте в настройках.';
+
+  @override
+  String get useRetrievalLabel => 'Использовать базу знаний (RAG)';
+
+  @override
+  String get useRetrievalSubtitle => 'В обычном чате подставляет контекст из базы знаний. В чате с агентом LLM сама решает, когда вызвать retrieve_knowledge.';
 }

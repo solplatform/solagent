@@ -1582,6 +1582,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Models list is unavailable for this provider, enter the model manually'**
   String get refreshModelsUnsupported;
+
+  /// Label for the active domain indicator in chat AppBar
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get activeDomainLabel;
+
+  /// Text shown when no domain is selected
+  ///
+  /// In en, this message translates to:
+  /// **'Select domain'**
+  String get selectDomain;
+
+  /// Title for the domain selection bottom sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Select a domain'**
+  String get selectDomainTitle;
+
+  /// Message shown when there are no domains
+  ///
+  /// In en, this message translates to:
+  /// **'No domains configured. Create one in Settings.'**
+  String get noDomainsConfigured;
+
+  /// Label for the useRetrieval toggle in LLM profile dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Use knowledge base (RAG)'**
+  String get useRetrievalLabel;
+
+  /// Subtitle explaining the useRetrieval toggle behavior
+  ///
+  /// In en, this message translates to:
+  /// **'In regular chat, injects context from the knowledge base. In agent chat, the LLM decides when to call retrieve_knowledge.'**
+  String get useRetrievalSubtitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

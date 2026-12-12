@@ -1069,5 +1069,30 @@
   "@refreshModelsNoKey": {
     "description": "Сообщение когда API-ключ пуст"
   },
-  "refreshModelsUnsupported": "Список моделей недоступен для этого провайдера, введите модель вручную"
+  "refreshModelsUnsupported": "Список моделей недоступен для этого провайдера, введите модель вручную",
+
+  "activeDomainLabel": "Домен",
+  "@activeDomainLabel": {
+    "description": "Метка активного домена в AppBar чата"
+  },
+  "selectDomain": "Выбрать домен",
+  "@selectDomain": {
+    "description": "Текст когда домен не выбран"
+  },
+  "selectDomainTitle": "Выберите домен",
+  "@selectDomainTitle": {
+    "description": "Заголовок для выбора домена"
+  },
+  "noDomainsConfigured": "Нет доменов. Создайте в настройках.",
+  "@noDomainsConfigured": {
+    "description": "Сообщение когда нет доменов"
+  },
+  "useRetrievalLabel": "Использовать базу знаний (RAG)",
+  "@useRetrievalLabel": {
+    "description": "Метка переключателя useRetrieval в диалоге LLM-профиля"
+  },
+  "useRetrievalSubtitle": "В обычном чате подставляет контекст из базы знаний. В чате с агентом LLM сама решает, когда вызвать retrieve_knowledge.",
+  "@useRetrievalSubtitle": {
+    "description": "Пояснение к переключателю useRetrieval"
+  }
 }
