@@ -829,49 +829,51 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
-              onTap: _showDomainSelector,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: hasDomain
-                      ? theme.colorScheme.primaryContainer
-                      : theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      hasDomain ? Icons.public : Icons.help_outline,
-                      size: 11,
-                      color: hasDomain
-                          ? theme.colorScheme.onPrimaryContainer
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 3),
-                    Flexible(
-                      child: Text(
-                        hasDomain ? displayName! : l10n.selectDomain,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: hasDomain
-                              ? theme.colorScheme.onPrimaryContainer
-                              : theme.colorScheme.onSurfaceVariant,
-                          fontWeight: hasDomain ? FontWeight.w600 : FontWeight.normal,
+            Flexible(
+              child: InkWell(
+                onTap: _showDomainSelector,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: hasDomain
+                        ? theme.colorScheme.primaryContainer
+                        : theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        hasDomain ? Icons.public : Icons.help_outline,
+                        size: 10,
+                        color: hasDomain
+                            ? theme.colorScheme.onPrimaryContainer
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text(
+                          hasDomain ? displayName! : l10n.selectDomain,
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: hasDomain
+                                ? theme.colorScheme.onPrimaryContainer
+                                : theme.colorScheme.onSurfaceVariant,
+                            fontWeight: hasDomain ? FontWeight.w600 : FontWeight.normal,
+                          ),
                         ),
                       ),
-                    ),
-                    Icon(
-                      Icons.arrow_drop_down,
-                      size: 14,
-                      color: hasDomain
-                          ? theme.colorScheme.onPrimaryContainer
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ],
+                      Icon(
+                        Icons.arrow_drop_down,
+                        size: 12,
+                        color: hasDomain
+                            ? theme.colorScheme.onPrimaryContainer
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

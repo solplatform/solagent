@@ -303,10 +303,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     children: [
                       Icon(
                         Icons.public,
-                        size: 12,
+                        size: 10,
                         color: Theme.of(ctx).colorScheme.onPrimaryContainer,
                       ),
-                      const SizedBox(width: 3),
+                      const SizedBox(width: 2),
                       Flexible(
                         child: Text(
                           displayName!,
@@ -320,7 +320,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                       Icon(
                         Icons.arrow_drop_down,
-                        size: 16,
+                        size: 12,
                         color: Theme.of(ctx).colorScheme.onPrimaryContainer,
                       ),
                     ],
@@ -377,7 +377,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                domainChip,
+                Flexible(
+                  child: domainChip,
+                ),
                 const SizedBox(width: 12),
                 // RAG indicator — показываем если домен без RAG
                 if (ragState.isNoRag)
