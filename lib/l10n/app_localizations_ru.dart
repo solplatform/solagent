@@ -795,8 +795,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noDomainsConfigured => 'Нет доменов. Создайте в настройках.';
 
   @override
+  String get noRagDomainName => 'Без RAG';
+
+  @override
   String get useRetrievalLabel => 'Использовать базу знаний (RAG)';
 
   @override
-  String get useRetrievalSubtitle => 'В обычном чате подставляет контекст из базы знаний. В чате с агентом LLM сама решает, когда вызвать retrieve_knowledge.';
+  String get useRetrievalSubtitle => 'Обычный чат: подставляет контекст из БЗ. Чат с агентом: LLM вызывает retrieve_knowledge. Выключено — RAG нигде не используется, retrieve_knowledge недоступен.';
 }

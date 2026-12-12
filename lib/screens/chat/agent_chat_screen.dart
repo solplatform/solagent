@@ -28,6 +28,7 @@ import '../../ssh/ssh_errors.dart';
 import '../../services/attachment/attachment_factory.dart';
 import '../../tools/agent_event.dart';
 import '../../tools/agent_provider.dart';
+import '../../features/chat/rag_status_provider.dart';
 
 class AgentChatScreen extends ConsumerStatefulWidget {
   final ServerProfile profile;
@@ -462,6 +463,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         profile: profile,
         apiKey: apiKey,
         backendService: BackendService(),
+        ragEnabled: !ref.read(ragStatusProvider).isNoRag,
       );
 
       await provider.processQuestionWithServer(
@@ -688,14 +690,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
   // === Domain selector (shared with main chat) ===
 
-  Future<String?> _getActiveDomainName() async {
+  Future<Domain?> _getActiveDomain() async {
     final activeStore = ref.read(activeDomainStoreProvider);
     final domainStore = ref.read(domainStoreProvider);
     final activeId = await activeStore.getActiveDomainId();
     if (activeId == null) return null;
     try {
-      final domain = await domainStore.getById(activeId);
-      return domain!.name;
+      return await domainStore.getById(activeId);
     } catch (_) {
       return null;
     }
@@ -742,15 +743,16 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                 ),
               ...domains.map((d) {
                 final isActive = d.id == currentId;
+                final displayName = d.isNoRag ? l10n.noRagDomainName : d.name;
                 return ListTile(
                   leading: CircleAvatar(
                     radius: 14,
                     child: Text(
-                      d.name.isNotEmpty ? d.name[0].toUpperCase() : 'D',
+                      displayName.isNotEmpty ? displayName[0].toUpperCase() : 'D',
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
-                  title: Text(d.name),
+                  title: Text(displayName),
                   subtitle: Text(d.value, style: theme.textTheme.bodySmall),
                   trailing: isActive
                       ? const Icon(Icons.check_circle, color: Colors.green)
@@ -767,6 +769,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     ).then((selectedId) {
       if (selectedId != null && mounted) {
         activeStore.setActiveDomainId(selectedId);
+        // Обновляем reactive state, чтобы ragStatusProvider получил уведомление
+        ref.read(activeDomainStateProvider.notifier).state = selectedId;
         setState(() {});
       }
     });
@@ -802,6 +806,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final ragState = ref.watch(ragStatusProvider);
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -812,60 +817,96 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
             ),
-            _buildStatusChip(),
-            FutureBuilder<String?>(
-              future: _getActiveDomainName(),
-              builder: (ctx, snapshot) {
-                final domainName = snapshot.data;
-                final hasDomain = domainName != null && domainName.isNotEmpty;
-                return InkWell(
-                  onTap: _showDomainSelector,
+    _buildStatusChip(),
+    FutureBuilder<Domain?>(
+      future: _getActiveDomain(),
+      builder: (ctx, snapshot) {
+        final domain = snapshot.data;
+        final hasDomain = domain != null;
+        final displayName = hasDomain
+            ? (domain.isNoRag ? l10n.noRagDomainName : domain.name)
+            : null;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: _showDomainSelector,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: hasDomain
+                      ? theme.colorScheme.primaryContainer
+                      : theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      hasDomain ? Icons.public : Icons.help_outline,
+                      size: 11,
                       color: hasDomain
-                          ? theme.colorScheme.primaryContainer
-                          : theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
+                          ? theme.colorScheme.onPrimaryContainer
+                          : theme.colorScheme.onSurfaceVariant,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          hasDomain ? Icons.public : Icons.help_outline,
-                          size: 11,
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        hasDomain ? displayName! : l10n.selectDomain,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: hasDomain
                               ? theme.colorScheme.onPrimaryContainer
                               : theme.colorScheme.onSurfaceVariant,
+                          fontWeight: hasDomain ? FontWeight.w600 : FontWeight.normal,
                         ),
-                        const SizedBox(width: 3),
-                        Flexible(
-                          child: Text(
-                            hasDomain ? domainName! : l10n.selectDomain,
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: hasDomain
-                                  ? theme.colorScheme.onPrimaryContainer
-                                  : theme.colorScheme.onSurfaceVariant,
-                              fontWeight: hasDomain ? FontWeight.w600 : FontWeight.normal,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_drop_down,
-                          size: 14,
-                          color: hasDomain
-                              ? theme.colorScheme.onPrimaryContainer
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                    Icon(
+                      Icons.arrow_drop_down,
+                      size: 14,
+                      color: hasDomain
+                          ? theme.colorScheme.onPrimaryContainer
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
             ),
+            const SizedBox(width: 12),
+            // RAG indicator — показываем если домен без RAG
+            if (ragState.isNoRag)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.signal_cellular_off,
+                      size: 11,
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      'RAG off',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onErrorContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    ),
           ],
         ),
         centerTitle: true,

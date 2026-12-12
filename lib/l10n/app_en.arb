@@ -1090,11 +1090,16 @@
   "@noDomainsConfigured": {
     "description": "Message shown when there are no domains"
   },
+  "noRagDomainName": "No RAG",
+  "@noRagDomainName": {
+    "description": "Name of the system domain without RAG"
+  },
+
   "useRetrievalLabel": "Use knowledge base (RAG)",
   "@useRetrievalLabel": {
     "description": "Label for the useRetrieval toggle in LLM profile dialog"
   },
-  "useRetrievalSubtitle": "In regular chat, injects context from the knowledge base. In agent chat, the LLM decides when to call retrieve_knowledge.",
+  "useRetrievalSubtitle": "Regular chat: injects KB context. Agent chat: LLM can call retrieve_knowledge. Disabled — no RAG anywhere, retrieve_knowledge unavailable in agent chat.",
   "@useRetrievalSubtitle": {
     "description": "Subtitle explaining the useRetrieval toggle behavior"
   }

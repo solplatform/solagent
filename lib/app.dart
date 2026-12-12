@@ -9,6 +9,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/theme/locale_provider.dart';
+import 'data/active_domain_store.dart';
 
 /// Приложение SolAgent.
 class App extends ConsumerStatefulWidget {
@@ -27,6 +28,9 @@ class _AppState extends ConsumerState<App> {
   void initState() {
     super.initState();
     _router = AppRouter.create(openSettings: widget.openSettings);
+    // Инициализируем activeDomainStateProvider, чтобы ragStatusProvider
+    // получил начальное значение и ref.listen сработал
+    ref.read(refreshActiveDomainProvider);
   }
 
   @override

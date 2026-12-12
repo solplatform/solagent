@@ -141,6 +141,7 @@ class AgentProvider {
   final TrajectoryLogger _trajectoryLogger;
   final HitlConfirmCallback? _hitlCallback;
   final int maxIterations;
+  final bool _ragEnabled;
 
   AgentProvider({
     required ChatService chatService,
@@ -151,13 +152,15 @@ class AgentProvider {
     TrajectoryLogger? trajectoryLogger,
     HitlConfirmCallback? hitlCallback,
     this.maxIterations = 10,
+    bool ragEnabled = true,
   })  : _chatService = chatService,
         _sshService = sshService,
         _backendService = backendService,
         _profile = profile,
         _apiKey = apiKey,
         _trajectoryLogger = trajectoryLogger ?? TrajectoryLogger(),
-        _hitlCallback = hitlCallback;
+        _hitlCallback = hitlCallback,
+        _ragEnabled = ragEnabled;
 
   /// Главная точка входа: обработать вопрос пользователя (headless-путь).
   ///
@@ -227,8 +230,10 @@ class AgentProvider {
     final stopwatch = Stopwatch()..start();
     final domainValue = domain ?? '';
 
-    // System prompt for agent
-    final systemPrompt = AgentPrompts.systemPrompt;
+    // System prompt for agent — выбираем в зависимости от RAG
+    final systemPrompt = _ragEnabled
+        ? AgentPrompts.systemPrompt
+        : AgentPrompts.systemPromptNoRag;
 
     // История сообщений: system + user
     final messages = <Map<String, dynamic>>[
@@ -692,8 +697,17 @@ class AgentProvider {
 
 
   /// Формируем tools для function-calling (OpenAI-совместимый формат)
+  ///
+  /// Если RAG отключён (_ragEnabled == false), retrieve_knowledge
+  /// исключается из списка — LLM не увидит этот tool.
   List<Map<String, dynamic>> _buildTools() {
-    return ToolRegistry.all.map((tool) => {
+    final tools = ToolRegistry.all;
+    // Exclude retrieve_knowledge when RAG is disabled
+    final effectiveTools = _ragEnabled
+        ? tools
+        : tools.where((t) => t.name != 'retrieve_knowledge');
+
+    return effectiveTools.map((tool) => {
       'type': 'function',
       'function': {
         'name': tool.name,

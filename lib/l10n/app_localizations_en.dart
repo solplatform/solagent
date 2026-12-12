@@ -795,8 +795,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noDomainsConfigured => 'No domains configured. Create one in Settings.';
 
   @override
+  String get noRagDomainName => 'No RAG';
+
+  @override
   String get useRetrievalLabel => 'Use knowledge base (RAG)';
 
   @override
-  String get useRetrievalSubtitle => 'In regular chat, injects context from the knowledge base. In agent chat, the LLM decides when to call retrieve_knowledge.';
+  String get useRetrievalSubtitle => 'Regular chat: injects KB context. Agent chat: LLM can call retrieve_knowledge. Disabled — no RAG anywhere, retrieve_knowledge unavailable in agent chat.';
 }

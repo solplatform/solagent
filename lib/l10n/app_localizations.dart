@@ -1607,6 +1607,12 @@ abstract class AppLocalizations {
   /// **'No domains configured. Create one in Settings.'**
   String get noDomainsConfigured;
 
+  /// Name of the system domain without RAG
+  ///
+  /// In en, this message translates to:
+  /// **'No RAG'**
+  String get noRagDomainName;
+
   /// Label for the useRetrieval toggle in LLM profile dialog
   ///
   /// In en, this message translates to:
@@ -1616,7 +1622,7 @@ abstract class AppLocalizations {
   /// Subtitle explaining the useRetrieval toggle behavior
   ///
   /// In en, this message translates to:
-  /// **'In regular chat, injects context from the knowledge base. In agent chat, the LLM decides when to call retrieve_knowledge.'**
+  /// **'Regular chat: injects KB context. Agent chat: LLM can call retrieve_knowledge. Disabled — no RAG anywhere, retrieve_knowledge unavailable in agent chat.'**
   String get useRetrievalSubtitle;
 }
 

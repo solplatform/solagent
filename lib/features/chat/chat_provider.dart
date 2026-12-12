@@ -13,6 +13,7 @@ import '../../prompts/agent_prompts.dart';
 import '../../services/attachment/attachment_factory.dart';
 import 'backend_service.dart';
 import 'chat_service.dart';
+import 'rag_status_provider.dart';
 
 enum MessageRole { user, assistant }
 
@@ -212,7 +213,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       String promptForLlm;
       String? newAttachmentId;
 
-      if (profile.useRetrieval) {
+      if (!_ref.read(ragStatusProvider).isNoRag) {
         // === Retrieval mode: бэкенд → chunks → LLM ===
         try {
           final result = await _backendService.retrieve(

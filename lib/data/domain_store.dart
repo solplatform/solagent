@@ -55,18 +55,29 @@ class DomainStore {
   ///
   /// При удалении домена LLM-профиль НЕ удаляется — он может использоваться
   /// другими доменами.
-  Future<void> delete(String id) async {
+  /// Защищённые домены (isNoRag) удалить нельзя.
+  Future<bool> delete(String id) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final domains = await loadAll();
+
+      final domain = domains.firstWhere(
+        (d) => d.id == id,
+        orElse: () => throw StateError('Domain not found: $id'),
+      );
+
+      // Защищённые домены удалить нельзя
+      if (domain.isNoRag) return false;
+
       domains.removeWhere((d) => d.id == id);
 
       await prefs.setString(
         _domainsKey,
         jsonEncode(domains.map((d) => d.toJson()).toList()),
       );
+      return true;
     } catch (e) {
-      // ignore
+      return false;
     }
   }
 
@@ -84,6 +95,51 @@ class DomainStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_domainsKey);
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  /// Создать защищённый домен "Без RAG".
+  ///
+  /// Этот домен не может быть удалён. Проверяется при каждом запуске —
+  /// если домен отсутствует, создаётся автоматически.
+  ///
+  /// Хранит нейтральное имя `no-rag-domain` в JSON, а локализованное
+  /// название показывается через `l10n.noRagDomainName` при рендере.
+  Future<void> ensureNoRagDomain() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      // Проверяем, существует ли уже no-rag домен
+      final raw = prefs.getString(_domainsKey);
+      if (raw != null && raw.isNotEmpty) {
+        final List<dynamic> jsonList = jsonDecode(raw) as List<dynamic>;
+        for (final item in jsonList) {
+          if (item is Map<String, dynamic> && item['isNoRag'] == true) {
+            return; // уже существует
+          }
+        }
+      }
+
+      // Создаём домен с нейтральным именем — локализация применяется при показе
+      final noRagDomain = Domain(
+        id: const Uuid().v4(),
+        name: Domain.noRagStorageName,
+        value: 'no-rag',
+        llmProfileId: null,
+        isNoRag: true,
+        createdAt: DateTime.now(),
+      );
+
+      // Добавляем в список доменов
+      final domains = await loadAll();
+      domains.add(noRagDomain);
+
+      await prefs.setString(
+        _domainsKey,
+        jsonEncode(domains.map((d) => d.toJson()).toList()),
+      );
     } catch (e) {
       // ignore
     }

@@ -17,6 +17,7 @@ import '../../data/llm_profile_store.dart';
 import '../../models/domain.dart';
 import '../../models/llm_profile.dart';
 import 'package:sol_agent/l10n/app_localizations.dart';
+import '../../features/chat/rag_status_provider.dart';
 
 // ============================================================
 // TAB: General
@@ -372,11 +373,24 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
 
   Future<void> _deleteDomain(Domain domain) async {
     final l10n = AppLocalizations.of(context)!;
+
+    // Защищённые домены удалить нельзя
+    if (domain.isNoRag) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Этот домен нельзя удалить'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final displayName = domain.isNoRag ? l10n.noRagDomainName : domain.name;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.delete),
-        content: Text(l10n.domainsDeleteConfirm(domain.name)),
+        content: Text(l10n.domainsDeleteConfirm(displayName)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.delete)),
@@ -399,6 +413,8 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
   Future<void> _setActiveDomain(String domainId) async {
     final store = ref.read(activeDomainStoreProvider);
     await store.setActiveDomainId(domainId);
+    // Обновляем reactive state, чтобы ragStatusProvider получил уведомление
+    ref.read(activeDomainStateProvider.notifier).state = domainId;
     setState(() => _activeDomainId = domainId);
   }
 
@@ -462,12 +478,13 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
             return Column(
               children: domains.map((d) {
                 final isActive = _activeDomainId == d.id;
+                final displayName = d.isNoRag ? l10n.noRagDomainName : d.name;
                 return Card(
                   child: ListTile(
                     leading: CircleAvatar(
-                      child: Text(d.name.isNotEmpty ? d.name[0].toUpperCase() : 'D'),
+                      child: Text(displayName.isNotEmpty ? displayName[0].toUpperCase() : 'D'),
                     ),
-                    title: Text(d.name),
+                    title: Text(displayName),
                     subtitle: Text('${d.value}${d.llmProfileId != null ? ' → ${d.llmProfileId}' : ''}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -477,7 +494,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                         PopupMenuButton<String>(
                           onSelected: (val) {
                             if (val == 'edit') _showDomainDialog(domain: d);
-                            if (val == 'delete') _deleteDomain(d);
+                            if (val == 'delete' && !d.isNoRag) _deleteDomain(d);
                             if (val == 'active') _setActiveDomain(d.id);
                           },
                           itemBuilder: (ctx) => [
@@ -531,7 +548,6 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
 
   // Сохраняем выбранные значения между открытиями диалога
   String? _selectedProviderId;
-  bool _useRetrieval = true;
 
   // Видимость секретных полей
   bool _apiKeyVisible = false;
@@ -646,7 +662,6 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
       _nameCtrl.text = profile.name;
       _modelCtrl.text = profile.model;
       _selectedProviderId = profile.providerId;
-      _useRetrieval = profile.useRetrieval;
     }
 
     String? existingApiKey;
@@ -855,12 +870,6 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  SwitchListTile(
-                    title: Text(l10n.useRetrievalLabel),
-                    subtitle: Text(l10n.useRetrievalSubtitle),
-                    value: _useRetrieval,
-                    onChanged: (v) => setDialogState(() => _useRetrieval = v),
-                  ),
                 ],
               ),
             ),
@@ -938,7 +947,6 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                       name: name,
                       providerId: _selectedProviderId!,
                       model: model,
-                      useRetrieval: _useRetrieval,
                       createdAt: profile?.createdAt ?? DateTime.now(),
                     );
 
@@ -948,8 +956,6 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                     stdout.writeln('[Settings] Profile saved, saving API key...');
                     stderr.writeln('[Settings] Profile saved, saving API key...');
                     await store.saveApiKey(newProfile.id, apiKey);
-                    stdout.writeln('[Settings] API key saved, closing dialog');
-                    stderr.writeln('[Settings] API key saved, closing dialog');
 
                     if (mounted) {
                       Navigator.pop(ctx);

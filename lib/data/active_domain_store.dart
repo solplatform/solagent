@@ -30,3 +30,13 @@ class ActiveDomainStore {
 final activeDomainStoreProvider = Provider<ActiveDomainStore>((ref) {
   return ActiveDomainStore();
 });
+
+/// Реактивное состояние активного домена (ID)
+final activeDomainStateProvider = StateProvider<String?>((ref) => null);
+
+/// Обновить состояние активного домена из стора
+final refreshActiveDomainProvider = FutureProvider<void>((ref) async {
+  final store = ref.read(activeDomainStoreProvider);
+  final id = await store.getActiveDomainId();
+  ref.read(activeDomainStateProvider.notifier).state = id;
+});

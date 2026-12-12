@@ -12,6 +12,7 @@ import '../../data/chat_history_store.dart' as _store;
 import '../../data/active_domain_store.dart';
 import '../../data/domain_store.dart';
 import '../../models/domain.dart';
+import '../../features/chat/rag_status_provider.dart';
 import '../../features/settings/settings_provider.dart';
 import 'chat_provider.dart';
 
@@ -215,15 +216,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ...domains.map((d) {
                 final isActive = d.id == currentId;
+                final displayName = d.isNoRag ? _l10n.noRagDomainName : d.name;
                 return ListTile(
                   leading: CircleAvatar(
                     radius: 14,
                     child: Text(
-                      d.name.isNotEmpty ? d.name[0].toUpperCase() : 'D',
+                      displayName.isNotEmpty ? displayName[0].toUpperCase() : 'D',
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
-                  title: Text(d.name),
+                  title: Text(displayName),
                   subtitle: Text(d.value, style: theme.textTheme.bodySmall),
                   trailing: isActive
                       ? const Icon(Icons.check_circle, color: Colors.green)
@@ -240,20 +242,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     ).then((selectedId) {
       if (selectedId != null && mounted) {
         activeStore.setActiveDomainId(selectedId);
+        // Обновляем reactive state, чтобы ragStatusProvider получил уведомление
+        ref.read(activeDomainStateProvider.notifier).state = selectedId;
         setState(() {}); // перерисовка AppBar
       }
     });
   }
 
-  /// Получить имя активного домена
-  Future<String?> _getActiveDomainName() async {
+  /// Получить активный домен
+  Future<Domain?> _getActiveDomain() async {
     final activeStore = ref.read(activeDomainStoreProvider);
     final domainStore = ref.read(domainStoreProvider);
     final activeId = await activeStore.getActiveDomainId();
     if (activeId == null) return null;
     try {
-      final domain = await domainStore.getById(activeId);
-      return domain!.name;
+      return await domainStore.getById(activeId);
     } catch (_) {
       return null;
     }
@@ -265,6 +268,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final attachedContent = ref.watch(
       chatProvider.select((state) => state.attachedFileContent),
     );
+    final ragState = ref.watch(ragStatusProvider);
     _l10n = AppLocalizations.of(context)!;
 
     ref.listen(chatProvider, (previous, next) {
@@ -275,11 +279,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: FutureBuilder<String?>(
-          future: _getActiveDomainName(),
+        title: FutureBuilder<Domain?>(
+          future: _getActiveDomain(),
           builder: (ctx, snapshot) {
-            final domainName = snapshot.data;
-            final hasDomain = domainName != null && domainName.isNotEmpty;
+            final domain = snapshot.data;
+            final hasDomain = domain != null;
+            final displayName = hasDomain
+                ? (domain.isNoRag ? _l10n.noRagDomainName : domain.name)
+                : null;
             Widget domainChip;
             if (hasDomain) {
               domainChip = InkWell(
@@ -302,7 +309,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          domainName!,
+                          displayName!,
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
                           style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
@@ -371,6 +378,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 const SizedBox(width: 8),
                 domainChip,
+                const SizedBox(width: 12),
+                // RAG indicator — показываем если домен без RAG
+                if (ragState.isNoRag)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Theme.of(ctx).colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.signal_cellular_off,
+                          size: 11,
+                          color: Theme.of(ctx).colorScheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'RAG off',
+                          style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(ctx).colorScheme.onErrorContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             );
           },

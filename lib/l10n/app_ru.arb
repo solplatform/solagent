@@ -1087,11 +1087,16 @@
   "@noDomainsConfigured": {
     "description": "Сообщение когда нет доменов"
   },
+  "noRagDomainName": "Без RAG",
+  "@noRagDomainName": {
+    "description": "Название системного домена без RAG"
+  },
+
   "useRetrievalLabel": "Использовать базу знаний (RAG)",
   "@useRetrievalLabel": {
     "description": "Метка переключателя useRetrieval в диалоге LLM-профиля"
   },
-  "useRetrievalSubtitle": "В обычном чате подставляет контекст из базы знаний. В чате с агентом LLM сама решает, когда вызвать retrieve_knowledge.",
+  "useRetrievalSubtitle": "Обычный чат: подставляет контекст из БЗ. Чат с агентом: LLM вызывает retrieve_knowledge. Выключено — RAG нигде не используется, retrieve_knowledge недоступен.",
   "@useRetrievalSubtitle": {
     "description": "Пояснение к переключателю useRetrieval"
   }
