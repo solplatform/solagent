@@ -120,10 +120,6 @@ class ChatNotifier extends StateNotifier<ChatState> {
     return ChatService(dio);
   }
 
-  BackendService get _backendService {
-    return BackendService();
-  }
-
   /// Получить attachmentId из последнего user-сообщения с файлом
   String? _findLastAttachmentId() {
     for (var i = state.messages.length - 1; i >= 0; i--) {
@@ -190,6 +186,9 @@ class ChatNotifier extends StateNotifier<ChatState> {
     );
     final effectiveBaseUrl = preset.baseUrl;
 
+    // Определяем URL бэкенда: из домена или глобальный
+    final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
+
     final hasFile = state.attachedFileContent != null;
     final fileContent = state.attachedFileContent;
 
@@ -209,6 +208,8 @@ class ChatNotifier extends StateNotifier<ChatState> {
       attachedFileContent: null,
     );
 
+    final backendService = BackendService(backendUrl);
+
     try {
       String promptForLlm;
       String? newAttachmentId;
@@ -216,7 +217,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       if (!_ref.read(ragStatusProvider).isNoRag) {
         // === Retrieval mode: бэкенд → chunks → LLM ===
         try {
-          final result = await _backendService.retrieve(
+          final result = await backendService.retrieve(
             domain: domain.value,
             question: trimmed,
           );

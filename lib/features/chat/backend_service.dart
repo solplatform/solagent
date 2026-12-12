@@ -18,13 +18,15 @@ class RetrieveResult {
 /// URL определяется автоматически из SettingsNotifier.effectiveBackendUrl:
 ///   kDebugMode   → https://dev.solplatform.pro
 ///   kReleaseMode → https://api.solplatform.pro
+///
+/// Если передан [baseUrl] — используется он вместо глобального.
 class BackendService {
   final Dio _dio;
 
-  BackendService()
+  BackendService([String? baseUrl])
       : _dio = Dio(
           BaseOptions(
-            baseUrl: SettingsNotifier.effectiveBackendUrl,
+            baseUrl: baseUrl ?? SettingsNotifier.effectiveBackendUrl,
             connectTimeout: const Duration(seconds: 15),
             receiveTimeout: const Duration(seconds: 60),
             headers: {

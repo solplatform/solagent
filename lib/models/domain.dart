@@ -10,6 +10,7 @@ class Domain {
   final String value; // фактическое значение для /api/chat, например "flexisip"
   final String? llmProfileId; // ссылка на LlmProfile.id, может быть null
   final bool isNoRag; // защищённый домен без RAG (нельзя удалить)
+  final String? backendUrl; // URL бэкенда для этого домена (если null — используется глобальный)
   final DateTime createdAt;
 
   const Domain({
@@ -18,6 +19,7 @@ class Domain {
     required this.value,
     this.llmProfileId,
     this.isNoRag = false,
+    this.backendUrl,
     required this.createdAt,
   });
 
@@ -48,6 +50,7 @@ class Domain {
       'value': value,
       'llmProfileId': llmProfileId,
       'isNoRag': isNoRag,
+      'backendUrl': backendUrl,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -60,6 +63,7 @@ class Domain {
       value: json['value'] as String? ?? '',
       llmProfileId: json['llmProfileId'] as String?,
       isNoRag: json['isNoRag'] as bool? ?? false,
+      backendUrl: json['backendUrl'] as String?,
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '')
           ?? DateTime.now(),
     );
@@ -71,6 +75,7 @@ class Domain {
     String? value,
     String? llmProfileId,
     bool? isNoRag,
+    String? backendUrl,
     DateTime? createdAt,
   }) {
     return Domain(
@@ -79,6 +84,7 @@ class Domain {
       value: value ?? this.value,
       llmProfileId: llmProfileId ?? this.llmProfileId,
       isNoRag: isNoRag ?? this.isNoRag,
+      backendUrl: backendUrl ?? this.backendUrl,
       createdAt: createdAt ?? this.createdAt,
     );
   }

@@ -17,6 +17,7 @@ import '../../data/llm_profile_store.dart';
 import '../../data/chat_history_store.dart';
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
+import '../../features/settings/settings_provider.dart';
 import '../../l10n/l10n.dart';
 import '../../models/domain.dart';
 import '../../models/llm_profile.dart';
@@ -457,12 +458,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     _addUserMessage(displayText, metadata: metadata);
     setState(() => _isProcessing = true);
     try {
+      final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
       final provider = AgentProvider(
         chatService: _chatService,
         sshService: _sshService!,
         profile: profile,
         apiKey: apiKey,
-        backendService: BackendService(),
+        backendService: BackendService(backendUrl),
         ragEnabled: !ref.read(ragStatusProvider).isNoRag,
       );
 

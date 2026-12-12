@@ -38,63 +38,9 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
 
-    final effectiveBackendUrl = kDebugMode
-        ? 'https://dev.solplatform.pro'
-        : 'https://api.solplatform.pro';
-
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Backend URL
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.cloud_outlined, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      l10n.backend_effective_url,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: kDebugMode
-                            ? theme.colorScheme.secondaryContainer
-                            : theme.colorScheme.tertiaryContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        kDebugMode ? l10n.backend_mode_debug : l10n.backend_mode_release,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: kDebugMode
-                              ? theme.colorScheme.onSecondaryContainer
-                              : theme.colorScheme.onTertiaryContainer,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SelectableText(
-                  effectiveBackendUrl,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-
         // Theme
         Card(
           child: Padding(
@@ -200,6 +146,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
   // Draft controllers for domain dialog (persist between opens during session)
   late TextEditingController _domainNameCtrl;
   late TextEditingController _domainValueCtrl;
+  late TextEditingController _domainBackendUrlCtrl;
   String? _selectedProfileId;
 
   @override
@@ -207,6 +154,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
     super.initState();
     _domainNameCtrl = TextEditingController();
     _domainValueCtrl = TextEditingController();
+    _domainBackendUrlCtrl = TextEditingController();
     _selectedProfileId = null;
     _loadActiveDomainId();
   }
@@ -215,6 +163,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
   void dispose() {
     _domainNameCtrl.dispose();
     _domainValueCtrl.dispose();
+    _domainBackendUrlCtrl.dispose();
     super.dispose();
   }
 
@@ -239,6 +188,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
       // Editing existing domain — overwrite draft
       _domainNameCtrl.text = domain.name;
       _domainValueCtrl.text = domain.value;
+      _domainBackendUrlCtrl.text = domain.backendUrl ?? '';
       _selectedProfileId = domain.llmProfileId;
     }
 
@@ -271,6 +221,19 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (domain == null || !domain.isNoRag) ...[
+                  TextField(
+                    controller: _domainBackendUrlCtrl,
+                    decoration: InputDecoration(
+                      labelText: l10n.backend_effective_url,
+                      hintText: kDebugMode
+                          ? 'https://dev.solplatform.pro'
+                          : 'https://api.solplatform.pro',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 DropdownButtonFormField<String?>(
                   value: _selectedProfileId,
                   decoration: InputDecoration(
@@ -305,10 +268,14 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
               onPressed: () async {
                 final name = _domainNameCtrl.text.trim();
                 final value = _domainValueCtrl.text.trim();
+                final isNoRag = domain?.isNoRag ?? false;
+                final backendUrl = !isNoRag && _domainBackendUrlCtrl.text.trim().isNotEmpty
+                    ? _domainBackendUrlCtrl.text.trim()
+                    : null;
                 if (name.isEmpty || value.isEmpty) return;
 
-                stdout.writeln('[Settings] Domain Save pressed: name=$name, value=$value, profileId=$_selectedProfileId');
-                stderr.writeln('[Settings] Domain Save pressed: name=$name, value=$value, profileId=$_selectedProfileId');
+                stdout.writeln('[Settings] Domain Save pressed: name=$name, value=$value, backendUrl=$backendUrl, profileId=$_selectedProfileId');
+                stderr.writeln('[Settings] Domain Save pressed: name=$name, value=$value, backendUrl=$backendUrl, profileId=$_selectedProfileId');
 
                 try {
                   if (domain == null) {
@@ -317,6 +284,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                       name: name,
                       value: value,
                       llmProfileId: _selectedProfileId,
+                      backendUrl: backendUrl,
                       createdAt: DateTime.now(),
                     );
                     stdout.writeln('[Settings] Saving new domain: ${newDomain.toJson()}');
@@ -326,12 +294,16 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                     stderr.writeln('[Settings] Domain saved successfully');
                     // Don't reset draft — persist for next creation
                   } else {
+                    final isNoRag = domain.isNoRag;
                     stdout.writeln('[Settings] Updating existing domain: ${domain.id}');
                     stderr.writeln('[Settings] Updating existing domain: ${domain.id}');
                     await store.save(domain.copyWith(
                       name: name,
                       value: value,
                       llmProfileId: _selectedProfileId,
+                      backendUrl: !isNoRag && _domainBackendUrlCtrl.text.trim().isNotEmpty
+                          ? _domainBackendUrlCtrl.text.trim()
+                          : null,
                     ));
                     stdout.writeln('[Settings] Domain updated successfully');
                     stderr.writeln('[Settings] Domain updated successfully');
@@ -498,9 +470,10 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                             if (val == 'active') _setActiveDomain(d.id);
                           },
                           itemBuilder: (ctx) => [
-                        PopupMenuItem(value: 'edit', child: Text(l10n.domainsEdit)),
+                            PopupMenuItem(value: 'edit', child: Text(l10n.domainsEdit)),
                             PopupMenuItem(value: 'active', child: Text(l10n.domainsSetActive)),
-                            PopupMenuItem(value: 'delete', child: Text(l10n.domainsDelete)),
+                            if (!d.isNoRag)
+                              PopupMenuItem(value: 'delete', child: Text(l10n.domainsDelete)),
                           ],
                         ),
                       ],

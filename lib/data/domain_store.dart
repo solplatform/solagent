@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../features/settings/settings_provider.dart';
 import '../models/domain.dart';
 
 /// Ключ для хранения доменов в SharedPreferences
@@ -119,6 +120,7 @@ class DomainStore {
         value: 'no-rag',
         llmProfileId: null,
         isNoRag: true,
+        backendUrl: null,
         createdAt: now,
       );
 
@@ -127,6 +129,7 @@ class DomainStore {
         name: 'Flexisip',
         value: 'flexisip',
         llmProfileId: null,
+        backendUrl: SettingsNotifier.effectiveBackendUrl,
         createdAt: now,
       );
 
