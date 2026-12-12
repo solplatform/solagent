@@ -804,19 +804,15 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(
-              child: Text(
-                widget.profile.label,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+            Text(
+              widget.profile.label,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
             ),
-            const SizedBox(width: 8),
             _buildStatusChip(),
-            const SizedBox(width: 8),
             FutureBuilder<String?>(
               future: _getActiveDomainName(),
               builder: (ctx, snapshot) {
@@ -826,7 +822,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                   onTap: _showDomainSelector,
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: hasDomain
                           ? theme.colorScheme.primaryContainer
@@ -838,25 +834,28 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                       children: [
                         Icon(
                           hasDomain ? Icons.public : Icons.help_outline,
-                          size: 12,
+                          size: 11,
                           color: hasDomain
                               ? theme.colorScheme.onPrimaryContainer
                               : theme.colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 3),
-                        Text(
-                          hasDomain ? domainName! : l10n.selectDomain,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: hasDomain
-                                ? theme.colorScheme.onPrimaryContainer
-                                : theme.colorScheme.onSurfaceVariant,
-                            fontWeight: hasDomain ? FontWeight.w600 : FontWeight.normal,
+                        Flexible(
+                          child: Text(
+                            hasDomain ? domainName! : l10n.selectDomain,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: hasDomain
+                                  ? theme.colorScheme.onPrimaryContainer
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: hasDomain ? FontWeight.w600 : FontWeight.normal,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 1),
                         Icon(
                           Icons.arrow_drop_down,
-                          size: 16,
+                          size: 14,
                           color: hasDomain
                               ? theme.colorScheme.onPrimaryContainer
                               : theme.colorScheme.onSurfaceVariant,

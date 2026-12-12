@@ -30,36 +30,6 @@ class _GeneralTab extends ConsumerStatefulWidget {
 }
 
 class _GeneralTabState extends ConsumerState<_GeneralTab> {
-  bool _isTesting = false;
-
-  Future<void> _testConnection() async {
-    setState(() => _isTesting = true);
-    try {
-      final notifier = ref.read(settingsProvider.notifier);
-      final success = await notifier.testConnection();
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(success ? l10n.connection_ok : l10n.connection_failed),
-            backgroundColor: success ? Colors.green : Colors.red,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isTesting = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
@@ -75,142 +45,140 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
       padding: const EdgeInsets.all(16),
       children: [
         // Backend URL
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outline),
-            borderRadius: BorderRadius.circular(12),
-            color: theme.colorScheme.surfaceContainerHighest,
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.cloud_outlined, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
+                    const Icon(Icons.cloud_outlined, size: 20),
+                    const SizedBox(width: 8),
                     Text(
                       l10n.backend_effective_url,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: kDebugMode
+                            ? theme.colorScheme.secondaryContainer
+                            : theme.colorScheme.tertiaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        kDebugMode ? l10n.backend_mode_debug : l10n.backend_mode_release,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: kDebugMode
+                              ? theme.colorScheme.onSecondaryContainer
+                              : theme.colorScheme.onTertiaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SelectableText(
+                  effectiveBackendUrl,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Theme
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.palette, size: 20),
+                    const SizedBox(width: 8),
                     Text(
-                      effectiveBackendUrl,
+                      l10n.theme,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: kDebugMode
-                      ? theme.colorScheme.secondaryContainer
-                      : theme.colorScheme.tertiaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  kDebugMode ? l10n.backend_mode_debug : l10n.backend_mode_release,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: kDebugMode
-                        ? theme.colorScheme.onSecondaryContainer
-                        : theme.colorScheme.onTertiaryContainer,
+                const SizedBox(height: 12),
+                SegmentedButton<ThemeMode>(
+                  segments: [
+                    ButtonSegment(value: ThemeMode.system, label: Text(l10n.theme_system)),
+                    ButtonSegment(value: ThemeMode.light, label: Text(l10n.theme_light)),
+                    ButtonSegment(value: ThemeMode.dark, label: Text(l10n.theme_dark)),
+                  ],
+                  selected: {themeMode},
+                  onSelectionChanged: (s) {
+                    ref.read(themeModeProvider.notifier).setThemeMode(s.first);
+                  },
+                  style: ButtonStyle(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
 
-        // Theme
-        Row(
-          children: [
-            const Icon(Icons.palette, size: 20),
-            const SizedBox(width: 12),
-            Text(
-              '${l10n.theme}: ${_themeModeLabel(themeMode, l10n)}',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const Spacer(),
-            SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(value: ThemeMode.system, label: Text(l10n.theme_system)),
-                ButtonSegment(value: ThemeMode.light, label: Text(l10n.theme_light)),
-                ButtonSegment(value: ThemeMode.dark, label: Text(l10n.theme_dark)),
-              ],
-              selected: {themeMode},
-              onSelectionChanged: (s) {
-                ref.read(themeModeProvider.notifier).setThemeMode(s.first);
-              },
-              style: ButtonStyle(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
         // Language
-        Row(
-          children: [
-            const Icon(Icons.language, size: 20),
-            const SizedBox(width: 12),
-            Text(
-              '${l10n.language}: ${(locale?.languageCode ?? 'system').toUpperCase()}',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const Spacer(),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'system', label: Text(l10n.locale_system)),
-                ButtonSegment(value: 'en', label: Text(l10n.english)),
-                ButtonSegment(value: 'ru', label: Text(l10n.russian)),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.language, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.language,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: [
+                    ButtonSegment(value: 'system', label: Text(l10n.locale_system)),
+                    ButtonSegment(value: 'en', label: Text(l10n.english)),
+                    ButtonSegment(value: 'ru', label: Text(l10n.russian)),
+                  ],
+                  selected: {locale?.languageCode ?? 'system'},
+                  onSelectionChanged: (s) {
+                    final code = s.first;
+                    if (code == 'system') {
+                      ref.read(localeProvider.notifier).resetToSystem();
+                    } else {
+                      ref.read(localeProvider.notifier).setLocale(Locale(code));
+                    }
+                  },
+                  style: ButtonStyle(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
               ],
-              selected: {locale?.languageCode ?? 'system'},
-              onSelectionChanged: (s) {
-                final code = s.first;
-                if (code == 'system') {
-                  ref.read(localeProvider.notifier).resetToSystem();
-                } else {
-                  ref.read(localeProvider.notifier).setLocale(Locale(code));
-                }
-              },
-              style: ButtonStyle(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
             ),
-          ],
+          ),
         ),
-        const SizedBox(height: 24),
-
-        // Test connection
-        OutlinedButton.icon(
-          onPressed: _isTesting ? null : _testConnection,
-          icon: _isTesting
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.wifi),
-          label: Text(l10n.test_connection),
-        ),
-        const SizedBox(height: 16),
       ],
     );
-  }
-
-  String _themeModeLabel(ThemeMode mode, AppLocalizations l10n) {
-    switch (mode) {
-      case ThemeMode.system: return l10n.theme_system;
-      case ThemeMode.light: return l10n.theme_light;
-      case ThemeMode.dark: return l10n.theme_dark;
-    }
   }
 }
 
