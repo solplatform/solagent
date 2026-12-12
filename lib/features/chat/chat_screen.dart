@@ -14,6 +14,7 @@ import '../../data/domain_store.dart';
 import '../../models/domain.dart';
 import '../../features/chat/rag_status_provider.dart';
 import '../../features/settings/settings_provider.dart';
+import '../../features/settings/settings_screen.dart';
 import 'chat_provider.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -366,48 +367,56 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               );
             }
-            return Row(
+            // Два ряда: SolAgent сверху, домен + RAG снизу
+            return Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flexible(
-                  child: Text(
-                    'SolAgent',
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
+                Text(
+                  'SolAgent',
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: domainChip,
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: domainChip,
+                    ),
+                    if (ragState.isNoRag) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Theme.of(ctx).colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.signal_cellular_off,
+                              size: 11,
+                              color: Theme.of(ctx).colorScheme.onErrorContainer,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              'RAG off',
+                              style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(ctx).colorScheme.onErrorContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: 12),
-                // RAG indicator — показываем если домен без RAG
-                if (ragState.isNoRag)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Theme.of(ctx).colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.signal_cellular_off,
-                          size: 11,
-                          color: Theme.of(ctx).colorScheme.onErrorContainer,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'RAG off',
-                          style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(ctx).colorScheme.onErrorContainer,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
               ],
             );
           },
@@ -671,11 +680,30 @@ class _MessageBubble extends StatelessWidget {
 
   const _MessageBubble({required this.message});
 
+  static String _resolveErrorKey(String key, AppLocalizations l10n) {
+    switch (key) {
+      case 'setupRequiredMessage':
+        return l10n.setupRequiredMessage;
+      case 'setupRequiredDomain':
+        return l10n.setupRequiredDomain;
+      case 'setupRequiredProfile':
+        return l10n.setupRequiredProfile;
+      case 'setupRequiredNoKey':
+        return l10n.setupRequiredNoKey;
+      default:
+        return key;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isUser = message.role == MessageRole.user;
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+
+    final displayText = message.isError
+        ? _resolveErrorKey(message.text, l10n)
+        : message.text;
 
     final backgroundColor = message.isError
         ? theme.colorScheme.errorContainer
@@ -722,7 +750,7 @@ class _MessageBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SelectableText(
-                    message.text,
+                    displayText,
                     style: TextStyle(
                       color: textColor,
                       fontSize: 15,

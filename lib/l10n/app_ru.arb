@@ -1044,6 +1044,10 @@
   "@setupRequiredProfile": {
     "description": "Ошибка когда у домена нет LLM-профиля"
   },
+  "setupRequiredNoKey": "API-ключ не настроен — введите ключ в настройках LLM-профиля",
+  "@setupRequiredNoKey": {
+    "description": "Ошибка когда нет API-ключа"
+  },
   "setupRequiredMessage": "Настройте домен и LLM-профиль в настройках перед отправкой сообщений.",
   "@setupRequiredMessage": {
     "description": "Общая ошибка настройки для чата"

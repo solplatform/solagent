@@ -179,7 +179,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     final apiKey = await llmStore.getApiKey(profile.id);
     if (apiKey == null || apiKey.trim().isEmpty) {
-      _addErrorMessage('setupRequiredMessage');
+      _addErrorMessage('setupRequiredNoKey');
       return;
     }
 

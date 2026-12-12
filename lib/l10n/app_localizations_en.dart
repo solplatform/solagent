@@ -760,6 +760,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupRequiredProfile => 'No LLM profile linked to domain';
 
   @override
+  String get setupRequiredNoKey => 'API key not configured — enter a key in LLM profile settings';
+
+  @override
   String get setupRequiredMessage => 'Configure a domain and LLM profile in Settings before sending messages.';
 
   @override

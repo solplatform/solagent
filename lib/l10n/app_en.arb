@@ -1047,6 +1047,10 @@
   "@setupRequiredProfile": {
     "description": "Error when domain has no LLM profile"
   },
+  "setupRequiredNoKey": "API key not configured — enter a key in LLM profile settings",
+  "@setupRequiredNoKey": {
+    "description": "Error when no API key is set"
+  },
   "setupRequiredMessage": "Configure a domain and LLM profile in Settings before sending messages.",
   "@setupRequiredMessage": {
     "description": "General setup required error for chat"

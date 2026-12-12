@@ -1541,6 +1541,12 @@ abstract class AppLocalizations {
   /// **'No LLM profile linked to domain'**
   String get setupRequiredProfile;
 
+  /// Error when no API key is set
+  ///
+  /// In en, this message translates to:
+  /// **'API key not configured — enter a key in LLM profile settings'**
+  String get setupRequiredNoKey;
+
   /// General setup required error for chat
   ///
   /// In en, this message translates to:

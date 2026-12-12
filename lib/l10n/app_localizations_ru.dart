@@ -760,6 +760,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get setupRequiredProfile => 'К домену не привязан LLM-профиль';
 
   @override
+  String get setupRequiredNoKey => 'API-ключ не настроен — введите ключ в настройках LLM-профиля';
+
+  @override
   String get setupRequiredMessage => 'Настройте домен и LLM-профиль в настройках перед отправкой сообщений.';
 
   @override
