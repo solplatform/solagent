@@ -17,11 +17,8 @@ void main() async {
   const rawDefine = String.fromEnvironment('OPEN_SETTINGS');
   const openSettings = rawDefine == 'true';
 
-  // Инициализация: всегда обеспечиваем наличие домена "Без RAG"
-  await DomainStore().ensureNoRagDomain();
-
-  // Инициализация: создать дефолтный домен, если список пуст
-  await DomainStore().ensureDefaultDomain();
+  // Инициализация: создать оба начальных домена при первом запуске
+  await DomainStore().ensureInitialDomains();
 
   runApp(
     ProviderScope(

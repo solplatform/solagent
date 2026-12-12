@@ -100,72 +100,42 @@ class DomainStore {
     }
   }
 
-  /// Создать защищённый домен "Без RAG".
+  /// Создать оба начальных домена при первом запуске.
   ///
-  /// Этот домен не может быть удалён. Проверяется при каждом запуске —
-  /// если домен отсутствует, создаётся автоматически.
-  ///
-  /// Хранит нейтральное имя `no-rag-domain` в JSON, а локализованное
-  /// название показывается через `l10n.noRagDomainName` при рендере.
-  Future<void> ensureNoRagDomain() async {
+  /// Вызывается один раз при старте приложения.
+  /// Создаёт:
+  /// - "Без RAG" (защищённый, неудаляемый)
+  /// - "Flexisip" (обычный, пользовательский)
+  Future<void> ensureInitialDomains() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-
-      // Проверяем, существует ли уже no-rag домен
       final raw = prefs.getString(_domainsKey);
-      if (raw != null && raw.isNotEmpty) {
-        final List<dynamic> jsonList = jsonDecode(raw) as List<dynamic>;
-        for (final item in jsonList) {
-          if (item is Map<String, dynamic> && item['isNoRag'] == true) {
-            return; // уже существует
-          }
-        }
-      }
+      if (raw != null && raw.isNotEmpty) return; // уже есть домены
 
-      // Создаём домен с нейтральным именем — локализация применяется при показе
+      final now = DateTime.now();
       final noRagDomain = Domain(
         id: const Uuid().v4(),
         name: Domain.noRagStorageName,
         value: 'no-rag',
         llmProfileId: null,
         isNoRag: true,
-        createdAt: DateTime.now(),
+        createdAt: now,
       );
-
-      // Добавляем в список доменов
-      final domains = await loadAll();
-      domains.add(noRagDomain);
-
-      await prefs.setString(
-        _domainsKey,
-        jsonEncode(domains.map((d) => d.toJson()).toList()),
-      );
-    } catch (e) {
-      // ignore
-    }
-  }
-
-  /// Создать дефолтный домен, если список пуст.
-  ///
-  /// Вызывается один раз при старте приложения.
-  /// Создаёт домен «Flexisip» (value: flexisip) без привязки к LLM-профилю —
-  /// пользователь должен привязать профиль самостоятельно.
-  Future<void> ensureDefaultDomain() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_domainsKey);
-      if (raw != null && raw.isNotEmpty) return; // уже есть домены
 
       final defaultDomain = Domain(
         id: const Uuid().v4(),
         name: 'Flexisip',
         value: 'flexisip',
         llmProfileId: null,
-        createdAt: DateTime.now(),
+        createdAt: now,
       );
-      await save(defaultDomain);
+
+      await prefs.setString(
+        _domainsKey,
+        jsonEncode([noRagDomain.toJson(), defaultDomain.toJson()]),
+      );
     } catch (e) {
-      // ignore — если не удалось создать, пользователь создаст сам
+      // ignore
     }
   }
 }

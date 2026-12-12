@@ -809,148 +809,153 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final ragState = ref.watch(ragStatusProvider);
     return Scaffold(
       appBar: AppBar(
-        title: FutureBuilder<Domain?>(
-          future: _getActiveDomain(),
-          builder: (ctx, snapshot) {
-            final domain = snapshot.data;
-            final hasDomain = domain != null;
-            final displayName = hasDomain
-                ? (domain.isNoRag ? l10n.noRagDomainName : domain.name)
-                : null;
-            return Column(
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.profile.label,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  widget.profile.label,
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildStatusChip(),
-                    if (hasDomain) ...[
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: InkWell(
-                          onTap: _showDomainSelector,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
+                _buildStatusChip(),
+                FutureBuilder<Domain?>(
+                  future: _getActiveDomain(),
+                  builder: (ctx, snapshot) {
+                    final domain = snapshot.data;
+                    final hasDomain = domain != null;
+                    final displayName = hasDomain
+                        ? (domain.isNoRag ? l10n.noRagDomainName : domain.name)
+                        : null;
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (hasDomain) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: InkWell(
+                              onTap: _showDomainSelector,
                               borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.public,
-                                  size: 10,
-                                  color: theme.colorScheme.onPrimaryContainer,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    displayName!,
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
-                                    style: theme.textTheme.labelSmall?.copyWith(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.public,
+                                      size: 10,
                                       color: theme.colorScheme.onPrimaryContainer,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Flexible(
+                                      child: Text(
+                                        displayName!,
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          color: theme.colorScheme.onPrimaryContainer,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.arrow_drop_down,
+                                      size: 12,
+                                      color: theme.colorScheme.onPrimaryContainer,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (ragState.isNoRag) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.errorContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.signal_cellular_off,
+                                    size: 11,
+                                    color: theme.colorScheme.onErrorContainer,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'RAG off',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onErrorContainer,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                ),
-                                Icon(
-                                  Icons.arrow_drop_down,
-                                  size: 12,
-                                  color: theme.colorScheme.onPrimaryContainer,
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                      if (ragState.isNoRag) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.signal_cellular_off,
-                                size: 11,
-                                color: theme.colorScheme.onErrorContainer,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                'RAG off',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onErrorContainer,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ] else ...[
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: InkWell(
-                          onTap: _showDomainSelector,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest,
+                          ],
+                        ] else ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: InkWell(
+                              onTap: _showDomainSelector,
                               borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.help_outline,
-                                  size: 10,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    l10n.selectDomain,
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
-                                    style: theme.textTheme.labelSmall?.copyWith(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.help_outline,
+                                      size: 10,
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),
-                                  ),
+                                    const SizedBox(width: 2),
+                                    Flexible(
+                                      child: Text(
+                                        l10n.selectDomain,
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.arrow_drop_down,
+                                      size: 12,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ],
                                 ),
-                                Icon(
-                                  Icons.arrow_drop_down,
-                                  size: 12,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ],
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ],
-            );
-          },
+            ),
+          ],
         ),
         centerTitle: true,
         actions: [
