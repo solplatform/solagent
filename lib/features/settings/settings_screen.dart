@@ -422,10 +422,14 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
               children: [
                 const Icon(Icons.check_circle, color: Colors.green),
                 const SizedBox(width: 8),
-                Text(
-                  '${l10n.domainsActiveLabel}: $_activeDomainId',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    '${l10n.domainsActiveLabel}: $_activeDomainId',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                   ),
                 ),
               ],
@@ -527,7 +531,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
 
   // Сохраняем выбранные значения между открытиями диалога
   String? _selectedProviderId;
-  bool _useRetrieval = false;
+  bool _useRetrieval = true;
 
   // Видимость секретных полей
   bool _apiKeyVisible = false;

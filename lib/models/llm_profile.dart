@@ -16,7 +16,7 @@ class LlmProfile {
     required this.name,
     required this.providerId,
     required this.model,
-    this.useRetrieval = false,
+    this.useRetrieval = true,
     required this.createdAt,
   });
 
@@ -39,7 +39,7 @@ class LlmProfile {
       name: json['name'] as String? ?? '',
       providerId: json['providerId'] as String? ?? '',
       model: json['model'] as String? ?? '',
-      useRetrieval: json['useRetrieval'] as bool? ?? false,
+      useRetrieval: json['useRetrieval'] as bool? ?? true,
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '')
           ?? DateTime.now(),
     );

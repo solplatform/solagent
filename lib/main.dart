@@ -11,6 +11,9 @@ import 'data/domain_store.dart';
 /// Флаги запуска:
 ///   --dart-define=OPEN_SETTINGS=true — сразу открыть экран настроек (для тестирования)
 void main() async {
+  // Binding must be initialized before any plugin calls (SharedPreferences, etc.)
+  WidgetsFlutterBinding.ensureInitialized();
+
   const rawDefine = String.fromEnvironment('OPEN_SETTINGS');
   const openSettings = rawDefine == 'true';
 
