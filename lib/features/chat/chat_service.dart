@@ -1,22 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../core/exceptions.dart';
 import '../../features/settings/settings_provider.dart';
-
-/// Кэшированный OAuth-токен
-class CachedToken {
-  final String accessToken;
-  final DateTime expiresAt;
-
-  CachedToken({required this.accessToken, required this.expiresAt});
-
-  bool get isExpired => DateTime.now().isAfter(expiresAt);
-}
+import '../../services/gigachat_auth_service.dart';
 
 /// Tool call от LLM
 class ToolCall {
@@ -49,12 +38,10 @@ class ChatApiResponse {
 
   /// Парсит ответ OpenAI-совместимого API (GigaChat, OpenAI, Grok, DeepSeek, OpenRouter)
   factory ChatApiResponse.fromJson(Map<String, dynamic> json) {
-    // OpenAI/GigaChat формат: choices[0].message
     if (json['choices'] is List && json['choices'].isNotEmpty) {
       final choice = json['choices'][0] as Map<String, dynamic>;
       final message = choice['message'] as Map<String, dynamic>?;
       if (message != null) {
-        // Проверяем tool_calls (OpenAI-совместимый)
         final toolCallsRaw = message['tool_calls'] as List?;
         List<ToolCall> toolCalls = [];
         if (toolCallsRaw != null && toolCallsRaw.isNotEmpty) {
@@ -74,13 +61,11 @@ class ChatApiResponse {
           }).toList();
         }
 
-        // Проверяем function_call (GigaChat-3 формат)
         if (toolCalls.isEmpty) {
           final fnCall = message['function_call'] as Map<String, dynamic>?;
           if (fnCall != null) {
             final id = fnCall['id'] as String? ?? '';
             final name = fnCall['name'] as String? ?? '';
-            // GigaChat-3 возвращает arguments как Map, не строку JSON
             final argsRaw = fnCall['arguments'];
             Map<String, dynamic> arguments;
             if (argsRaw is String) {
@@ -107,7 +92,6 @@ class ChatApiResponse {
         }
       }
     }
-    // Fallback: прямое поле answer
     return ChatApiResponse(answer: json['answer'] as String? ?? 'Empty response from server');
   }
 }
@@ -122,66 +106,14 @@ class ChatService {
 
   ChatService(this._dio);
 
-  /// Получить токен GigaChat (с кэшированием на 24 часа)
+  /// Получить токен GigaChat (через GigachatAuthService с кэшированием).
   Future<String> _getGigaChatToken(String apiKey) async {
-    // Если токен есть и не истёк — возвращаем кэшированный
-    if (_cachedToken != null && !_cachedToken!.isExpired) {
-      return _cachedToken!.accessToken;
+    try {
+      return await GigachatAuthService.getGigaChatToken(apiKey);
+    } catch (e) {
+      _cachedToken = null;
+      rethrow;
     }
-
-    // Получаем новый токен — используем raw HttpClient для обхода Flutter test моков
-    final encodedKey = base64Encode(utf8.encode(apiKey));
-    final httpClient = HttpClient();
-    httpClient.badCertificateCallback = (cert, host, port) => true;
-    final request = await httpClient.postUrl(
-      Uri.parse('https://ngw.devices.sberbank.ru:9443/api/v2/oauth'),
-    );
-    request.headers.set('Content-Type', 'application/x-www-form-urlencoded');
-    request.headers.set('Accept', 'application/json');
-    request.headers.set('Authorization', 'Basic $encodedKey');
-    request.headers.set('RqUID', _generateUuid());
-    request.write('scope=GIGACHAT_API_PERS');
-    final response = await request.close();
-    final responseBody = await response.transform(utf8.decoder).join();
-    debugPrint('[ChatService] OAuth status: ${response.statusCode}, body: $responseBody');
-    httpClient.close();
-
-    if (response.statusCode != 200) {
-      throw Exception('Failed to get GigaChat token: ${response.statusCode}');
-    }
-
-    if (response.statusCode != 200) {
-      throw Exception('Failed to get GigaChat token: ${response.statusCode}');
-    }
-
-    final data = jsonDecode(responseBody) as Map<String, dynamic>;
-    final accessToken = data['access_token'] as String;
-    final expiresAtRaw = data['expires_at'] as int?;
-
-    // GigaChat может возвращать expires_at в секундах или миллисекундах
-    DateTime expiresAt;
-    if (expiresAtRaw != null) {
-      // Если значение > 10^12 — это миллисекунды, иначе — секунды
-      final timestampMs = expiresAtRaw > 1000000000000
-          ? expiresAtRaw
-          : expiresAtRaw * 1000;
-      expiresAt = DateTime.fromMillisecondsSinceEpoch(timestampMs, isUtc: true);
-    } else {
-      // Fallback: если нет expires_at — пробуем expires_in (секунды)
-      final expiresIn = data['expires_in'] as int?;
-      if (expiresIn != null) {
-        expiresAt = DateTime.now().add(Duration(seconds: expiresIn));
-      } else {
-        expiresAt = DateTime.now().add(const Duration(hours: 23));
-      }
-    }
-
-    _cachedToken = CachedToken(accessToken: accessToken, expiresAt: expiresAt);
-    return accessToken;
-  }
-
-  String _generateUuid() {
-    return const Uuid().v4();
   }
 
   /// Отправка сообщения на LLM-провайдер с историей
@@ -193,7 +125,7 @@ class ChatService {
     required String apiKey,
     required String model,
     required String baseUrl,
-    required ProviderPreset provider,
+    required String providerId,
     List<Map<String, dynamic>>? tools,
   }) async {
     final cleanBaseUrl = baseUrl.endsWith('/')
@@ -201,7 +133,11 @@ class ChatService {
         : baseUrl;
 
     // Определяем endpoint для чата
-    final chatEndpoint = provider.chatEndpoint ?? '/chat/completions';
+    final preset = builtInPresets.firstWhere(
+      (p) => p.id == providerId,
+      orElse: () => builtInPresets.first,
+    );
+    final chatEndpoint = preset.chatEndpoint ?? '/chat/completions';
     final url = '$cleanBaseUrl$chatEndpoint';
 
     // Формируем тело запроса в формате OpenAI (совместимо с GigaChat, OpenAI, Grok, DeepSeek, OpenRouter)
@@ -215,7 +151,7 @@ class ChatService {
     // GigaChat требует function_call: auto для активации get_file_content
     // и function-calling. Без этого поля модель игнорирует файлы и может
     // не вызывать tools. Ставим всегда для GigaChat.
-    final isGigaChat = provider.id == 'gigachat';
+    final isGigaChat = providerId == 'gigachat';
     if (isGigaChat) {
       body['function_call'] = 'auto';
       debugPrint('[ChatService] function_call: auto (GigaChat)');
@@ -252,7 +188,7 @@ class ChatService {
     headers['X-Client-ID'] = _clientId;
 
     String? token;
-    switch (provider.authProtocol) {
+    switch (preset.authProtocol) {
       case AuthProtocol.bearer:
         headers['Authorization'] = 'Bearer $apiKey';
         break;
@@ -266,8 +202,8 @@ class ChatService {
     }
 
     // Добавляем extra headers из preset
-    if (provider.extraHeaders != null) {
-      headers.addAll(provider.extraHeaders!);
+    if (preset.extraHeaders != null) {
+      headers.addAll(preset.extraHeaders!);
     }
 
     try {
@@ -299,7 +235,7 @@ class ChatService {
     } on DioException catch (e) {
       // Проверяем: если 404 и в сообщениях есть attachment — файл истёк
       if (e.response?.statusCode == 404 && _hasAttachment(messages)) {
-        final providerName = provider.displayName ?? provider.id;
+        final providerName = preset.displayName ?? preset.id;
         final attachmentId = _extractAttachmentId(messages);
         throw AttachmentExpiredException(
           providerName: providerName,
@@ -327,7 +263,7 @@ class ChatService {
 
         if (statusCode == 401 || statusCode == 403) {
           // При 401 сбрасываем кэш токена — следующий запрос получит новый
-          _cachedToken = null;
+          GigachatAuthService.invalidateCache();
           return Exception('Invalid API key or access denied.');
         }
         if (statusCode == 404) {

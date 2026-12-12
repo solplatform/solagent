@@ -178,7 +178,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final attachedContent = ref.watch(
       chatProvider.select((state) => state.attachedFileContent),
     );
-    final settings = ref.watch(settingsProvider);
     _l10n = AppLocalizations.of(context)!;
 
     ref.listen(chatProvider, (previous, next) {
@@ -189,7 +188,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(settings.domain.isEmpty ? 'SolAgent' : settings.domain),
+        title: const Text('SolAgent'),
         centerTitle: true,
         actions: [
           IconButton(

@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
 import '../../features/settings/settings_provider.dart';
+import '../../models/llm_profile.dart';
 import '../../models/server_profile.dart';
 import '../../services/attachment/claude_message_builder.dart';
 import '../../services/attachment/deepseek_message_builder.dart';
@@ -135,7 +136,8 @@ class AgentProvider {
   final ChatService _chatService;
   final SshClientService _sshService;
   final BackendService? _backendService;
-  final Settings _settings;
+  final LlmProfile _profile;
+  final String _apiKey;
   final TrajectoryLogger _trajectoryLogger;
   final HitlConfirmCallback? _hitlCallback;
   final int maxIterations;
@@ -144,14 +146,16 @@ class AgentProvider {
     required ChatService chatService,
     required SshClientService sshService,
     BackendService? backendService,
-    required Settings settings,
+    required LlmProfile profile,
+    required String apiKey,
     TrajectoryLogger? trajectoryLogger,
     HitlConfirmCallback? hitlCallback,
     this.maxIterations = 10,
   })  : _chatService = chatService,
         _sshService = sshService,
         _backendService = backendService,
-        _settings = settings,
+        _profile = profile,
+        _apiKey = apiKey,
         _trajectoryLogger = trajectoryLogger ?? TrajectoryLogger(),
         _hitlCallback = hitlCallback;
 
@@ -221,7 +225,7 @@ class AgentProvider {
     String? mimeType,
   }) async {
     final stopwatch = Stopwatch()..start();
-    final domainValue = domain ?? _settings.domain;
+    final domainValue = domain ?? '';
 
     // System prompt for agent
     final systemPrompt = AgentPrompts.systemPrompt;
@@ -232,7 +236,7 @@ class AgentProvider {
     ];
 
     // Используем MessageBuilder для формирования user message с attachment
-    final providerId = _settings.provider.id;
+    final providerId = _profile.providerId;
     final userMessage = _buildUserMessageWithAttachment(
       question, attachmentId, mimeType, providerId,
     );
@@ -263,14 +267,18 @@ class AgentProvider {
       final tools = _buildTools();
 
       // Вызываем LLM
+      final preset = builtInPresets.firstWhere(
+        (p) => p.id == _profile.providerId,
+        orElse: () => builtInPresets.first,
+      );
       ChatApiResponse response;
       try {
         response = await _chatService.sendMessage(
           messages: messages,
-          apiKey: _settings.apiKey,
-          model: _settings.model.isEmpty ? 'gpt-4o' : _settings.model,
-          baseUrl: _settings.baseUrl,
-          provider: _settings.provider,
+          apiKey: _apiKey,
+          model: _profile.model.isEmpty ? 'gpt-4o' : _profile.model,
+          baseUrl: preset.baseUrl,
+          providerId: _profile.providerId,
           tools: tools,
         );
       } catch (e) {

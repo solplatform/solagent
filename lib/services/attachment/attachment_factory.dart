@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../features/settings/settings_provider.dart';
+import '../../models/llm_profile.dart';
 import 'attachment_uploader.dart';
 import 'claude_attachment_uploader.dart';
 import 'claude_message_builder.dart';
@@ -14,32 +15,40 @@ import 'message_builder.dart';
 import 'openai_attachment_uploader.dart';
 import 'openai_message_builder.dart';
 
-/// Фабрика для создания AttachmentUploader и MessageBuilder по провайдеру.
+/// Фабрика для создания AttachmentUploader и MessageBuilder по LLM-профилю.
 class AttachmentFactory {
   final Dio _dio;
-  final Settings _settings;
+  final LlmProfile _profile;
+  final String _apiKey;
 
   AttachmentFactory({
     required Dio dio,
-    required Settings settings,
+    required LlmProfile llmProfile,
+    required String apiKey,
   })  : _dio = dio,
-        _settings = settings;
+        _profile = llmProfile,
+        _apiKey = apiKey;
 
   /// Создать загрузчик файлов для текущего провайдера.
   AttachmentUploader createUploader() {
-    final providerId = _settings.provider.id;
+    final providerId = _profile.providerId;
+    final preset = builtInPresets.firstWhere(
+      (p) => p.id == providerId,
+      orElse: () => builtInPresets.first,
+    );
+    final effectiveBaseUrl = preset.baseUrl;
     switch (providerId) {
       case 'gigachat':
         return GigaChatAttachmentUploader(
           dio: _dio,
-          baseUrl: _settings.baseUrl,
-          apiKey: _settings.apiKey,
+          baseUrl: effectiveBaseUrl,
+          apiKey: _apiKey,
         );
       case 'deepseek':
         return DeepSeekAttachmentUploader(
           dio: _dio,
-          baseUrl: _settings.baseUrl,
-          apiKey: _settings.apiKey,
+          baseUrl: effectiveBaseUrl,
+          apiKey: _apiKey,
         );
       case 'openai':
         return OpenAIAttachmentUploader();
@@ -57,7 +66,7 @@ class AttachmentFactory {
 
   /// Создать построитель сообщений для текущего провайдера.
   MessageBuilder createMessageBuilder() {
-    final providerId = _settings.provider.id;
+    final providerId = _profile.providerId;
     switch (providerId) {
       case 'gigachat':
         return GigaChatMessageBuilder();

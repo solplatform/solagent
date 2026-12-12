@@ -611,4 +611,174 @@ class AppLocalizationsRu extends AppLocalizations {
   String attachmentExpiredMessage(String providerName) {
     return 'Файл из истории больше недоступен (провайдер: $providerName). Прикрепите файл заново.';
   }
+
+  @override
+  String get settingsTabGeneral => 'Общие';
+
+  @override
+  String get settingsTabDomains => 'Домены';
+
+  @override
+  String get settingsTabLlmProfiles => 'LLM-профили';
+
+  @override
+  String get domainsAddButton => 'Добавить домен';
+
+  @override
+  String get domainsEditTitle => 'Редактировать домен';
+
+  @override
+  String get domainsAddTitle => 'Добавить домен';
+
+  @override
+  String domainsDeleteConfirm(String name) {
+    return 'Удалить домен «$name»?';
+  }
+
+  @override
+  String get domainsEdit => 'Редактировать';
+
+  @override
+  String get domainsDelete => 'Удалить';
+
+  @override
+  String get domainsNameLabel => 'Отображаемое имя';
+
+  @override
+  String get domainsNameHint => 'например, Flexisip';
+
+  @override
+  String get domainsValueLabel => 'Значение (для /api/chat)';
+
+  @override
+  String get domainsValueHint => 'например, flexisip';
+
+  @override
+  String get domainsLlmProfileLabel => 'LLM-профиль';
+
+  @override
+  String get domainsLlmProfileNone => 'Нет';
+
+  @override
+  String get domainsSetActive => 'Сделать активным';
+
+  @override
+  String get domainsActiveLabel => 'Активный';
+
+  @override
+  String get domainsNoDomains => 'Нет доменов';
+
+  @override
+  String get domainsNoDomainsHint => 'Добавьте домен, чтобы начать использовать RAG';
+
+  @override
+  String get domainSaved => 'Домен сохранён';
+
+  @override
+  String get llmProfilesAddButton => 'Добавить профиль';
+
+  @override
+  String get llmProfilesEditTitle => 'Редактировать профиль';
+
+  @override
+  String get llmProfilesAddTitle => 'Добавить профиль';
+
+  @override
+  String llmProfilesDeleteConfirm(String name) {
+    return 'Удалить профиль «$name»?';
+  }
+
+  @override
+  String get llmProfilesEdit => 'Редактировать';
+
+  @override
+  String get llmProfilesDelete => 'Удалить';
+
+  @override
+  String llmProfilesDeleteInUse(String domains) {
+    return 'Этот профиль используется доменами: $domains. Удаление не удалит профиль из доменов.';
+  }
+
+  @override
+  String get profileSaved => 'Профиль сохранён';
+
+  @override
+  String get llmProfileNameLabel => 'Имя профиля';
+
+  @override
+  String get llmProfileNameHint => 'например, GigaChat-3-Ultra';
+
+  @override
+  String get llmProfileNameRequired => 'Введите имя профиля';
+
+  @override
+  String get llmProfileModelRequired => 'Введите модель';
+
+  @override
+  String get llmProfileClientIdRequired => 'Введите Client ID';
+
+  @override
+  String get llmProfileClientSecretRequired => 'Введите Client Secret';
+
+  @override
+  String get llmProfileApiKeyRequired => 'Введите API-ключ';
+
+  @override
+  String get llmProfileProviderLabel => 'Провайдер';
+
+  @override
+  String get llmProfileModelLabel => 'Модель';
+
+  @override
+  String get llmProfileApiKeyLabel => 'API-ключ';
+
+  @override
+  String get llmProfileApiKeyHint => 'sk-... или clientId:clientSecret для GigaChat';
+
+  @override
+  String get llmProfileGigaChatClientIdLabel => 'Client ID';
+
+  @override
+  String get llmProfileGigaChatClientSecretLabel => 'Client Secret';
+
+  @override
+  String get llmProfileBaseUrlLabel => 'Base URL';
+
+  @override
+  String get llmProfileUseRetrievalLabel => 'Использовать retrieval (RAG)';
+
+  @override
+  String get llmProfilesNoProfiles => 'Нет профилей';
+
+  @override
+  String get llmProfilesNoProfilesHint => 'Добавьте LLM-профиль, чтобы подключиться к провайдеру';
+
+  @override
+  String get setupRequiredDomain => 'Активный домен не выбран';
+
+  @override
+  String get setupRequiredProfile => 'К домену не привязан LLM-профиль';
+
+  @override
+  String get setupRequiredMessage => 'Настройте домен и LLM-профиль в настройках перед отправкой сообщений.';
+
+  @override
+  String get setupRequiredGoToSettings => 'Перейти в настройки';
+
+  @override
+  String get refreshModelsTooltip => 'Обновить модели';
+
+  @override
+  String get refreshModelsLoading => 'Загрузка моделей...';
+
+  @override
+  String refreshModelsError(String error) {
+    return 'Ошибка загрузки моделей: $error';
+  }
+
+  @override
+  String get refreshModelsNoKey => 'Введите API-ключ для загрузки списка моделей';
+
+  @override
+  String get refreshModelsUnsupported => 'Список моделей недоступен для этого провайдера, введите модель вручную';
 }

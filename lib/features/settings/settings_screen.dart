@@ -1,159 +1,47 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import 'settings_provider.dart';
+import '../../services/llm_models_service.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../core/theme/locale_provider.dart';
+import '../../data/active_domain_store.dart';
+import '../../data/domain_store.dart';
+import '../../data/llm_profile_store.dart';
+import '../../models/domain.dart';
+import '../../models/llm_profile.dart';
 import 'package:sol_agent/l10n/app_localizations.dart';
 
-/// Экран настроек — логичная структура:
-/// 1. Статус подключения
-/// 2. Настройка API (провайдер, ключ, модель, домен)
-/// 3. Настройки приложения (тема, язык)
-/// 4. Кнопка перехода в чат
-class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+// ============================================================
+// TAB: General
+// ============================================================
+
+class _GeneralTab extends ConsumerStatefulWidget {
+  const _GeneralTab();
 
   @override
-  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<_GeneralTab> createState() => _GeneralTabState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  late final TextEditingController _apiKeyController;
-  late final TextEditingController _domainController;
-  late final TextEditingController _modelController;
-  late final TextEditingController _gigachatClientIdController;
-  late final TextEditingController _gigachatClientSecretController;
-  bool _obscureApiKey = true;
-  bool _useRetrieval = true;
-  bool _isDirty = false;
-  bool _isSaving = false;
+class _GeneralTabState extends ConsumerState<_GeneralTab> {
   bool _isTesting = false;
-  String? _previousProviderId;
-
-  @override
-  void initState() {
-    super.initState();
-    final settings = ref.read(settingsProvider);
-    _apiKeyController = TextEditingController(text: settings.apiKey);
-    _domainController = TextEditingController(text: settings.domain);
-    _modelController = TextEditingController(text: settings.model);
-
-    // Для GigaChat: plain clientId:clientSecret из хранилища → два поля
-    // (backward compat: если base64 — декодируем)
-    if (settings.provider.id == 'gigachat') {
-      String plainKey = settings.apiKey.trim();
-      // Пробуем декодировать из base64 (backward compat)
-      try {
-        final decoded = utf8.decode(base64Decode(plainKey));
-        final parts = decoded.split(':');
-        if (parts.length == 2) {
-          plainKey = decoded;
-        }
-      } on Exception {
-        // Уже plain — оставляем как есть
-      }
-      final parts = plainKey.split(':');
-      final clientId = parts.isNotEmpty ? parts[0] : '';
-      final clientSecret = parts.length > 1 ? parts.sublist(1).join(':') : '';
-      _gigachatClientIdController = TextEditingController(text: clientId);
-      _gigachatClientSecretController = TextEditingController(text: clientSecret);
-    } else {
-      _gigachatClientIdController = TextEditingController();
-      _gigachatClientSecretController = TextEditingController();
-    }
-    _useRetrieval = settings.useRetrieval;
-
-    _apiKeyController.addListener(_markDirty);
-    _domainController.addListener(_markDirty);
-    _modelController.addListener(_markDirty);
-    _gigachatClientIdController.addListener(_markDirty);
-    _gigachatClientSecretController.addListener(_markDirty);
-
-    // Запоминаем текущий провайдер, чтобы не триггерить fetch при инициализации
-    _previousProviderId = settings.provider.id;
-  }
-
-  void _markDirty() {
-    if (!_isDirty) setState(() => _isDirty = true);
-  }
-
-  @override
-  void dispose() {
-    _apiKeyController.dispose();
-    _domainController.dispose();
-    _modelController.dispose();
-    _gigachatClientIdController.dispose();
-    _gigachatClientSecretController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _saveSettings() async {
-    setState(() => _isSaving = true);
-    try {
-      final settings = ref.read(settingsProvider);
-      String apiKeyToSave;
-
-      if (settings.provider.id == 'gigachat') {
-        final clientId = _gigachatClientIdController.text.trim();
-        final clientSecret = _gigachatClientSecretController.text.trim();
-        if (clientId.isEmpty || clientSecret.isEmpty) {
-          throw const FormatException('Введите Client ID и Client Secret');
-        }
-        // Храним plain clientId:clientSecret — base64 нужен только для OAuth
-        apiKeyToSave = '$clientId:$clientSecret';
-      } else {
-        apiKeyToSave = _apiKeyController.text.trim();
-      }
-
-      await ref.read(settingsProvider.notifier).saveSettings(
-        apiKey: apiKeyToSave,
-        provider: settings.provider,
-        model: _modelController.text.trim(),
-        domain: _domainController.text.trim(),
-        useRetrieval: _useRetrieval,
-        themeMode: settings.themeMode,
-        locale: ref.read(localeProvider) ?? const Locale('en'),
-      );
-      setState(() => _isDirty = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_t('saved')),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 1),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
 
   Future<void> _testConnection() async {
     setState(() => _isTesting = true);
-
     try {
       final notifier = ref.read(settingsProvider.notifier);
       final success = await notifier.testConnection();
-
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(success ? _t('connection_ok') : _t('connection_failed')),
+            content: Text(success ? l10n.connection_ok : l10n.connection_failed),
             backgroundColor: success ? Colors.green : Colors.red,
           ),
         );
@@ -172,554 +60,148 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  String _t(String key) {
-    return switch (key) {
-      'vpn_warning' => 'Possible VPN disconnect. Some providers are unavailable from Russia.',
-      'fetching_models' => 'Loading models...',
-      'no_models' => 'No models available',
-      _ => key,
-    };
-  }
-
-  String _getApiKeyHint(String providerId) {
-    return switch (providerId) {
-      'gigachat' =>
-        'Вставьте Client ID и Client Secret из developers.sber.ru в отдельные поля ниже',
-      'openai' => 'sk-...',
-      'deepseek' => 'sk-...',
-      'grok' => 'xai-...',
-      'openrouter' => 'sk-or-...',
-      _ => 'Введите API ключ',
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
-    // Смотрим только то, что нужно для UI
-    final models = ref.watch(settingsProvider.select((s) => s.models));
-    final modelsLoading = ref.watch(settingsProvider.select((s) => s.modelsLoading));
-    final modelsLoadFailed = ref.watch(settingsProvider.select((s) => s.modelsLoadFailed));
-    final oauthError = ref.watch(settingsProvider.select((s) => s.oauthError));
-    final currentProvider = ref.watch(settingsProvider.select((s) => s.provider));
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
     final theme = Theme.of(context);
-
-    final isConfigured = _apiKeyController.text.trim().isNotEmpty &&
-        _modelController.text.trim().isNotEmpty;
     final l10n = AppLocalizations.of(context)!;
 
-    // Effective backend URL — read-only display
     final effectiveBackendUrl = kDebugMode
         ? 'https://dev.solplatform.pro'
         : 'https://api.solplatform.pro';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.settings),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Статус подключения
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isConfigured
-                  ? theme.colorScheme.primaryContainer
-                  : theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  isConfigured ? Icons.check_circle : Icons.warning_amber_rounded,
-                  color: isConfigured
-                      ? theme.colorScheme.onPrimaryContainer
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isConfigured ? l10n.api_configured : l10n.api_not_configured,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: isConfigured
-                              ? theme.colorScheme.onPrimaryContainer
-                              : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isConfigured
-                            ? l10n.ready_to_chat
-                            : l10n.configure_first,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: isConfigured
-                              ? theme.colorScheme.onPrimaryContainer
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Backend URL
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outline),
+            borderRadius: BorderRadius.circular(12),
+            color: theme.colorScheme.surfaceContainerHighest,
           ),
-          const SizedBox(height: 16),
-
-          // API Configuration
-          Text(
-            l10n.api_configuration,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Провайдер
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              border: Border.all(color: theme.colorScheme.outline),
-              borderRadius: BorderRadius.circular(12),
-              color: theme.colorScheme.surfaceContainerHighest,
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: currentProvider.id,
-                isExpanded: true,
-                icon: const Icon(Icons.arrow_drop_down),
-                items: [
-                  ...builtInPresets.map((preset) {
-                    final icon = preset.verified
-                        ? const Icon(Icons.check_circle, size: 20, color: Colors.green)
-                        : const Icon(Icons.warning_amber, size: 20, color: Colors.orange);
-                    return DropdownMenuItem(
-                      value: preset.id,
-                      child: Row(
-                        children: [
-                          icon,
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(preset.displayName),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                  const DropdownMenuItem<String>(
-                    value: null,
-                    child: Padding(
-                      padding: EdgeInsets.zero,
-                      child: Divider(height: 1),
-                    ),
-                  ),
-                  const DropdownMenuItem<String>(
-                    value: '__custom__',
-                    child: Row(
-                      children: [
-                        Icon(Icons.add_circle_outline, size: 20, color: Colors.blue),
-                        SizedBox(width: 8),
-                        Text('Custom', style: TextStyle(color: Colors.blue)),
-                      ],
-                    ),
-                  ),
-                ],
-                onChanged: (value) async {
-                  if (value == null) return;
-
-                  if (value == '__custom__') {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Custom provider form - TODO')),
-                    );
-                    return;
-                  }
-
-                  // Не вызываем fetch, если провайдер не изменился
-                  if (value == _previousProviderId) return;
-
-                  final notifier = ref.read(settingsProvider.notifier);
-                  String apiKey;
-                  if (value == 'gigachat') {
-                    final clientId = _gigachatClientIdController.text.trim();
-                    final clientSecret = _gigachatClientSecretController.text.trim();
-                    apiKey = '$clientId:$clientSecret';
-                  } else {
-                    apiKey = _apiKeyController.text.trim();
-                  }
-
-                  final preset = builtInPresets.firstWhere(
-                    (p) => p.id == value,
-                    orElse: () => builtInPresets[0],
-                  );
-
-                  await notifier.fetchAndSetProvider(preset, apiKey: apiKey);
-                  _previousProviderId = value;
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // API Key — для GigaChat два поля, для остальных одно
-          if (currentProvider.id == 'gigachat') ...[
-            TextField(
-              controller: _gigachatClientIdController,
-              decoration: InputDecoration(
-                labelText: 'Client ID',
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.fingerprint),
-                hintText: 'MDE5ZDM4... (из developers.sber.ru)',
-                filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _gigachatClientSecretController,
-              obscureText: _obscureApiKey,
-              decoration: InputDecoration(
-                labelText: 'Client Secret',
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.key),
-                hintText: 'b831087d-... (из developers.sber.ru)',
-                filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureApiKey ? Icons.visibility_off : Icons.visibility,
-                  ),
-                  onPressed: () => setState(
-                    () => _obscureApiKey = !_obscureApiKey,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Каждое значение вводится в своё поле — не склеивайте и не кодируйте',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ] else ...[
-            TextField(
-              controller: _apiKeyController,
-              obscureText: _obscureApiKey,
-              decoration: InputDecoration(
-                labelText: l10n.api_key,
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.key),
-                hintText: _getApiKeyHint(currentProvider.id),
-                filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureApiKey ? Icons.visibility_off : Icons.visibility,
-                  ),
-                  onPressed: () => setState(
-                    () => _obscureApiKey = !_obscureApiKey,
-                  ),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-
-          // Model
-          TextField(
-            controller: _modelController,
-            decoration: InputDecoration(
-              labelText: l10n.model,
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.auto_awesome),
-              filled: true,
-              fillColor: theme.colorScheme.surfaceContainerHighest,
-              suffixIcon: modelsLoading
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : null,
-            ),
-          ),
-          if (models.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: models.take(8).map((m) {
-                return ActionChip(
-                  label: Text(m, style: const TextStyle(fontSize: 12)),
-                  onPressed: () {
-                    _modelController.text = m;
-                    _markDirty();
-                  },
-                );
-              }).toList(),
-            ),
-          ],
-          if (modelsLoadFailed)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Не удалось загрузить модели',
-                    style: TextStyle(
-                      color: theme.colorScheme.error,
-                      fontSize: 12,
-                    ),
-                  ),
-                  if (oauthError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        oauthError!,
-                        style: TextStyle(
-                          color: theme.colorScheme.error,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
-          const SizedBox(height: 12),
-
-          // Domain
-          TextField(
-            controller: _domainController,
-            decoration: InputDecoration(
-              labelText: l10n.domain,
-              hintText: l10n.domain_hint,
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.domain),
-              filled: true,
-              fillColor: theme.colorScheme.surfaceContainerHighest,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Effective backend URL (read-only)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              border: Border.all(color: theme.colorScheme.outline),
-              borderRadius: BorderRadius.circular(12),
-              color: theme.colorScheme.surfaceContainerHighest,
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.cloud_outlined, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.backend_effective_url,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        effectiveBackendUrl,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: kDebugMode
-                        ? theme.colorScheme.secondaryContainer
-                        : theme.colorScheme.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    kDebugMode ? l10n.backend_mode_debug : l10n.backend_mode_release,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: kDebugMode
-                          ? theme.colorScheme.onSecondaryContainer
-                          : theme.colorScheme.onTertiaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Retrieval toggle
-          Row(
+          child: Row(
             children: [
-              const Icon(Icons.search, size: 20),
+              const Icon(Icons.cloud_outlined, size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.use_retrieval,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    Text(
-                      l10n.use_retrieval_hint,
+                      l10n.backend_effective_url,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      effectiveBackendUrl,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-              Switch(
-                value: _useRetrieval,
-                onChanged: (value) {
-                  setState(() => _useRetrieval = value);
-                  _markDirty();
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Кнопки
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: (_isDirty && !_isSaving) ? _saveSettings : null,
-                  icon: _isSaving
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.save),
-                  label: Text(l10n.save),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: kDebugMode
+                      ? theme.colorScheme.secondaryContainer
+                      : theme.colorScheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _isTesting ? null : _testConnection,
-                  icon: _isTesting
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.wifi),
-                  label: Text(l10n.test_connection),
+                child: Text(
+                  kDebugMode ? l10n.backend_mode_debug : l10n.backend_mode_release,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: kDebugMode
+                        ? theme.colorScheme.onSecondaryContainer
+                        : theme.colorScheme.onTertiaryContainer,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+        ),
+        const SizedBox(height: 16),
 
-          // App Preferences
-          Text(
-            l10n.app_preferences,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+        // Theme
+        Row(
+          children: [
+            const Icon(Icons.palette, size: 20),
+            const SizedBox(width: 12),
+            Text(
+              '${l10n.theme}: ${_themeModeLabel(themeMode, l10n)}',
+              style: theme.textTheme.bodyMedium,
             ),
-          ),
-          const SizedBox(height: 12),
-
-          // Тема
-          Row(
-            children: [
-              const Icon(Icons.palette, size: 20),
-              const SizedBox(width: 12),
-              Text(
-                '${l10n.theme}: ${_themeModeLabel(themeMode, l10n)}',
-                style: theme.textTheme.bodyMedium,
+            const Spacer(),
+            SegmentedButton<ThemeMode>(
+              segments: [
+                ButtonSegment(value: ThemeMode.system, label: Text(l10n.theme_system)),
+                ButtonSegment(value: ThemeMode.light, label: Text(l10n.theme_light)),
+                ButtonSegment(value: ThemeMode.dark, label: Text(l10n.theme_dark)),
+              ],
+              selected: {themeMode},
+              onSelectionChanged: (s) {
+                ref.read(themeModeProvider.notifier).setThemeMode(s.first);
+              },
+              style: ButtonStyle(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              const Spacer(),
-              SegmentedButton<ThemeMode>(
-                segments: [
-                  ButtonSegment(value: ThemeMode.system, label: Text(l10n.theme_system)),
-                  ButtonSegment(value: ThemeMode.light, label: Text(l10n.theme_light)),
-                  ButtonSegment(value: ThemeMode.dark, label: Text(l10n.theme_dark)),
-                ],
-                selected: {themeMode},
-                onSelectionChanged: (s) {
-                  ref.read(themeModeProvider.notifier).setThemeMode(s.first);
-                },
-                style: ButtonStyle(
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Язык — кнопки всегда показывают текущий locale из localeProvider
-          Row(
-            children: [
-              const Icon(Icons.language, size: 20),
-              const SizedBox(width: 12),
-              Text(
-                '${l10n.language}: ${(locale?.languageCode ?? 'system').toUpperCase()}',
-                style: theme.textTheme.bodyMedium,
-              ),
-              const Spacer(),
-              SegmentedButton<String>(
-                segments: [
-                  ButtonSegment(value: 'system', label: Text(l10n.locale_system)),
-                  ButtonSegment(value: 'en', label: Text(l10n.english)),
-                  ButtonSegment(value: 'ru', label: Text(l10n.russian)),
-                ],
-                selected: {locale?.languageCode ?? 'system'},
-                onSelectionChanged: (s) {
-                  final code = s.first;
-                  if (code == 'system') {
-                    ref.read(localeProvider.notifier).resetToSystem();
-                  } else {
-                    ref.read(localeProvider.notifier).setLocale(Locale(code));
-                  }
-                },
-                style: ButtonStyle(
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Кнопка чата
-          FilledButton.icon(
-            onPressed: isConfigured ? () => context.go('/') : null,
-            icon: const Icon(Icons.chat),
-            label: Text(isConfigured ? l10n.go_to_chat : l10n.chat_unavailable),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              backgroundColor: isConfigured
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outline.withValues(alpha: 0.3),
             ),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Language
+        Row(
+          children: [
+            const Icon(Icons.language, size: 20),
+            const SizedBox(width: 12),
+            Text(
+              '${l10n.language}: ${(locale?.languageCode ?? 'system').toUpperCase()}',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const Spacer(),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'system', label: Text(l10n.locale_system)),
+                ButtonSegment(value: 'en', label: Text(l10n.english)),
+                ButtonSegment(value: 'ru', label: Text(l10n.russian)),
+              ],
+              selected: {locale?.languageCode ?? 'system'},
+              onSelectionChanged: (s) {
+                final code = s.first;
+                if (code == 'system') {
+                  ref.read(localeProvider.notifier).resetToSystem();
+                } else {
+                  ref.read(localeProvider.notifier).setLocale(Locale(code));
+                }
+              },
+              style: ButtonStyle(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+
+        // Test connection
+        OutlinedButton.icon(
+          onPressed: _isTesting ? null : _testConnection,
+          icon: _isTesting
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.wifi),
+          label: Text(l10n.test_connection),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 
@@ -729,5 +211,967 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case ThemeMode.light: return l10n.theme_light;
       case ThemeMode.dark: return l10n.theme_dark;
     }
+  }
+}
+
+// ============================================================
+// TAB: Domains
+// ============================================================
+
+class _DomainsTab extends ConsumerStatefulWidget {
+  const _DomainsTab();
+
+  @override
+  ConsumerState<_DomainsTab> createState() => _DomainsTabState();
+}
+
+class _DomainsTabState extends ConsumerState<_DomainsTab> {
+  String? _activeDomainId;
+
+  // Draft controllers for domain dialog (persist between opens during session)
+  late TextEditingController _domainNameCtrl;
+  late TextEditingController _domainValueCtrl;
+  String? _selectedProfileId;
+
+  @override
+  void initState() {
+    super.initState();
+    _domainNameCtrl = TextEditingController();
+    _domainValueCtrl = TextEditingController();
+    _selectedProfileId = null;
+    _loadActiveDomainId();
+  }
+
+  @override
+  void dispose() {
+    _domainNameCtrl.dispose();
+    _domainValueCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadActiveDomainId() async {
+    final store = ref.read(activeDomainStoreProvider);
+    final id = await store.getActiveDomainId();
+    if (mounted) setState(() => _activeDomainId = id);
+  }
+
+  Future<void> _showDomainDialog({Domain? domain}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final store = ref.read(domainStoreProvider);
+    final llmStore = ref.read(llmProfileStoreProvider);
+
+    final profiles = await llmStore.loadAll();
+
+    // При создании нового — заполняем из черновика (который может быть пустым)
+    // При редактировании — перезаписываем черновик значениями домена
+    if (domain == null) {
+      // New domain — draft persists, use what's already in controllers
+    } else {
+      // Editing existing domain — overwrite draft
+      _domainNameCtrl.text = domain.name;
+      _domainValueCtrl.text = domain.value;
+      _selectedProfileId = domain.llmProfileId;
+    }
+
+    final title = domain == null ? l10n.domainsAddTitle : l10n.domainsEditTitle;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: _domainNameCtrl,
+                  decoration: InputDecoration(
+                    labelText: l10n.domainsNameLabel,
+                    hintText: l10n.domainsNameHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _domainValueCtrl,
+                  decoration: InputDecoration(
+                    labelText: l10n.domainsValueLabel,
+                    hintText: l10n.domainsValueHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  value: _selectedProfileId,
+                  decoration: InputDecoration(
+                    labelText: l10n.domainsLlmProfileLabel,
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('—'),
+                    ),
+                    ...profiles.map((p) => DropdownMenuItem(
+                      value: p.id,
+                      child: Text(p.name),
+                    )),
+                  ],
+                  onChanged: (v) => setState(() => _selectedProfileId = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                stdout.writeln('[Settings] Domain Cancel pressed, draft: name="${_domainNameCtrl.text}", value="${_domainValueCtrl.text}"');
+                stderr.writeln('[Settings] Domain Cancel pressed, draft: name="${_domainNameCtrl.text}", value="${_domainValueCtrl.text}"');
+                Navigator.pop(ctx);
+              },
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final name = _domainNameCtrl.text.trim();
+                final value = _domainValueCtrl.text.trim();
+                if (name.isEmpty || value.isEmpty) return;
+
+                stdout.writeln('[Settings] Domain Save pressed: name=$name, value=$value, profileId=$_selectedProfileId');
+                stderr.writeln('[Settings] Domain Save pressed: name=$name, value=$value, profileId=$_selectedProfileId');
+
+                try {
+                  if (domain == null) {
+                    final newDomain = Domain(
+                      id: const Uuid().v4(),
+                      name: name,
+                      value: value,
+                      llmProfileId: _selectedProfileId,
+                      createdAt: DateTime.now(),
+                    );
+                    stdout.writeln('[Settings] Saving new domain: ${newDomain.toJson()}');
+                    stderr.writeln('[Settings] Saving new domain: ${newDomain.toJson()}');
+                    await store.save(newDomain);
+                    stdout.writeln('[Settings] Domain saved successfully');
+                    stderr.writeln('[Settings] Domain saved successfully');
+                    // Don't reset draft — persist for next creation
+                  } else {
+                    stdout.writeln('[Settings] Updating existing domain: ${domain.id}');
+                    stderr.writeln('[Settings] Updating existing domain: ${domain.id}');
+                    await store.save(domain.copyWith(
+                      name: name,
+                      value: value,
+                      llmProfileId: _selectedProfileId,
+                    ));
+                    stdout.writeln('[Settings] Domain updated successfully');
+                    stderr.writeln('[Settings] Domain updated successfully');
+                    // Don't reset draft on edit — user may want to continue editing
+                  }
+                  if (mounted) {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.domainSaved),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e, st) {
+                  stdout.writeln('[Settings] ERROR saving domain: $e');
+                  stderr.writeln('[Settings] ERROR saving domain: $e');
+                  stderr.writeln('[Settings] Stack trace: $st');
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Save error: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Reload
+    _loadActiveDomainId();
+  }
+
+  Future<void> _deleteDomain(Domain domain) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.delete),
+        content: Text(l10n.domainsDeleteConfirm(domain.name)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.delete)),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      final store = ref.read(domainStoreProvider);
+      await store.delete(domain.id);
+      // Если удалили активный — сбросить
+      if (_activeDomainId == domain.id) {
+        final activeStore = ref.read(activeDomainStoreProvider);
+        await activeStore.setActiveDomainId(null);
+        setState(() => _activeDomainId = null);
+      }
+      _loadActiveDomainId();
+    }
+  }
+
+  Future<void> _setActiveDomain(String domainId) async {
+    final store = ref.read(activeDomainStoreProvider);
+    await store.setActiveDomainId(domainId);
+    setState(() => _activeDomainId = domainId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Active domain info
+        if (_activeDomainId != null) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.green),
+                const SizedBox(width: 8),
+                Text(
+                  '${l10n.domainsActiveLabel}: $_activeDomainId',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Domain list with FutureBuilder
+        FutureBuilder<List<Domain>>(
+          future: ref.read(domainStoreProvider).loadAll(),
+          builder: (ctx, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            }
+            final domains = snapshot.data ?? [];
+            if (domains.isEmpty) {
+              return Column(
+                children: [
+                  const Icon(Icons.domain_outlined, size: 48, color: Colors.grey),
+                  const SizedBox(height: 8),
+                  Text(l10n.domainsNoDomains, style: theme.textTheme.bodyLarge),
+                  Text(l10n.domainsNoDomainsHint, style: theme.textTheme.bodySmall),
+                ],
+              );
+            }
+            return Column(
+              children: domains.map((d) {
+                final isActive = _activeDomainId == d.id;
+                return Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      child: Text(d.name.isNotEmpty ? d.name[0].toUpperCase() : 'D'),
+                    ),
+                    title: Text(d.name),
+                    subtitle: Text('${d.value}${d.llmProfileId != null ? ' → ${d.llmProfileId}' : ''}'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isActive)
+                          const Icon(Icons.check_circle, color: Colors.green),
+                        PopupMenuButton<String>(
+                          onSelected: (val) {
+                            if (val == 'edit') _showDomainDialog(domain: d);
+                            if (val == 'delete') _deleteDomain(d);
+                            if (val == 'active') _setActiveDomain(d.id);
+                          },
+                          itemBuilder: (ctx) => [
+                        PopupMenuItem(value: 'edit', child: Text(l10n.domainsEdit)),
+                            PopupMenuItem(value: 'active', child: Text(l10n.domainsSetActive)),
+                            PopupMenuItem(value: 'delete', child: Text(l10n.domainsDelete)),
+                          ],
+                        ),
+                      ],
+                    ),
+                    onTap: () => _showDomainDialog(domain: d),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () => _showDomainDialog(),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.domainsAddButton),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// TAB: LLM Profiles
+// ============================================================
+
+class _LlmProfilesTab extends ConsumerStatefulWidget {
+  const _LlmProfilesTab();
+
+  @override
+  ConsumerState<_LlmProfilesTab> createState() => _LlmProfilesTabState();
+}
+
+class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
+  bool _modelsRefreshing = false;
+
+  // Сохраняем контроллеры между открытиями диалога
+  late TextEditingController _nameCtrl;
+  late TextEditingController _modelCtrl;
+  late TextEditingController _apiKeyCtrl;
+  late TextEditingController _clientIdCtrl;
+  late TextEditingController _clientSecretCtrl;
+
+  // Сохраняем выбранные значения между открытиями диалога
+  String? _selectedProviderId;
+
+  // Видимость секретных полей
+  bool _apiKeyVisible = false;
+  bool _clientIdVisible = false;
+  bool _clientSecretVisible = false;
+
+  // Future для обновления списка после Save
+  Future<List<LlmProfile>>? _profilesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController();
+    _modelCtrl = TextEditingController();
+    _apiKeyCtrl = TextEditingController();
+    _clientIdCtrl = TextEditingController();
+    _clientSecretCtrl = TextEditingController();
+    _profilesFuture = ref.read(llmProfileStoreProvider).loadAll();
+  }
+
+  void _refreshProfiles() {
+    setState(() {
+      _profilesFuture = ref.read(llmProfileStoreProvider).loadAll();
+    });
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _modelCtrl.dispose();
+    _apiKeyCtrl.dispose();
+    _clientIdCtrl.dispose();
+    _clientSecretCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        FutureBuilder<List<LlmProfile>>(
+          future: _profilesFuture,
+          builder: (ctx, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            }
+            final profiles = snapshot.data ?? [];
+            if (profiles.isEmpty) {
+              return Column(
+                children: [
+                  const Icon(Icons.auto_awesome, size: 48, color: Colors.grey),
+                  const SizedBox(height: 8),
+                  Text(l10n.llmProfilesNoProfiles, style: theme.textTheme.bodyLarge),
+                  Text(l10n.llmProfilesNoProfilesHint, style: theme.textTheme.bodySmall),
+                ],
+              );
+            }
+            return Column(
+              children: profiles.map((p) {
+                return Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      child: Text(p.name.isNotEmpty ? p.name[0].toUpperCase() : 'L'),
+                    ),
+                    title: Text(p.name),
+                    subtitle: Text('${p.providerId} · ${p.model}'),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (val) {
+                        if (val == 'edit') _showProfileDialog(profile: p);
+                        if (val == 'delete') _deleteProfile(p);
+                      },
+                      itemBuilder: (ctx) => [
+                        PopupMenuItem(value: 'edit', child: Text(l10n.llmProfilesEdit)),
+                        PopupMenuItem(value: 'delete', child: Text(l10n.llmProfilesDelete)),
+                      ],
+                    ),
+                    onTap: () => _showProfileDialog(profile: p),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () => _showProfileDialog(),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.llmProfilesAddButton),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Future<void> _showProfileDialog({LlmProfile? profile}) async {
+    stdout.writeln('[Settings] _showProfileDialog: profile=${profile?.name ?? '(new)'}');
+    stderr.writeln('[Settings] _showProfileDialog: profile=${profile?.name ?? '(new)'}');
+    final l10n = AppLocalizations.of(context)!;
+    final store = ref.read(llmProfileStoreProvider);
+    final domainStore = ref.read(domainStoreProvider);
+
+    // При редактировании — перезаписываем черновик значениями профиля
+    // При создании — оставляем черновик как есть
+    if (profile != null) {
+      _nameCtrl.text = profile.name;
+      _modelCtrl.text = profile.model;
+      _selectedProviderId = profile.providerId;
+    }
+
+    String? existingApiKey;
+    if (profile != null) {
+      existingApiKey = await store.getApiKey(profile.id);
+    }
+    if (existingApiKey != null && existingApiKey.isNotEmpty) {
+      if (_selectedProviderId == 'gigachat') {
+        final parts = existingApiKey.split(':');
+        if (parts.length >= 2) {
+          _clientIdCtrl.text = parts[0];
+          _clientSecretCtrl.text = parts.sublist(1).join(':');
+        }
+      } else {
+        _apiKeyCtrl.text = existingApiKey;
+      }
+    }
+
+    final preset = builtInPresets.firstWhere(
+      (p) => p.id == _selectedProviderId,
+      orElse: () => builtInPresets.first,
+    );
+    List<String> availableModels = preset.availableModels ?? [preset.defaultModel];
+
+    final title = profile == null ? l10n.llmProfilesAddTitle : l10n.llmProfilesEditTitle;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          void onProviderChanged(String? val) {
+            if (val != null) {
+              setDialogState(() {
+                _selectedProviderId = val;
+                final p = builtInPresets.firstWhere(
+                  (e) => e.id == val,
+                  orElse: () => builtInPresets.first,
+                );
+                availableModels = p.availableModels ?? [p.defaultModel];
+                _modelCtrl.text = p.defaultModel;
+              });
+            }
+          }
+
+          return AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: _nameCtrl,
+                    decoration: InputDecoration(
+                      labelText: l10n.llmProfileNameLabel,
+                      hintText: l10n.llmProfileNameHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _selectedProviderId,
+                    decoration: InputDecoration(
+                      labelText: l10n.llmProfileProviderLabel,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: builtInPresets.map((p) => DropdownMenuItem(
+                      value: p.id,
+                      child: Text(p.displayName),
+                    )).toList(),
+                    onChanged: onProviderChanged,
+                  ),
+                  const SizedBox(height: 12),
+                  if (_selectedProviderId == 'gigachat') ...[
+                    TextField(
+                      controller: _clientIdCtrl,
+                      decoration: InputDecoration(
+                        labelText: l10n.llmProfileGigaChatClientIdLabel,
+                        border: const OutlineInputBorder(),
+                        hintText: 'MDE5ZDM4...',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _clientSecretCtrl,
+                      obscureText: !_clientSecretVisible,
+                      decoration: InputDecoration(
+                        labelText: l10n.llmProfileGigaChatClientSecretLabel,
+                        border: const OutlineInputBorder(),
+                        hintText: 'b831087d...',
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _clientSecretVisible ? Icons.visibility : Icons.visibility_off,
+                          ),
+                          onPressed: () => setDialogState(() => _clientSecretVisible = !_clientSecretVisible),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    TextField(
+                      controller: _apiKeyCtrl,
+                      obscureText: !_apiKeyVisible,
+                      decoration: InputDecoration(
+                        labelText: l10n.llmProfileApiKeyLabel,
+                        hintText: l10n.llmProfileApiKeyHint,
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _apiKeyVisible ? Icons.visibility : Icons.visibility_off,
+                          ),
+                          onPressed: () => setDialogState(() => _apiKeyVisible = !_apiKeyVisible),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _modelCtrl,
+                    decoration: InputDecoration(
+                      labelText: l10n.llmProfileModelLabel,
+                      border: const OutlineInputBorder(),
+                      suffixIcon: TextButton(
+                        onPressed: () async {
+                          // Fetch models before opening dialog
+                          if (_modelsRefreshing) return;
+                          final effectiveApiKey =
+                              _selectedProviderId == 'gigachat'
+                                  ? '${_clientIdCtrl.text.trim()}:${_clientSecretCtrl.text.trim()}'
+                                  : _apiKeyCtrl.text.trim();
+                          if (effectiveApiKey.isEmpty &&
+                              _selectedProviderId != 'openrouter') {
+                            final l10n = AppLocalizations.of(context)!;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.refreshModelsNoKey),
+                                backgroundColor: Colors.orange,
+                              ),
+                            );
+                            return;
+                          }
+
+                          setState(() => _modelsRefreshing = true);
+
+                          try {
+                            final models =
+                                await LlmModelsService.fetchModels(
+                              providerId: _selectedProviderId!,
+                              apiKey: _selectedProviderId == 'openrouter'
+                                  ? ''
+                                  : effectiveApiKey,
+                            );
+
+                            setDialogState(() {
+                              availableModels = models;
+                              if (models.isNotEmpty &&
+                                  !models.contains(_modelCtrl.text)) {
+                                _modelCtrl.text = models.first;
+                              }
+                            });
+
+                            if (mounted) {
+                              final l10n = AppLocalizations.of(context)!;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '$l10n.refreshModelsLoading '
+                                    '${models.length} models found',
+                                  ),
+                                  backgroundColor: Colors.green.shade700,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            stdout.writeln('[Settings] fetchModels ERROR: $e');
+                            stderr.writeln('[Settings] fetchModels ERROR: $e');
+                            if (mounted) {
+                              final l10n = AppLocalizations.of(context)!;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                      l10n.refreshModelsError(e.toString())),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          } finally {
+                            if (mounted) {
+                              setDialogState(
+                                  () => _modelsRefreshing = false);
+                            }
+                          }
+
+                          // Open model selector dialog
+                          if (availableModels.isEmpty) return;
+                          final selected = await _showModelSelectorDialog(
+                            context: context,
+                            models: availableModels,
+                            currentModel: _modelCtrl.text,
+                            l10n: AppLocalizations.of(context)!,
+                          );
+                          if (selected != null && mounted) {
+                            setDialogState(() => _modelCtrl.text = selected);
+                          }
+                        },
+                        child: const Text('Выбрать'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  stdout.writeln('[Settings] LLM Profile Cancel pressed, draft: name="${_nameCtrl.text}", provider=$_selectedProviderId, model="${_modelCtrl.text}"');
+                  stderr.writeln('[Settings] LLM Profile Cancel pressed, draft: name="${_nameCtrl.text}", provider=$_selectedProviderId, model="${_modelCtrl.text}"');
+                  Navigator.pop(ctx);
+                },
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  final name = _nameCtrl.text.trim();
+                  final model = _modelCtrl.text.trim();
+                  if (name.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.llmProfileNameRequired),
+                        backgroundColor: Colors.red.shade700,
+                      ),
+                    );
+                    return;
+                  }
+                  if (model.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.llmProfileModelRequired),
+                        backgroundColor: Colors.red.shade700,
+                      ),
+                    );
+                    return;
+                  }
+
+                  String apiKey;
+                  if (_selectedProviderId == 'gigachat') {
+                    final clientId = _clientIdCtrl.text.trim();
+                    final clientSecret = _clientSecretCtrl.text.trim();
+                    if (clientId.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.llmProfileClientIdRequired),
+                          backgroundColor: Colors.red.shade700,
+                        ),
+                      );
+                      return;
+                    }
+                    if (clientSecret.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.llmProfileClientSecretRequired),
+                          backgroundColor: Colors.red.shade700,
+                        ),
+                      );
+                      return;
+                    }
+                    apiKey = '$clientId:$clientSecret';
+                  } else {
+                    apiKey = _apiKeyCtrl.text.trim();
+                    if (apiKey.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.llmProfileApiKeyRequired),
+                          backgroundColor: Colors.red.shade700,
+                        ),
+                      );
+                      return;
+                    }
+                  }
+
+                  try {
+                    final newProfile = LlmProfile(
+                      id: profile?.id ?? const Uuid().v4(),
+                      name: name,
+                      providerId: _selectedProviderId!,
+                      model: model,
+                      useRetrieval: true,
+                      createdAt: profile?.createdAt ?? DateTime.now(),
+                    );
+
+                    stdout.writeln('[Settings] Saving profile: ${newProfile.toJson()}');
+                    stderr.writeln('[Settings] Saving profile: ${newProfile.toJson()}');
+                    await store.save(newProfile);
+                    stdout.writeln('[Settings] Profile saved, saving API key...');
+                    stderr.writeln('[Settings] Profile saved, saving API key...');
+                    await store.saveApiKey(newProfile.id, apiKey);
+                    stdout.writeln('[Settings] API key saved, closing dialog');
+                    stderr.writeln('[Settings] API key saved, closing dialog');
+
+                    if (mounted) {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.profileSaved),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                      _refreshProfiles();
+                    }
+                  } catch (e, st) {
+                    stdout.writeln('[Settings] ERROR saving profile: $e');
+                    stderr.writeln('[Settings] ERROR saving profile: $e');
+                    stderr.writeln('[Settings] Stack trace: $st');
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Save error: $e'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  }
+                },
+                child: Text(l10n.save),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Dialog для выбора модели из списка с поиском
+  Future<String?> _showModelSelectorDialog({
+    required BuildContext context,
+    required List<String> models,
+    required String currentModel,
+    required AppLocalizations l10n,
+  }) async {
+    final searchCtrl = TextEditingController();
+    String filter = '';
+
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final filtered = filter.isEmpty
+              ? models
+              : models
+                  .where((m) => m.toLowerCase().contains(filter.toLowerCase()))
+                  .toList();
+
+          return AlertDialog(
+            title: Text(l10n.llmProfileModelLabel),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: searchCtrl,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: 'Поиск модели...',
+                        prefixIcon: const Icon(Icons.search),
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (v) {
+                        filter = v;
+                        setDialogState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (filtered.isEmpty)
+                      Text(
+                        'Не найдено',
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      )
+                    else
+                    SizedBox(
+                      height: 300,
+                      child: ListView(
+                        children: filtered.map((m) {
+                          final isSelected = m == currentModel;
+                          return ListTile(
+                            title: Text(m),
+                            trailing: isSelected
+                                ? const Icon(Icons.check, color: Colors.green)
+                                : null,
+                            selected: isSelected,
+                            onTap: () => Navigator.pop(ctx, m),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, currentModel),
+                child: const Text('Готово'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _deleteProfile(LlmProfile profile) async {
+    final l10n = AppLocalizations.of(context)!;
+    final domainStore = ref.read(domainStoreProvider);
+    final allDomains = await domainStore.loadAll();
+    final usedBy = allDomains
+        .where((d) => d.llmProfileId == profile.id)
+        .map((d) => d.name)
+        .toList();
+
+    String? confirmText;
+    if (usedBy.isNotEmpty) {
+      confirmText = l10n.llmProfilesDeleteInUse(usedBy.join(', '));
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.delete),
+        content: confirmText != null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.llmProfilesDeleteConfirm(profile.name)),
+                  const SizedBox(height: 8),
+                  Text(confirmText, style: const TextStyle(color: Colors.orange)),
+                ],
+              )
+            : Text(l10n.llmProfilesDeleteConfirm(profile.name)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.delete)),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final store = ref.read(llmProfileStoreProvider);
+      await store.delete(profile.id);
+    }
+  }
+}
+
+// ============================================================
+// MAIN: SettingsScreen
+// ============================================================
+
+/// Экран настроек — три вкладки: General / Domains / LLM Profiles
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.settings),
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          bottom: TabBar(
+            labelColor: theme.colorScheme.primary,
+            tabs: [
+              Tab(text: l10n.settingsTabGeneral),
+              Tab(text: l10n.settingsTabDomains),
+              Tab(text: l10n.settingsTabLlmProfiles),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            _GeneralTab(),
+            _DomainsTab(),
+            _LlmProfilesTab(),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -842,5 +842,235 @@
     "placeholders": {
       "providerName": {"type": "String"}
     }
-  }
+  },
+
+  "settingsTabGeneral": "General",
+  "@settingsTabGeneral": {
+    "description": "Settings tab: General"
+  },
+  "settingsTabDomains": "Domains",
+  "@settingsTabDomains": {
+    "description": "Settings tab: Domains"
+  },
+  "settingsTabLlmProfiles": "LLM Profiles",
+  "@settingsTabLlmProfiles": {
+    "description": "Settings tab: LLM Profiles"
+  },
+
+  "domainsAddButton": "Add domain",
+  "@domainsAddButton": {
+    "description": "Add domain FAB label"
+  },
+  "domainsEditTitle": "Edit domain",
+  "@domainsEditTitle": {
+    "description": "Edit domain dialog title"
+  },
+  "domainsAddTitle": "Add domain",
+  "@domainsAddTitle": {
+    "description": "Add domain dialog title"
+  },
+  "domainsDeleteConfirm": "Delete domain \"{name}\"?",
+  "@domainsDeleteConfirm": {
+    "description": "Delete domain confirmation",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "domainsEdit": "Edit",
+  "@domainsEdit": {
+    "description": "Edit menu item for domain"
+  },
+  "domainsDelete": "Delete",
+  "@domainsDelete": {
+    "description": "Delete menu item for domain"
+  },
+  "domainsNameLabel": "Display name",
+  "@domainsNameLabel": {
+    "description": "Domain display name field label"
+  },
+  "domainsNameHint": "e.g. Flexisip",
+  "@domainsNameHint": {
+    "description": "Domain display name hint"
+  },
+  "domainsValueLabel": "Value (for /api/chat)",
+  "@domainsValueLabel": {
+    "description": "Domain value field label"
+  },
+  "domainsValueHint": "e.g. flexisip",
+  "@domainsValueHint": {
+    "description": "Domain value hint"
+  },
+  "domainsLlmProfileLabel": "LLM Profile",
+  "@domainsLlmProfileLabel": {
+    "description": "Domain LLM profile binding dropdown label"
+  },
+  "domainsLlmProfileNone": "None",
+  "@domainsLlmProfileNone": {
+    "description": "No LLM profile selected"
+  },
+  "domainsSetActive": "Set as active",
+  "@domainsSetActive": {
+    "description": "Set domain as active"
+  },
+  "domainsActiveLabel": "Active",
+  "@domainsActiveLabel": {
+    "description": "Active domain indicator"
+  },
+  "domainsNoDomains": "No domains yet",
+  "@domainsNoDomains": {
+    "description": "Empty domains list message"
+  },
+  "domainsNoDomainsHint": "Add a domain to start using RAG",
+  "@domainsNoDomainsHint": {
+    "description": "Empty domains list hint"
+  },
+  "domainSaved": "Domain saved",
+  "@domainSaved": {
+    "description": "SnackBar after saving a domain"
+  },
+
+  "llmProfilesAddButton": "Add profile",
+  "@llmProfilesAddButton": {
+    "description": "Add LLM profile FAB label"
+  },
+  "llmProfilesEditTitle": "Edit profile",
+  "@llmProfilesEditTitle": {
+    "description": "Edit LLM profile dialog title"
+  },
+  "llmProfilesAddTitle": "Add profile",
+  "@llmProfilesAddTitle": {
+    "description": "Add LLM profile dialog title"
+  },
+  "llmProfilesDeleteConfirm": "Delete profile \"{name}\"?",
+  "@llmProfilesDeleteConfirm": {
+    "description": "Delete LLM profile confirmation",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "llmProfilesEdit": "Edit",
+  "@llmProfilesEdit": {
+    "description": "Edit menu item for LLM profile"
+  },
+  "llmProfilesDelete": "Delete",
+  "@llmProfilesDelete": {
+    "description": "Delete menu item for LLM profile"
+  },
+  "llmProfilesDeleteInUse": "This profile is used by: {domains}. Deleting will not remove the profile from domains.",
+  "@llmProfilesDeleteInUse": {
+    "description": "Warning that profile is in use by domains",
+    "placeholders": {
+      "domains": {"type": "String"}
+    }
+  },
+  "profileSaved": "Profile saved",
+  "@profileSaved": {
+    "description": "SnackBar after saving an LLM profile"
+  },
+  "llmProfileNameLabel": "Profile name",
+  "@llmProfileNameLabel": {
+    "description": "LLM profile name field label"
+  },
+  "llmProfileNameHint": "e.g. GigaChat-3-Ultra",
+  "@llmProfileNameHint": {
+    "description": "LLM profile name field hint"
+  },
+  "llmProfileNameRequired": "Profile name is required",
+  "@llmProfileNameRequired": {
+    "description": "Validation error for empty profile name"
+  },
+  "llmProfileModelRequired": "Model is required",
+  "@llmProfileModelRequired": {
+    "description": "Validation error for empty model"
+  },
+  "llmProfileClientIdRequired": "Client ID is required",
+  "@llmProfileClientIdRequired": {
+    "description": "Validation error for empty Client ID"
+  },
+  "llmProfileClientSecretRequired": "Client Secret is required",
+  "@llmProfileClientSecretRequired": {
+    "description": "Validation error for empty Client Secret"
+  },
+  "llmProfileApiKeyRequired": "API key is required",
+  "@llmProfileApiKeyRequired": {
+    "description": "Validation error for empty API key"
+  },
+  "@llmProfileNameHint": {
+    "description": "LLM profile name hint"
+  },
+  "llmProfileProviderLabel": "Provider",
+  "@llmProfileProviderLabel": {
+    "description": "LLM profile provider dropdown label"
+  },
+  "llmProfileModelLabel": "Model",
+  "@llmProfileModelLabel": {
+    "description": "LLM profile model field label"
+  },
+  "llmProfileApiKeyLabel": "API Key",
+  "@llmProfileApiKeyLabel": {
+    "description": "LLM profile API key field label"
+  },
+  "llmProfileApiKeyHint": "sk-... or clientId:clientSecret for GigaChat",
+  "@llmProfileApiKeyHint": {
+    "description": "LLM profile API key hint"
+  },
+  "llmProfileGigaChatClientIdLabel": "Client ID",
+  "@llmProfileGigaChatClientIdLabel": {
+    "description": "GigaChat Client ID field label"
+  },
+  "llmProfileGigaChatClientSecretLabel": "Client Secret",
+  "@llmProfileGigaChatClientSecretLabel": {
+    "description": "GigaChat Client Secret field label"
+  },
+  "llmProfileBaseUrlLabel": "Base URL",
+  "@llmProfileBaseUrlLabel": {
+    "description": "LLM profile base URL field label"
+  },
+  "llmProfileUseRetrievalLabel": "Use retrieval (RAG)",
+  "@llmProfileUseRetrievalLabel": {
+    "description": "LLM profile retrieval toggle label"
+  },
+  "llmProfilesNoProfiles": "No profiles yet",
+  "@llmProfilesNoProfiles": {
+    "description": "Empty LLM profiles list message"
+  },
+  "llmProfilesNoProfilesHint": "Add an LLM profile to connect to a provider",
+  "@llmProfilesNoProfilesHint": {
+    "description": "Empty LLM profiles list hint"
+  },
+
+  "setupRequiredDomain": "No active domain selected",
+  "@setupRequiredDomain": {
+    "description": "Error when no active domain is set"
+  },
+  "setupRequiredProfile": "No LLM profile linked to domain",
+  "@setupRequiredProfile": {
+    "description": "Error when domain has no LLM profile"
+  },
+  "setupRequiredMessage": "Configure a domain and LLM profile in Settings before sending messages.",
+  "@setupRequiredMessage": {
+    "description": "General setup required error for chat"
+  },
+  "setupRequiredGoToSettings": "Go to Settings",
+
+  "refreshModelsTooltip": "Refresh models",
+  "@refreshModelsTooltip": {
+    "description": "Tooltip for the refresh models button"
+  },
+  "refreshModelsLoading": "Loading models...",
+  "@refreshModelsLoading": {
+    "description": "Loading indicator for model refresh"
+  },
+  "refreshModelsError": "Error loading models: {error}",
+  "@refreshModelsError": {
+    "description": "Error message when model refresh fails",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "refreshModelsNoKey": "Enter an API key to load the models list",
+  "@refreshModelsNoKey": {
+    "description": "Message when API key is empty"
+  },
+  "refreshModelsUnsupported": "Models list is unavailable for this provider, enter the model manually"
 }

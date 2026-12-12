@@ -842,5 +842,232 @@
     "placeholders": {
       "providerName": {"type": "String"}
     }
-  }
+  },
+
+  "settingsTabGeneral": "Общие",
+  "@settingsTabGeneral": {
+    "description": "Вкладка настроек: Общие"
+  },
+  "settingsTabDomains": "Домены",
+  "@settingsTabDomains": {
+    "description": "Вкладка настроек: Домены"
+  },
+  "settingsTabLlmProfiles": "LLM-профили",
+  "@settingsTabLlmProfiles": {
+    "description": "Вкладка настроек: LLM-профили"
+  },
+
+  "domainsAddButton": "Добавить домен",
+  "@domainsAddButton": {
+    "description": "Кнопка добавления домена"
+  },
+  "domainsEditTitle": "Редактировать домен",
+  "@domainsEditTitle": {
+    "description": "Заголовок редактирования домена"
+  },
+  "domainsAddTitle": "Добавить домен",
+  "@domainsAddTitle": {
+    "description": "Заголовок добавления домена"
+  },
+  "domainsDeleteConfirm": "Удалить домен «{name}»?",
+  "@domainsDeleteConfirm": {
+    "description": "Подтверждение удаления домена",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "domainsEdit": "Редактировать",
+  "@domainsEdit": {
+    "description": "Пункт меню Редактировать для домена"
+  },
+  "domainsDelete": "Удалить",
+  "@domainsDelete": {
+    "description": "Пункт меню Удалить для домена"
+  },
+  "domainsNameLabel": "Отображаемое имя",
+  "@domainsNameLabel": {
+    "description": "Метка поля отображаемого имени домена"
+  },
+  "domainsNameHint": "например, Flexisip",
+  "@domainsNameHint": {
+    "description": "Подсказка поля отображаемого имени"
+  },
+  "domainsValueLabel": "Значение (для /api/chat)",
+  "@domainsValueLabel": {
+    "description": "Метка поля значения домена"
+  },
+  "domainsValueHint": "например, flexisip",
+  "@domainsValueHint": {
+    "description": "Подсказка поля значения"
+  },
+  "domainsLlmProfileLabel": "LLM-профиль",
+  "@domainsLlmProfileLabel": {
+    "description": "Метка привязки LLM-профиля к домену"
+  },
+  "domainsLlmProfileNone": "Нет",
+  "@domainsLlmProfileNone": {
+    "description": "Без LLM-профиля"
+  },
+  "domainsSetActive": "Сделать активным",
+  "@domainsSetActive": {
+    "description": "Сделать домен активным"
+  },
+  "domainsActiveLabel": "Активный",
+  "@domainsActiveLabel": {
+    "description": "Индикатор активного домена"
+  },
+  "domainsNoDomains": "Нет доменов",
+  "@domainsNoDomains": {
+    "description": "Сообщение пустого списка доменов"
+  },
+  "domainsNoDomainsHint": "Добавьте домен, чтобы начать использовать RAG",
+  "@domainsNoDomainsHint": {
+    "description": "Подсказка пустого списка доменов"
+  },
+  "domainSaved": "Домен сохранён",
+  "@domainSaved": {
+    "description": "SnackBar после сохранения домена"
+  },
+
+  "llmProfilesAddButton": "Добавить профиль",
+  "@llmProfilesAddButton": {
+    "description": "Кнопка добавления LLM-профиля"
+  },
+  "llmProfilesEditTitle": "Редактировать профиль",
+  "@llmProfilesEditTitle": {
+    "description": "Заголовок редактирования LLM-профиля"
+  },
+  "llmProfilesAddTitle": "Добавить профиль",
+  "@llmProfilesAddTitle": {
+    "description": "Заголовок добавления LLM-профиля"
+  },
+  "llmProfilesDeleteConfirm": "Удалить профиль «{name}»?",
+  "@llmProfilesDeleteConfirm": {
+    "description": "Подтверждение удаления LLM-профиля",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "llmProfilesEdit": "Редактировать",
+  "@llmProfilesEdit": {
+    "description": "Пункт меню Редактировать для LLM-профиля"
+  },
+  "llmProfilesDelete": "Удалить",
+  "@llmProfilesDelete": {
+    "description": "Пункт меню Удалить для LLM-профиля"
+  },
+  "llmProfilesDeleteInUse": "Этот профиль используется доменами: {domains}. Удаление не удалит профиль из доменов.",
+  "@llmProfilesDeleteInUse": {
+    "description": "Предупреждение что профиль используется доменами",
+    "placeholders": {
+      "domains": {"type": "String"}
+    }
+  },
+  "profileSaved": "Профиль сохранён",
+  "@profileSaved": {
+    "description": "SnackBar после сохранения LLM-профиля"
+  },
+  "llmProfileNameLabel": "Имя профиля",
+  "@llmProfileNameLabel": {
+    "description": "Метка поля имени LLM-профиля"
+  },
+  "llmProfileNameHint": "например, GigaChat-3-Ultra",
+  "@llmProfileNameHint": {
+    "description": "Подсказка поля имени профиля"
+  },
+  "llmProfileNameRequired": "Введите имя профиля",
+  "@llmProfileNameRequired": {
+    "description": "Ошибка валидации пустого имени профиля"
+  },
+  "llmProfileModelRequired": "Введите модель",
+  "@llmProfileModelRequired": {
+    "description": "Ошибка валидации пустой модели"
+  },
+  "llmProfileClientIdRequired": "Введите Client ID",
+  "@llmProfileClientIdRequired": {
+    "description": "Ошибка валидации пустого Client ID"
+  },
+  "llmProfileClientSecretRequired": "Введите Client Secret",
+  "@llmProfileClientSecretRequired": {
+    "description": "Ошибка валидации пустого Client Secret"
+  },
+  "llmProfileApiKeyRequired": "Введите API-ключ",
+  "@llmProfileApiKeyRequired": {
+    "description": "Ошибка валидации пустого API-ключа"
+  },
+  "llmProfileProviderLabel": "Провайдер",
+  "@llmProfileProviderLabel": {
+    "description": "Метка выбора провайдера LLM-профиля"
+  },
+  "llmProfileModelLabel": "Модель",
+  "@llmProfileModelLabel": {
+    "description": "Метка поля модели LLM-профиля"
+  },
+  "llmProfileApiKeyLabel": "API-ключ",
+  "@llmProfileApiKeyLabel": {
+    "description": "Метка поля API-ключа LLM-профиля"
+  },
+  "llmProfileApiKeyHint": "sk-... или clientId:clientSecret для GigaChat",
+  "@llmProfileApiKeyHint": {
+    "description": "Подсказка поля API-ключа"
+  },
+  "llmProfileGigaChatClientIdLabel": "Client ID",
+  "@llmProfileGigaChatClientIdLabel": {
+    "description": "Метка поля Client ID для GigaChat"
+  },
+  "llmProfileGigaChatClientSecretLabel": "Client Secret",
+  "@llmProfileGigaChatClientSecretLabel": {
+    "description": "Метка поля Client Secret для GigaChat"
+  },
+  "llmProfileBaseUrlLabel": "Base URL",
+  "@llmProfileBaseUrlLabel": {
+    "description": "Метка поля Base URL LLM-профиля"
+  },
+  "llmProfileUseRetrievalLabel": "Использовать retrieval (RAG)",
+  "@llmProfileUseRetrievalLabel": {
+    "description": "Метка переключателя retrieval LLM-профиля"
+  },
+  "llmProfilesNoProfiles": "Нет профилей",
+  "@llmProfilesNoProfiles": {
+    "description": "Сообщение пустого списка LLM-профилей"
+  },
+  "llmProfilesNoProfilesHint": "Добавьте LLM-профиль, чтобы подключиться к провайдеру",
+  "@llmProfilesNoProfilesHint": {
+    "description": "Подсказка пустого списка LLM-профилей"
+  },
+
+  "setupRequiredDomain": "Активный домен не выбран",
+  "@setupRequiredDomain": {
+    "description": "Ошибка когда нет активного домена"
+  },
+  "setupRequiredProfile": "К домену не привязан LLM-профиль",
+  "@setupRequiredProfile": {
+    "description": "Ошибка когда у домена нет LLM-профиля"
+  },
+  "setupRequiredMessage": "Настройте домен и LLM-профиль в настройках перед отправкой сообщений.",
+  "@setupRequiredMessage": {
+    "description": "Общая ошибка настройки для чата"
+  },
+  "setupRequiredGoToSettings": "Перейти в настройки",
+
+  "refreshModelsTooltip": "Обновить модели",
+  "@refreshModelsTooltip": {
+    "description": "Подсказка кнопки обновления моделей"
+  },
+  "refreshModelsLoading": "Загрузка моделей...",
+  "@refreshModelsLoading": {
+    "description": "Индикатор загрузки моделей"
+  },
+  "refreshModelsError": "Ошибка загрузки моделей: {error}",
+  "@refreshModelsError": {
+    "description": "Сообщение об ошибке при обновлении моделей",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "refreshModelsNoKey": "Введите API-ключ для загрузки списка моделей",
+  "@refreshModelsNoKey": {
+    "description": "Сообщение когда API-ключ пуст"
+  },
+  "refreshModelsUnsupported": "Список моделей недоступен для этого провайдера, введите модель вручную"
 }

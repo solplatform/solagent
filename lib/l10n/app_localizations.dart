@@ -1258,6 +1258,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'File from history is no longer available (provider: {providerName}). Please attach the file again.'**
   String attachmentExpiredMessage(String providerName);
+
+  /// Settings tab: General
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsTabGeneral;
+
+  /// Settings tab: Domains
+  ///
+  /// In en, this message translates to:
+  /// **'Domains'**
+  String get settingsTabDomains;
+
+  /// Settings tab: LLM Profiles
+  ///
+  /// In en, this message translates to:
+  /// **'LLM Profiles'**
+  String get settingsTabLlmProfiles;
+
+  /// Add domain FAB label
+  ///
+  /// In en, this message translates to:
+  /// **'Add domain'**
+  String get domainsAddButton;
+
+  /// Edit domain dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit domain'**
+  String get domainsEditTitle;
+
+  /// Add domain dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Add domain'**
+  String get domainsAddTitle;
+
+  /// Delete domain confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Delete domain \"{name}\"?'**
+  String domainsDeleteConfirm(String name);
+
+  /// Edit menu item for domain
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get domainsEdit;
+
+  /// Delete menu item for domain
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get domainsDelete;
+
+  /// Domain display name field label
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get domainsNameLabel;
+
+  /// Domain display name hint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Flexisip'**
+  String get domainsNameHint;
+
+  /// Domain value field label
+  ///
+  /// In en, this message translates to:
+  /// **'Value (for /api/chat)'**
+  String get domainsValueLabel;
+
+  /// Domain value hint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. flexisip'**
+  String get domainsValueHint;
+
+  /// Domain LLM profile binding dropdown label
+  ///
+  /// In en, this message translates to:
+  /// **'LLM Profile'**
+  String get domainsLlmProfileLabel;
+
+  /// No LLM profile selected
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get domainsLlmProfileNone;
+
+  /// Set domain as active
+  ///
+  /// In en, this message translates to:
+  /// **'Set as active'**
+  String get domainsSetActive;
+
+  /// Active domain indicator
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get domainsActiveLabel;
+
+  /// Empty domains list message
+  ///
+  /// In en, this message translates to:
+  /// **'No domains yet'**
+  String get domainsNoDomains;
+
+  /// Empty domains list hint
+  ///
+  /// In en, this message translates to:
+  /// **'Add a domain to start using RAG'**
+  String get domainsNoDomainsHint;
+
+  /// SnackBar after saving a domain
+  ///
+  /// In en, this message translates to:
+  /// **'Domain saved'**
+  String get domainSaved;
+
+  /// Add LLM profile FAB label
+  ///
+  /// In en, this message translates to:
+  /// **'Add profile'**
+  String get llmProfilesAddButton;
+
+  /// Edit LLM profile dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get llmProfilesEditTitle;
+
+  /// Add LLM profile dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Add profile'**
+  String get llmProfilesAddTitle;
+
+  /// Delete LLM profile confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile \"{name}\"?'**
+  String llmProfilesDeleteConfirm(String name);
+
+  /// Edit menu item for LLM profile
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get llmProfilesEdit;
+
+  /// Delete menu item for LLM profile
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get llmProfilesDelete;
+
+  /// Warning that profile is in use by domains
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is used by: {domains}. Deleting will not remove the profile from domains.'**
+  String llmProfilesDeleteInUse(String domains);
+
+  /// SnackBar after saving an LLM profile
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved'**
+  String get profileSaved;
+
+  /// LLM profile name field label
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name'**
+  String get llmProfileNameLabel;
+
+  /// LLM profile name hint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. GigaChat-3-Ultra'**
+  String get llmProfileNameHint;
+
+  /// Validation error for empty profile name
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name is required'**
+  String get llmProfileNameRequired;
+
+  /// Validation error for empty model
+  ///
+  /// In en, this message translates to:
+  /// **'Model is required'**
+  String get llmProfileModelRequired;
+
+  /// Validation error for empty Client ID
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID is required'**
+  String get llmProfileClientIdRequired;
+
+  /// Validation error for empty Client Secret
+  ///
+  /// In en, this message translates to:
+  /// **'Client Secret is required'**
+  String get llmProfileClientSecretRequired;
+
+  /// Validation error for empty API key
+  ///
+  /// In en, this message translates to:
+  /// **'API key is required'**
+  String get llmProfileApiKeyRequired;
+
+  /// LLM profile provider dropdown label
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get llmProfileProviderLabel;
+
+  /// LLM profile model field label
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get llmProfileModelLabel;
+
+  /// LLM profile API key field label
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get llmProfileApiKeyLabel;
+
+  /// LLM profile API key hint
+  ///
+  /// In en, this message translates to:
+  /// **'sk-... or clientId:clientSecret for GigaChat'**
+  String get llmProfileApiKeyHint;
+
+  /// GigaChat Client ID field label
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get llmProfileGigaChatClientIdLabel;
+
+  /// GigaChat Client Secret field label
+  ///
+  /// In en, this message translates to:
+  /// **'Client Secret'**
+  String get llmProfileGigaChatClientSecretLabel;
+
+  /// LLM profile base URL field label
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get llmProfileBaseUrlLabel;
+
+  /// LLM profile retrieval toggle label
+  ///
+  /// In en, this message translates to:
+  /// **'Use retrieval (RAG)'**
+  String get llmProfileUseRetrievalLabel;
+
+  /// Empty LLM profiles list message
+  ///
+  /// In en, this message translates to:
+  /// **'No profiles yet'**
+  String get llmProfilesNoProfiles;
+
+  /// Empty LLM profiles list hint
+  ///
+  /// In en, this message translates to:
+  /// **'Add an LLM profile to connect to a provider'**
+  String get llmProfilesNoProfilesHint;
+
+  /// Error when no active domain is set
+  ///
+  /// In en, this message translates to:
+  /// **'No active domain selected'**
+  String get setupRequiredDomain;
+
+  /// Error when domain has no LLM profile
+  ///
+  /// In en, this message translates to:
+  /// **'No LLM profile linked to domain'**
+  String get setupRequiredProfile;
+
+  /// General setup required error for chat
+  ///
+  /// In en, this message translates to:
+  /// **'Configure a domain and LLM profile in Settings before sending messages.'**
+  String get setupRequiredMessage;
+
+  /// No description provided for @setupRequiredGoToSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Settings'**
+  String get setupRequiredGoToSettings;
+
+  /// Tooltip for the refresh models button
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh models'**
+  String get refreshModelsTooltip;
+
+  /// Loading indicator for model refresh
+  ///
+  /// In en, this message translates to:
+  /// **'Loading models...'**
+  String get refreshModelsLoading;
+
+  /// Error message when model refresh fails
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading models: {error}'**
+  String refreshModelsError(String error);
+
+  /// Message when API key is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an API key to load the models list'**
+  String get refreshModelsNoKey;
+
+  /// No description provided for @refreshModelsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Models list is unavailable for this provider, enter the model manually'**
+  String get refreshModelsUnsupported;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

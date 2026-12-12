@@ -11,11 +11,15 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/exceptions.dart';
 import '../../core/network/api_provider.dart';
+import '../../data/active_domain_store.dart';
+import '../../data/domain_store.dart';
+import '../../data/llm_profile_store.dart';
 import '../../data/chat_history_store.dart';
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
-import '../../features/settings/settings_provider.dart';
 import '../../l10n/l10n.dart';
+import '../../models/domain.dart';
+import '../../models/llm_profile.dart';
 import '../../models/server_profile.dart';
 import '../../ssh/host_key_store.dart';
 import '../../ssh/key_storage.dart';
@@ -357,7 +361,49 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     }
     if (_isProcessing) return;
 
-    final settings = ref.read(settingsProvider);
+    // Читаем activeDomainId → domain → profile → apiKey
+    final activeStore = ref.read(activeDomainStoreProvider);
+    final domainStore = ref.read(domainStoreProvider);
+    final llmStore = ref.read(llmProfileStoreProvider);
+
+    final activeDomainId = await activeStore.getActiveDomainId();
+    if (activeDomainId == null) {
+      _addErrorMessage('setupRequiredMessage');
+      return;
+    }
+
+    Domain? domain;
+    try {
+      domain = await domainStore.getById(activeDomainId);
+    } catch (_) {
+      domain = null;
+    }
+    if (domain == null) {
+      _addErrorMessage('setupRequiredDomain');
+      return;
+    }
+
+    if (domain.llmProfileId == null) {
+      _addErrorMessage('setupRequiredProfile');
+      return;
+    }
+
+    LlmProfile? profile;
+    try {
+      profile = await llmStore.getById(domain.llmProfileId!);
+    } catch (_) {
+      profile = null;
+    }
+    if (profile == null) {
+      _addErrorMessage('setupRequiredProfile');
+      return;
+    }
+
+    final apiKey = await llmStore.getApiKey(profile.id);
+    if (apiKey == null || apiKey.trim().isEmpty) {
+      _addErrorMessage('setupRequiredMessage');
+      return;
+    }
 
     // Если есть новый прикреплённый файл — загружаем его
     String? attachmentId;
@@ -365,7 +411,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     String? fileNameForDisplay;
     if (_attachedFileBytes != null) {
       try {
-        final factory = AttachmentFactory(dio: ref.read(dioProvider), settings: settings);
+        final factory = AttachmentFactory(
+          dio: ref.read(dioProvider),
+          llmProfile: profile,
+          apiKey: apiKey,
+        );
         final uploader = factory.createUploader();
         attachmentId = await uploader.upload(
           _attachedFileBytes!,
@@ -407,7 +457,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     setState(() => _isProcessing = true);
     try {
       final provider = AgentProvider(
-        chatService: _chatService, sshService: _sshService!, settings: settings,
+        chatService: _chatService,
+        sshService: _sshService!,
+        profile: profile,
+        apiKey: apiKey,
         backendService: BackendService(),
       );
 

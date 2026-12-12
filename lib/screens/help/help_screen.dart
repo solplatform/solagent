@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:sol_agent/features/settings/settings_provider.dart';
 import 'package:sol_agent/l10n/app_localizations.dart';
 
 /// Help / About screen explaining the app's work modes, RAG, tools, and HITL.
@@ -12,7 +11,6 @@ class HelpScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final domain = ref.watch(settingsProvider.select((s) => s.domain));
 
     return Scaffold(
       appBar: AppBar(
@@ -64,7 +62,7 @@ class HelpScreen extends ConsumerWidget {
                   theme: theme,
                   icon: Icons.menu_book,
                   title: '',
-                  body: l10n.helpRagDesc(domain),
+                  body: l10n.helpRagDesc('Flexisip'),
                 ),
               ],
             ),

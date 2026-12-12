@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'data/domain_store.dart';
 
 /// Точка входа приложения SolAgent.
 ///
@@ -9,9 +10,12 @@ import 'app.dart';
 ///
 /// Флаги запуска:
 ///   --dart-define=OPEN_SETTINGS=true — сразу открыть экран настроек (для тестирования)
-void main() {
+void main() async {
   const rawDefine = String.fromEnvironment('OPEN_SETTINGS');
   const openSettings = rawDefine == 'true';
+
+  // Инициализация: создать дефолтный домен, если список пуст
+  await DomainStore().ensureDefaultDomain();
 
   runApp(
     ProviderScope(

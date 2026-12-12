@@ -2,8 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_provider.dart';
+import '../../data/active_domain_store.dart';
+import '../../data/domain_store.dart';
+import '../../data/llm_profile_store.dart';
 import '../../data/chat_history_store.dart' as store;
 import '../../features/settings/settings_provider.dart';
+import '../../models/domain.dart';
+import '../../models/llm_profile.dart';
 import '../../prompts/agent_prompts.dart';
 import '../../services/attachment/attachment_factory.dart';
 import 'backend_service.dart';
@@ -133,27 +138,64 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final trimmed = text.trim();
     if (trimmed.isEmpty && state.attachedFileContent == null) return;
 
-    final settings = _ref.read(settingsProvider);
+    // Читаем activeDomainId → domain → profile → apiKey
+    final activeStore = _ref.read(activeDomainStoreProvider);
+    final domainStore = _ref.read(domainStoreProvider);
+    final llmStore = _ref.read(llmProfileStoreProvider);
 
-    if (settings.apiKey.trim().isEmpty) {
-      _addErrorMessage('Please set an API key in Settings first.');
+    final activeDomainId = await activeStore.getActiveDomainId();
+    if (activeDomainId == null) {
+      _addErrorMessage('setupRequiredMessage');
       return;
     }
 
-    if (settings.baseUrl.trim().isEmpty) {
-      _addErrorMessage('Base URL is not set.');
+    Domain? domain;
+    try {
+      domain = await domainStore.getById(activeDomainId);
+    } catch (_) {
+      domain = null;
+    }
+    if (domain == null) {
+      _addErrorMessage('setupRequiredDomain');
       return;
     }
+
+    if (domain.llmProfileId == null) {
+      _addErrorMessage('setupRequiredProfile');
+      return;
+    }
+
+    LlmProfile? profile;
+    try {
+      profile = await llmStore.getById(domain.llmProfileId!);
+    } catch (_) {
+      profile = null;
+    }
+    if (profile == null) {
+      _addErrorMessage('setupRequiredProfile');
+      return;
+    }
+
+    final apiKey = await llmStore.getApiKey(profile.id);
+    if (apiKey == null || apiKey.trim().isEmpty) {
+      _addErrorMessage('setupRequiredMessage');
+      return;
+    }
+
+    // Получаем preset по providerId для baseUrl
+    final preset = builtInPresets.firstWhere(
+      (p) => p.id == profile!.providerId,
+      orElse: () => builtInPresets.first,
+    );
+    final effectiveBaseUrl = preset.baseUrl;
 
     final hasFile = state.attachedFileContent != null;
     final fileContent = state.attachedFileContent;
 
-    // Текст, который увидит пользователь в истории (короткий)
     final displayText = hasFile
         ? '${fileContent!.split('\n').first}\n\n$trimmed'.trim()
         : trimmed;
 
-    // Сообщение пользователя в историю (короткое)
     final userMessage = ChatMessage(
       text: displayText,
       role: MessageRole.user,
@@ -170,20 +212,18 @@ class ChatNotifier extends StateNotifier<ChatState> {
       String promptForLlm;
       String? newAttachmentId;
 
-      if (settings.useRetrieval) {
+      if (profile.useRetrieval) {
         // === Retrieval mode: бэкенд → chunks → LLM ===
         try {
           final result = await _backendService.retrieve(
-            domain: settings.domain,
+            domain: domain.value,
             question: trimmed,
           );
 
           if (result.chunks.isEmpty) {
-            // Нет chunks — fallback на прямой LLM
             promptForLlm = trimmed;
             _addInfoMessage('No chunks retrieved from backend. Sending direct to LLM.');
           } else {
-            // Формируем контекст из chunks
             final context = result.chunks
                 .map((c) => c['text'] as String? ?? '')
                 .where((t) => t.isNotEmpty)
@@ -194,22 +234,20 @@ class ChatNotifier extends StateNotifier<ChatState> {
                 .replaceAll('{question}', trimmed);
           }
         } catch (e) {
-          // Бэкенд недоступен — fallback на прямой LLM
           final errorText = e.toString().replaceFirst('Exception: ', '');
           _addInfoMessage('Backend unavailable ($errorText). Sending direct to LLM.');
           promptForLlm = trimmed;
         }
       } else {
-        // === Direct mode: как раньше, напрямую в LLM ===
         promptForLlm = trimmed;
       }
 
-      // Загружаем файл через AttachmentUploader, если есть новый файл
       if (hasFile) {
         try {
           final factory = AttachmentFactory(
             dio: _ref.read(dioProvider),
-            settings: settings,
+            llmProfile: profile,
+            apiKey: apiKey,
           );
           final uploader = factory.createUploader();
           newAttachmentId = await uploader.upload(
@@ -223,11 +261,9 @@ class ChatNotifier extends StateNotifier<ChatState> {
           newAttachmentId = null;
         }
       } else {
-        // Нет нового файла — берём attachmentId из последнего user-сообщения
         newAttachmentId = _findLastAttachmentId();
       }
 
-      // Формируем историю для LLM
       final List<Map<String, dynamic>> history = state.messages
           .where((m) => !m.isError)
           .map((m) => <String, dynamic>{
@@ -236,17 +272,16 @@ class ChatNotifier extends StateNotifier<ChatState> {
               })
           .toList();
 
-      // Заменяем последнее сообщение на версию с attachment (если есть attachmentId)
       if (history.isNotEmpty && newAttachmentId != null) {
         final factory = AttachmentFactory(
           dio: _ref.read(dioProvider),
-          settings: settings,
+          llmProfile: profile,
+          apiKey: apiKey,
         );
         final builder = factory.createMessageBuilder();
         final builtMessage = builder.buildUserMessage(promptForLlm, attachmentId: newAttachmentId);
         history[history.length - 1] = builtMessage;
       } else if (history.isNotEmpty) {
-        // Нет attachment — просто заменяем prompt
         history[history.length - 1] = {
           'role': 'user',
           'content': promptForLlm,
@@ -255,10 +290,10 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
       final response = await _chatService.sendMessage(
         messages: history,
-        apiKey: settings.apiKey,
-        model: settings.model.isEmpty ? 'gpt-4o' : settings.model,
-        baseUrl: settings.baseUrl,
-        provider: settings.provider,
+        apiKey: apiKey,
+        model: profile.model.isEmpty ? 'gpt-4o' : profile.model,
+        baseUrl: effectiveBaseUrl,
+        providerId: profile.providerId,
       );
 
       final assistantMessage = ChatMessage(
@@ -267,7 +302,6 @@ class ChatNotifier extends StateNotifier<ChatState> {
         timestamp: DateTime.now(),
       );
 
-      // Сохраняем attachmentId в последнее user-сообщение
       if (newAttachmentId != null && state.messages.isNotEmpty) {
         final lastIdx = state.messages.length - 1;
         final lastMsg = state.messages[lastIdx];

@@ -611,4 +611,174 @@ class AppLocalizationsEn extends AppLocalizations {
   String attachmentExpiredMessage(String providerName) {
     return 'File from history is no longer available (provider: $providerName). Please attach the file again.';
   }
+
+  @override
+  String get settingsTabGeneral => 'General';
+
+  @override
+  String get settingsTabDomains => 'Domains';
+
+  @override
+  String get settingsTabLlmProfiles => 'LLM Profiles';
+
+  @override
+  String get domainsAddButton => 'Add domain';
+
+  @override
+  String get domainsEditTitle => 'Edit domain';
+
+  @override
+  String get domainsAddTitle => 'Add domain';
+
+  @override
+  String domainsDeleteConfirm(String name) {
+    return 'Delete domain \"$name\"?';
+  }
+
+  @override
+  String get domainsEdit => 'Edit';
+
+  @override
+  String get domainsDelete => 'Delete';
+
+  @override
+  String get domainsNameLabel => 'Display name';
+
+  @override
+  String get domainsNameHint => 'e.g. Flexisip';
+
+  @override
+  String get domainsValueLabel => 'Value (for /api/chat)';
+
+  @override
+  String get domainsValueHint => 'e.g. flexisip';
+
+  @override
+  String get domainsLlmProfileLabel => 'LLM Profile';
+
+  @override
+  String get domainsLlmProfileNone => 'None';
+
+  @override
+  String get domainsSetActive => 'Set as active';
+
+  @override
+  String get domainsActiveLabel => 'Active';
+
+  @override
+  String get domainsNoDomains => 'No domains yet';
+
+  @override
+  String get domainsNoDomainsHint => 'Add a domain to start using RAG';
+
+  @override
+  String get domainSaved => 'Domain saved';
+
+  @override
+  String get llmProfilesAddButton => 'Add profile';
+
+  @override
+  String get llmProfilesEditTitle => 'Edit profile';
+
+  @override
+  String get llmProfilesAddTitle => 'Add profile';
+
+  @override
+  String llmProfilesDeleteConfirm(String name) {
+    return 'Delete profile \"$name\"?';
+  }
+
+  @override
+  String get llmProfilesEdit => 'Edit';
+
+  @override
+  String get llmProfilesDelete => 'Delete';
+
+  @override
+  String llmProfilesDeleteInUse(String domains) {
+    return 'This profile is used by: $domains. Deleting will not remove the profile from domains.';
+  }
+
+  @override
+  String get profileSaved => 'Profile saved';
+
+  @override
+  String get llmProfileNameLabel => 'Profile name';
+
+  @override
+  String get llmProfileNameHint => 'e.g. GigaChat-3-Ultra';
+
+  @override
+  String get llmProfileNameRequired => 'Profile name is required';
+
+  @override
+  String get llmProfileModelRequired => 'Model is required';
+
+  @override
+  String get llmProfileClientIdRequired => 'Client ID is required';
+
+  @override
+  String get llmProfileClientSecretRequired => 'Client Secret is required';
+
+  @override
+  String get llmProfileApiKeyRequired => 'API key is required';
+
+  @override
+  String get llmProfileProviderLabel => 'Provider';
+
+  @override
+  String get llmProfileModelLabel => 'Model';
+
+  @override
+  String get llmProfileApiKeyLabel => 'API Key';
+
+  @override
+  String get llmProfileApiKeyHint => 'sk-... or clientId:clientSecret for GigaChat';
+
+  @override
+  String get llmProfileGigaChatClientIdLabel => 'Client ID';
+
+  @override
+  String get llmProfileGigaChatClientSecretLabel => 'Client Secret';
+
+  @override
+  String get llmProfileBaseUrlLabel => 'Base URL';
+
+  @override
+  String get llmProfileUseRetrievalLabel => 'Use retrieval (RAG)';
+
+  @override
+  String get llmProfilesNoProfiles => 'No profiles yet';
+
+  @override
+  String get llmProfilesNoProfilesHint => 'Add an LLM profile to connect to a provider';
+
+  @override
+  String get setupRequiredDomain => 'No active domain selected';
+
+  @override
+  String get setupRequiredProfile => 'No LLM profile linked to domain';
+
+  @override
+  String get setupRequiredMessage => 'Configure a domain and LLM profile in Settings before sending messages.';
+
+  @override
+  String get setupRequiredGoToSettings => 'Go to Settings';
+
+  @override
+  String get refreshModelsTooltip => 'Refresh models';
+
+  @override
+  String get refreshModelsLoading => 'Loading models...';
+
+  @override
+  String refreshModelsError(String error) {
+    return 'Error loading models: $error';
+  }
+
+  @override
+  String get refreshModelsNoKey => 'Enter an API key to load the models list';
+
+  @override
+  String get refreshModelsUnsupported => 'Models list is unavailable for this provider, enter the model manually';
 }
