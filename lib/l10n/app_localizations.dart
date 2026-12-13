@@ -1630,6 +1630,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Regular chat: injects KB context. Agent chat: LLM can call retrieve_knowledge. Disabled — no RAG anywhere, retrieve_knowledge unavailable in agent chat.'**
   String get useRetrievalSubtitle;
+
+  /// Tooltip for the install button in agent chat AppBar
+  ///
+  /// In en, this message translates to:
+  /// **'Install domain'**
+  String get agentInstallTooltip;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

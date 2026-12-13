@@ -805,4 +805,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get useRetrievalSubtitle => 'Обычный чат: подставляет контекст из БЗ. Чат с агентом: LLM вызывает retrieve_knowledge. Выключено — RAG нигде не используется, retrieve_knowledge недоступен.';
+
+  @override
+  String get agentInstallTooltip => 'Установить домен';
 }

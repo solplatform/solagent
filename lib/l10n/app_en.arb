@@ -1106,5 +1106,9 @@
   "useRetrievalSubtitle": "Regular chat: injects KB context. Agent chat: LLM can call retrieve_knowledge. Disabled — no RAG anywhere, retrieve_knowledge unavailable in agent chat.",
   "@useRetrievalSubtitle": {
     "description": "Subtitle explaining the useRetrieval toggle behavior"
+  },
+  "agentInstallTooltip": "Install domain",
+  "@agentInstallTooltip": {
+    "description": "Tooltip for the install button in agent chat AppBar"
   }
 }

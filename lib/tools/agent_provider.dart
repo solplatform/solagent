@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/active_domain_store.dart';
+import '../../data/domain_store.dart';
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
 import '../../features/settings/settings_provider.dart';
@@ -139,8 +141,10 @@ class AgentProvider {
   /// [privateKeyPem] — PEM-ключ для SSH (если null — будет запрошен из keyStorage).
   /// [onUnknownHostKey] — колбэк для верификации хостового ключа.
   /// [onHostKeyMismatch] — колбэк при несовпадении хостового ключа.
+  /// [domain] — домен для RAG (если null — берётся из ActiveDomainStore).
   /// [attachmentId] — идентификатор загруженного файла (если есть).
   /// [mimeType] — MIME-тип attachment.
+  /// [systemPromptOverride] — кастомный системный промпт (если null — используется AgentPrompts.systemPrompt/systemPromptNoRag).
   ///
   /// Возвращает [AgentResult]. События отправляются в [onEvent].
   Future<AgentResult> processQuestionWithServer({
@@ -154,6 +158,7 @@ class AgentProvider {
     String? domain,
     String? attachmentId,
     String? mimeType,
+    String? systemPromptOverride,
   }) async {
     return _processQuestionInternal(
       question,
@@ -166,6 +171,7 @@ class AgentProvider {
       domain: domain,
       attachmentId: attachmentId,
       mimeType: mimeType,
+      systemPromptOverride: systemPromptOverride,
     );
   }
 
@@ -181,14 +187,15 @@ class AgentProvider {
     String? domain,
     String? attachmentId,
     String? mimeType,
+    String? systemPromptOverride,
   }) async {
     final stopwatch = Stopwatch()..start();
     final domainValue = domain ?? '';
 
-    // System prompt for agent — выбираем в зависимости от RAG
-    final systemPrompt = _ragEnabled
+    // System prompt for agent — выбираем в зависимости от RAG или используем override
+    final systemPrompt = systemPromptOverride ?? (_ragEnabled
         ? AgentPrompts.systemPrompt
-        : AgentPrompts.systemPromptNoRag;
+        : AgentPrompts.systemPromptNoRag);
 
     // История сообщений: system + user
     final messages = <Map<String, dynamic>>[
@@ -244,9 +251,57 @@ class AgentProvider {
 
       // На первой итерации — принудительный RAG для вопросов о знаниях
       if (_ragEnabled && iteration == 1 && _isKnowledgeQuestion(question)) {
+        // Берём домен из ActiveDomainStore, а не из аргумента (который может быть "")
+        String? activeDomainId;
+        try {
+          activeDomainId = await ActiveDomainStore().getActiveDomainId();
+        } catch (_) {}
+
+        if (activeDomainId == null || activeDomainId.isEmpty) {
+          // Нет активного домена — не вызываем RAG, сообщаем LLM
+          final noDomainResult = ToolCallResult(
+            toolCallId: '',
+            toolName: 'retrieve_knowledge',
+            arguments: {'domain': '', 'question': question},
+            output: '',
+            error: 'No active domain selected. Please select a domain in settings.',
+            success: false,
+          );
+          toolCallResults.add(noDomainResult);
+
+          final ragToolCallId = const Uuid().v4();
+          messages.add({
+            'role': 'assistant',
+            'function_call': {
+              'id': ragToolCallId,
+              'name': 'retrieve_knowledge',
+              'arguments': {'domain': '', 'question': question},
+            },
+          });
+          messages.add({
+            'role': 'function',
+            'name': 'retrieve_knowledge',
+            'content': jsonEncode({
+              'result': 'No active domain selected. Please select a domain in settings.',
+            }),
+          });
+          debugPrint(
+            '[Agent] Forced retrieve_knowledge skipped: no active domain',
+          );
+          continue;
+        }
+
+        String activeDomainValue = '';
+        try {
+          final domain = await DomainStore().getById(activeDomainId);
+          activeDomainValue = domain?.value ?? '';
+        } catch (e) {
+          debugPrint('[Agent] DomainStore getById failed: $e');
+        }
+
         final ragResult = await _executeRetrieveKnowledge(
-          {'domain': domainValue, 'question': question},
-          domainValue,
+          {'domain': activeDomainValue, 'question': question},
+          activeDomainValue,
         );
         toolCallResults.add(ragResult);
 
@@ -257,7 +312,7 @@ class AgentProvider {
           'function_call': {
             'id': ragToolCallId,
             'name': 'retrieve_knowledge',
-            'arguments': {'domain': domainValue, 'question': question},
+            'arguments': {'domain': activeDomainValue, 'question': question},
           },
         });
         messages.add({
@@ -270,7 +325,7 @@ class AgentProvider {
           }),
         });
         debugPrint(
-          '[Agent] Forced retrieve_knowledge on iteration 1: success=${ragResult.success}',
+          '[Agent] Forced retrieve_knowledge on iteration 1: domain="$activeDomainValue" success=${ragResult.success}',
         );
         // Продолжаем цикл — LLM увидит chunks
         continue;
@@ -333,6 +388,9 @@ class AgentProvider {
             );
             final localizedError =
                 'Инструмент `${toolCall.name}` уже вызывался с такими аргументами. Сервис временно недоступен, попробуйте позже.';
+            if (onEvent != null) {
+              onEvent(ErrorEvent(message: localizedError));
+            }
             return AgentResult(
               finalAnswer: localizedError,
               toolCallResults: toolCallResults,
@@ -400,6 +458,9 @@ class AgentProvider {
               final localizedError =
                   'База знаний (RAG) временно недоступна (ошибка: ${ragResult.error ?? ragResult.output}). Попробуйте позже или проверьте бэкенд.';
               debugPrint('[Agent] Returning RAG error answer: $localizedError');
+              if (onEvent != null) {
+                onEvent(ErrorEvent(message: localizedError));
+              }
               return AgentResult(
                 finalAnswer: localizedError,
                 toolCallResults: toolCallResults,
@@ -456,6 +517,9 @@ class AgentProvider {
                 );
                 final localizedError =
                     'Сервис временно недоступен (ошибка: ${errResult.error}). Попробуйте позже.';
+                if (onEvent != null) {
+                  onEvent(ErrorEvent(message: localizedError));
+                }
                 return AgentResult(
                   finalAnswer: localizedError,
                   toolCallResults: toolCallResults,
@@ -581,6 +645,9 @@ class AgentProvider {
               final localizedError =
                   'Сервис временно недоступен (ошибка: ${result.error ?? result.output}). Попробуйте позже.';
               debugPrint('[Agent] Returning loop breaker answer: $localizedError');
+              if (onEvent != null) {
+                onEvent(ErrorEvent(message: localizedError));
+              }
               return AgentResult(
                 finalAnswer: localizedError,
                 toolCallResults: toolCallResults,

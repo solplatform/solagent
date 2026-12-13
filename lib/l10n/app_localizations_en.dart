@@ -805,4 +805,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get useRetrievalSubtitle => 'Regular chat: injects KB context. Agent chat: LLM can call retrieve_knowledge. Disabled — no RAG anywhere, retrieve_knowledge unavailable in agent chat.';
+
+  @override
+  String get agentInstallTooltip => 'Install domain';
 }

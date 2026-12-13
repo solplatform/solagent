@@ -29,6 +29,7 @@ import '../../ssh/ssh_errors.dart';
 import '../../services/attachment/attachment_factory.dart';
 import '../../tools/agent_event.dart';
 import '../../tools/agent_provider.dart';
+import '../../prompts/agent_prompts.dart';
 import '../../features/chat/rag_status_provider.dart';
 
 class AgentChatScreen extends ConsumerStatefulWidget {
@@ -507,6 +508,83 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     if (!approved) _addCancelledMessage();
   }
 
+  /// Запустить установщик: installerPrompt с активным доменом.
+  Future<void> _runInstaller(Domain? domain) async {
+    if (domain == null) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.selectDomain),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
+    if (_sshService == null || _connectionState != SshConnectionState.connected) {
+      _addErrorMessage(AppLocalizations.of(context).errorConnectionFailed);
+      return;
+    }
+
+    // Читаем LLM-профиль
+    final llmStore = ref.read(llmProfileStoreProvider);
+    if (domain.llmProfileId == null) {
+      _addErrorMessage('setupRequiredProfile');
+      return;
+    }
+
+    LlmProfile? profile;
+    try {
+      profile = await llmStore.getById(domain.llmProfileId!);
+    } catch (_) {
+      profile = null;
+    }
+    if (profile == null) {
+      _addErrorMessage('setupRequiredProfile');
+      return;
+    }
+
+    final apiKey = await llmStore.getApiKey(profile.id);
+    if (apiKey == null || apiKey.trim().isEmpty) {
+      _addErrorMessage('setupRequiredMessage');
+      return;
+    }
+
+    setState(() => _isProcessing = true);
+    try {
+      // Формируем installerPrompt с подстановкой домена
+      final installerPrompt = AgentPrompts.installerPrompt(
+        domainName: domain.name,
+        domainValue: domain.value,
+      );
+
+      final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
+      final provider = AgentProvider(
+        chatService: _chatService,
+        sshService: _sshService!,
+        profile: profile,
+        apiKey: apiKey,
+        backendService: BackendService(backendUrl),
+        ragEnabled: !ref.read(ragStatusProvider).isNoRag,
+      );
+
+      await provider.processQuestionWithServer(
+        question: 'Install ${domain.name} on this server',
+        profile: widget.profile,
+        sshService: _sshService!,
+        onEvent: _onAgentEvent,
+        privateKeyPem: _privateKey!,
+        onUnknownHostKey: _handleUnknownHostKey,
+        onHostKeyMismatch: _handleHostKeyMismatch,
+        systemPromptOverride: installerPrompt,
+      );
+    } catch (e) {
+      if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
   Future<void> _disconnect() async {
     await _sshService?.dispose();
     if (mounted) setState(() { _sshService = null; _connectionState = SshConnectionState.disconnected; _privateKey = null; });
@@ -961,6 +1039,19 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         ),
         centerTitle: true,
         actions: [
+          FutureBuilder<Domain?>(
+            future: _getActiveDomain(),
+            builder: (ctx, snapshot) {
+              final hasDomain = snapshot.hasData && snapshot.data != null;
+              return IconButton(
+                icon: const Icon(Icons.play_arrow),
+                tooltip: l10n.agentInstallTooltip,
+                onPressed: (_isProcessing || !hasDomain)
+                    ? null
+                    : () => _runInstaller(snapshot.data!),
+              );
+            },
+          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.delete_sweep_outlined),
             tooltip: l10n.clearScreenTooltip,

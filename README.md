@@ -19,6 +19,7 @@ samples, guidance on mobile development, and a full API reference.
 
 - [Adding a New Tool](docs/TOOLS.md) — how to add tools for the agent
 - [Logging](docs/LOGGING.md) — how logging works, log prefixes, debugging "logs not visible"
+- [Installer Mode](docs/INSTALLER_MODE.md) — the "Install" button mode: execution vs Q&A, dynamic domain, HITL, error handling
 
 ## Adding a New Tool
 

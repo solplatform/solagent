@@ -1103,5 +1103,9 @@
   "useRetrievalSubtitle": "Обычный чат: подставляет контекст из БЗ. Чат с агентом: LLM вызывает retrieve_knowledge. Выключено — RAG нигде не используется, retrieve_knowledge недоступен.",
   "@useRetrievalSubtitle": {
     "description": "Пояснение к переключателю useRetrieval"
+  },
+  "agentInstallTooltip": "Установить домен",
+  "@agentInstallTooltip": {
+    "description": "Подсказка для кнопки установки в AppBar чата с агентом"
   }
 }
