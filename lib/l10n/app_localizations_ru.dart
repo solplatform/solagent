@@ -808,4 +808,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get agentInstallTooltip => 'Установить домен';
+
+  @override
+  String agentInstallStarting(Object domainName) {
+    return 'Начинаю установку $domainName...';
+  }
+
+  @override
+  String agentInstallStepsFound(Object count, Object domainName) {
+    return 'Извлечено $count шагов установки для $domainName. Проверьте и выполните каждый шаг.';
+  }
+
+  @override
+  String get agentInstallTitle => 'Шаги установки';
+
+  @override
+  String get agentInstallExit => 'Выйти';
+
+  @override
+  String get agentInstallExecuteStep => 'Выполнить';
+
+  @override
+  String get agentInstallRetry => 'Повтор';
+
+  @override
+  String get agentInstallSkip => 'Пропустить';
+
+  @override
+  String agentInstallStepCompleted(Object step, Object title) {
+    return 'Шаг $step: $title — выполнен успешно.';
+  }
 }

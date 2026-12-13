@@ -1636,6 +1636,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Install domain'**
   String get agentInstallTooltip;
+
+  /// Message shown when installer starts
+  ///
+  /// In en, this message translates to:
+  /// **'Starting installation of {domainName}...'**
+  String agentInstallStarting(Object domainName);
+
+  /// Message shown when steps are extracted from RAG
+  ///
+  /// In en, this message translates to:
+  /// **'{count} installation steps extracted for {domainName}. Review and execute each step.'**
+  String agentInstallStepsFound(Object count, Object domainName);
+
+  /// Title of installer panel
+  ///
+  /// In en, this message translates to:
+  /// **'Installation Steps'**
+  String get agentInstallTitle;
+
+  /// Button to exit installer mode
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get agentInstallExit;
+
+  /// Button to execute a single step
+  ///
+  /// In en, this message translates to:
+  /// **'Execute'**
+  String get agentInstallExecuteStep;
+
+  /// Button to retry a failed step
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get agentInstallRetry;
+
+  /// Button to skip a failed step
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get agentInstallSkip;
+
+  /// Message shown when a step is completed
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — completed successfully.'**
+  String agentInstallStepCompleted(Object step, Object title);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

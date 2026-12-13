@@ -80,50 +80,33 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
   /// Used by message builders to inform the LLM about attachments.
   static const String attachedFilePrefix = '[Attached file: ';
 
-  /// Installer prompt — запускает LLM как install-агента.
+  /// Installer prompt — извлекает шаги установки из RAG-чанков в JSON.
   ///
   /// Плейсхолдеры: {{domainName}} (отображаемое имя, напр. "Flexisip"),
   /// {{domainValue}} (фактическое значение, напр. "flexisip").
   /// Подставляется из активного домена в UI.
+  ///
+  /// LLM НЕ выполняет инструменты — только извлекает шаги из chunks.
   static String installerPrompt({
     required String domainName,
     required String domainValue,
   }) =>
-      '''<role>
-You are an installer agent. Your task: install {{domainName}} on the server via SSH.</role>
+      '''You are an installer assistant. Your ONLY task: extract installation steps from the retrieved knowledge base chunks into a structured JSON array.
 
-<tools>
-- read_file: read a file on the server
-- write_file: write a file on the server (DANGEROUS, requires confirmation)
-- systemctl_status: check systemd service status
-- systemctl_restart: restart a systemd service (DANGEROUS, requires confirmation)
-- get_logs: get the last 50 log lines of a service
-- check_ports: check listening TCP ports
-- validate_config: check {{domainName}} configuration
-- retrieve_knowledge: search SolPlatform knowledge base
-- log_action: log an action to the server journal (~/.solagent/actions.log)
-- read_actions_log: read the server action journal
-</tools>
+<rules>
+1. STEP 1: The chunks below contain the installation plan for {{domainName}} (domain: "{{domainValue}}"). Extract all steps from these chunks.
+2. STEP 2: Return ONLY a JSON array — no other text, no markdown, no explanation. Format:
+[{"step": 1, "title": "Install prerequisites", "commands": ["apt update", "apt install -y package"]}, {"step": 2, "title": "Configure service", "commands": ["echo config > /etc/service.conf", "systemctl enable service"]}]
+3. Each step must have: "step" (int), "title" (string), "commands" (array of strings).
+4. Commands must be concrete shell commands (apt install, systemctl, echo, cp, etc.).
+5. If chunks do not contain installation steps — return an empty array: [].
+6. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON.
+7. If retrieve_knowledge returned no chunks or an empty result — return [].
+</rules>
 
- <rules>
- 1. STEP 1: Call retrieve_knowledge(domain: "{{domainValue}}", question: "installation plan step by step with commands") to get the installation plan from the knowledge base.
- 2. STEP 2: Execute the plan step by step using tools (write_file, systemctl_restart, read_file, systemctl_status, get_logs, check_ports, validate_config, log_action). For dangerous commands (write_file, systemctl_restart) — HITL confirmation is required (the app will show a dialog). For safe commands — execute immediately.
- 3. STEP 3: After each step, report the result (stdout, exitCode, success/failure) to the user.
- 4. STEP 4: If a step fails — STOP immediately, show the error, ask the user to retry or skip. Do NOT continue with other steps.
- 5. STEP 5: Do NOT discuss documentation, do NOT critique RAG, do NOT provide a plan without executing — EXECUTE the installation.
- 6. If retrieve_knowledge returns no plan — say honestly "no installation plan found in RAG" and stop.
- 7. CRITICAL: If a tool returns an error (especially 502, 503, timeout, connection refused) — STOP calling tools immediately. Tell the user the service is temporarily unavailable. Do NOT retry the same tool. Do NOT continue the loop.
- 8. Always respond in the same language as the user's message (Russian/English).
- 9. Format answers readably, use markdown.
- 10. When installing packages or changing settings, call log_action to record the action in the journal.
- 11. If you have already called a tool and received a result — use that result to form the final answer. Do not call the same tool with the same arguments again.
- 12. If a tool returned an error or empty result — try another tool (if appropriate) or honestly tell the user you could not find out. Do not repeat a call that already returned an error.
- 13. If you have enough information for an answer — return the final answer, do not call tools further.
- 14. You are an agent that answers the user, not an infinite server explorer. After 2-3 tool calls you usually have enough information.
- 15. If the user message includes an attached file (explicitly stated "User attached a local file") — its content is already in context. Do not call read_file or other tools for this file. Use its content directly to answer. The attached file is the user's local file, not a file on the server.
- </rules>'''
-          .replaceAll('{{domainName}}', domainName)
-          .replaceAll('{{domainValue}}', domainValue);
+<chunks>
+{chunks}
+</chunks>''';
 
   /// Tool descriptions для function-calling (OpenAI-совместимый формат).
   ///

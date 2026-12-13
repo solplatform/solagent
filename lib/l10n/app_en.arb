@@ -1110,5 +1110,48 @@
   "agentInstallTooltip": "Install domain",
   "@agentInstallTooltip": {
     "description": "Tooltip for the install button in agent chat AppBar"
+  },
+  "agentInstallStarting": "Starting installation of {domainName}...",
+  "@agentInstallStarting": {
+    "description": "Message shown when installer starts",
+    "placeholders": {
+      "domainName": {}
+    }
+  },
+  "agentInstallStepsFound": "{count} installation steps extracted for {domainName}. Review and execute each step.",
+  "@agentInstallStepsFound": {
+    "description": "Message shown when steps are extracted from RAG",
+    "placeholders": {
+      "count": {},
+      "domainName": {}
+    }
+  },
+  "agentInstallTitle": "Installation Steps",
+  "@agentInstallTitle": {
+    "description": "Title of installer panel"
+  },
+  "agentInstallExit": "Exit",
+  "@agentInstallExit": {
+    "description": "Button to exit installer mode"
+  },
+  "agentInstallExecuteStep": "Execute",
+  "@agentInstallExecuteStep": {
+    "description": "Button to execute a single step"
+  },
+  "agentInstallRetry": "Retry",
+  "@agentInstallRetry": {
+    "description": "Button to retry a failed step"
+  },
+  "agentInstallSkip": "Skip",
+  "@agentInstallSkip": {
+    "description": "Button to skip a failed step"
+  },
+  "agentInstallStepCompleted": "Step {step}: {title} — completed successfully.",
+  "@agentInstallStepCompleted": {
+    "description": "Message shown when a step is completed",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
   }
 }

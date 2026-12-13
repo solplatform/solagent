@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -22,6 +23,7 @@ import '../../l10n/l10n.dart';
 import '../../models/domain.dart';
 import '../../models/llm_profile.dart';
 import '../../models/server_profile.dart';
+import '../../models/installer_step.dart';
 import '../../ssh/host_key_store.dart';
 import '../../ssh/key_storage.dart';
 import '../../ssh/ssh_client_service.dart';
@@ -61,6 +63,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   bool _showHitlDialog = false;
   String? _hitlToolName;
   Map<String, dynamic>? _hitlArguments;
+  Completer<bool>? _hitlCompleter; // Для асинхронного ожидания HITL
+
+  /// Installer mode state
+  List<InstallerStep> _installerSteps = [];
+  Map<int, InstallerStepStatus> _installerStepStatuses = {};
+  String? _installerError;
+  bool _isInstalling = false; // true when steps are shown and user is executing
 
   /// Прикреплённый файл (один файл, как на главном экране)
   String? _attachedFileName;
@@ -506,9 +515,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   void _confirmHitl(bool approved) {
     setState(() { _showHitlDialog = false; _hitlToolName = null; _hitlArguments = null; });
     if (!approved) _addCancelledMessage();
+    // Completing the HITL completer if waiting
+    if (_hitlCompleter != null && !_hitlCompleter!.isCompleted) {
+      _hitlCompleter!.complete(approved);
+      _hitlCompleter = null;
+    }
   }
 
-  /// Запустить установщик: installerPrompt с активным доменом.
+  /// Запустить установщик: RAG → LLM извлекает JSON-шаги → UI → SSH execution.
   Future<void> _runInstaller(Domain? domain) async {
     if (domain == null) {
       final l10n = AppLocalizations.of(context);
@@ -550,39 +564,214 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       return;
     }
 
-    setState(() => _isProcessing = true);
+    setState(() {
+      _isProcessing = true;
+      _installerSteps = [];
+      _installerStepStatuses = {};
+      _installerError = null;
+      _isInstalling = false;
+    });
+
     try {
-      // Формируем installerPrompt с подстановкой домена
-      final installerPrompt = AgentPrompts.installerPrompt(
+      final l10n = AppLocalizations.of(context);
+      _addUserMessage(
+        l10n.agentInstallStarting(domain.name),
+        metadata: {'installer': true},
+      );
+
+      // === STEP 1: Retrieve knowledge ===
+      final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
+      final backendService = BackendService(backendUrl);
+
+      final retrieveResult = await backendService.retrieve(
+        domain: domain.value,
+        question: 'installation plan step by step with commands',
+        k: 4,
+      );
+
+      // === STEP 2: Extract steps via LLM ===
+      final chunksText = retrieveResult.chunks
+          .map((c) => (c['text'] as String? ?? '').trim())
+          .where((t) => t.isNotEmpty)
+          .join('\n\n---\n\n');
+
+      final prompt = AgentPrompts.installerPrompt(
         domainName: domain.name,
         domainValue: domain.value,
+      ).replaceAll('{chunks}', chunksText);
+
+      // Get preset for the provider
+      final preset = builtInPresets.firstWhere(
+        (p) => p.id == profile!.providerId,
+        orElse: () => builtInPresets.first,
       );
 
-      final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
-      final provider = AgentProvider(
-        chatService: _chatService,
-        sshService: _sshService!,
-        profile: profile,
+      final chatResponse = await _chatService.sendMessage(
+        messages: [
+          {'role': 'system', 'content': prompt},
+          {'role': 'user', 'content': 'Extract installation steps from the chunks above.'},
+        ],
         apiKey: apiKey,
-        backendService: BackendService(backendUrl),
-        ragEnabled: !ref.read(ragStatusProvider).isNoRag,
+        model: profile!.model.isEmpty ? 'gpt-4o' : profile!.model,
+        baseUrl: preset.baseUrl,
+        providerId: profile!.providerId,
       );
 
-      await provider.processQuestionWithServer(
-        question: 'Install ${domain.name} on this server',
-        profile: widget.profile,
-        sshService: _sshService!,
-        onEvent: _onAgentEvent,
-        privateKeyPem: _privateKey!,
-        onUnknownHostKey: _handleUnknownHostKey,
-        onHostKeyMismatch: _handleHostKeyMismatch,
-        systemPromptOverride: installerPrompt,
+      // Parse JSON from LLM response
+      final jsonResponse = chatResponse.answer.trim();
+      final jsonStr = jsonResponse
+          .replaceAll('```json\n', '')
+          .replaceAll('\n```', '')
+          .replaceAll('```', '')
+          .trim();
+
+      final steps = InstallerStep.fromJsonList(
+        jsonDecode(jsonStr) as List<dynamic>?,
       );
-    } catch (e) {
-      if (mounted) _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
+
+      if (steps.isEmpty) {
+        _addErrorMessage('No installation steps found in knowledge base for "${domain.name}".');
+        setState(() { _isProcessing = false; });
+        return;
+      }
+
+      // Initialize statuses
+      for (final step in steps) {
+        _installerStepStatuses[step.step] = InstallerStepStatus.pending;
+      }
+
+      setState(() {
+        _installerSteps = steps;
+        _isInstalling = true;
+        _isProcessing = false;
+      });
+
+      _addFinalAnswer(
+        l10n.agentInstallStepsFound(steps.length, domain.name),
+      );
+    } on Exception catch (e) {
+      if (mounted) {
+        _addErrorMessage(e.toString().replaceFirst('Exception: ', ''));
+        setState(() { _isProcessing = false; });
+      }
     }
+  }
+
+  /// Выполнить шаг установки через SSH.
+  Future<void> _executeInstallerStep(InstallerStep step) async {
+    if (_sshService == null || _connectionState != SshConnectionState.connected) {
+      return;
+    }
+
+    final l10n = AppLocalizations.of(context);
+
+    setState(() {
+      _installerStepStatuses[step.step] = InstallerStepStatus.running;
+    });
+
+    _addToolCallMessage(
+      'install_step_${step.step}',
+      {'title': step.title, 'commands': step.commands},
+    );
+
+    for (final command in step.commands) {
+      if (!mounted) return;
+
+      // Проверяем, опасная ли команда
+      final isDangerous = _isDangerousCommand(command);
+
+      if (isDangerous) {
+        // HITL для опасных команд
+        setState(() {
+          _showHitlDialog = true;
+          _hitlToolName = 'install_step_${step.step}';
+          _hitlArguments = {'command': command, 'step': step.step};
+        });
+
+        // Ждём подтверждения через диалог
+        final approved = await _waitForHitlConfirmation();
+
+        setState(() {
+          _showHitlDialog = false;
+          _hitlToolName = null;
+          _hitlArguments = null;
+        });
+
+        if (!approved && mounted) {
+          _addCancelledMessage();
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+          });
+          return;
+        }
+      }
+
+      // Выполняем команду через SSH
+      try {
+        final result = await _sshService!.runCommand(command);
+        final success = result.exitCode == 0;
+
+        _addToolResultMessage(
+          'install_step_${step.step}',
+          result.stdout,
+          result.stderr,
+          result.exitCode,
+          success,
+        );
+
+        if (!success && mounted) {
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+            _installerError = 'Command failed: $command\n${result.stdout}${result.stderr}';
+          });
+          return;
+        }
+      } on Exception catch (e) {
+        _addToolResultMessage(
+          'install_step_${step.step}',
+          '',
+          e.toString(),
+          null,
+          false,
+        );
+
+        if (mounted) {
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+            _installerError = e.toString();
+          });
+        }
+        return;
+      }
+    }
+
+    // Все команды шага выполнены успешно
+    if (mounted) {
+      setState(() {
+        _installerStepStatuses[step.step] = InstallerStepStatus.completed;
+      });
+      _addFinalAnswer(
+        l10n.agentInstallStepCompleted(step.step, step.title),
+      );
+    }
+  }
+
+  /// Ждать подтверждения HITL (возвращает true если пользователь нажал "Выполнить").
+  Future<bool> _waitForHitlConfirmation() async {
+    _hitlCompleter = Completer<bool>();
+    return _hitlCompleter!.future;
+  }
+
+  /// Проверить, опасная ли команда.
+  bool _isDangerousCommand(String command) {
+    final lower = command.toLowerCase();
+    return lower.contains('write_file') ||
+        lower.contains('systemctl_restart') ||
+        lower.contains('systemctl stop') ||
+        lower.contains('systemctl disable') ||
+        lower.contains('rm -rf') ||
+        lower.contains('dd if=') ||
+        lower.contains('> /dev/');
   }
 
   Future<void> _disconnect() async {
@@ -1074,19 +1263,21 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       ),
       body: Column(children: [
         Expanded(
-          child: _messages.isEmpty
-              ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.chat_bubble_outline, size: 64, color: theme.colorScheme.outline),
-                  const SizedBox(height: 16),
-                  Text(l10n.no_messages, style: TextStyle(color: theme.colorScheme.outline, fontSize: 16)),
-                  const SizedBox(height: 4),
-                  Text(l10n.start_conversation, style: TextStyle(color: theme.colorScheme.outline.withValues(alpha: 0.6), fontSize: 14)),
-                ]))
-              : ListView.builder(
-                  controller: _scrollController, padding: const EdgeInsets.all(12),
-                  itemCount: _messages.length,
-                  itemBuilder: (context, index) => _buildBubble(_messages[index], theme, l10n, index),
-                ),
+          child: _isInstalling
+              ? _buildInstallerPanel(theme, l10n)
+              : _messages.isEmpty
+                  ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.chat_bubble_outline, size: 64, color: theme.colorScheme.outline),
+                      const SizedBox(height: 16),
+                      Text(l10n.no_messages, style: TextStyle(color: theme.colorScheme.outline, fontSize: 16)),
+                      const SizedBox(height: 4),
+                      Text(l10n.start_conversation, style: TextStyle(color: theme.colorScheme.outline.withValues(alpha: 0.6), fontSize: 14)),
+                    ]))
+                  : ListView.builder(
+                      controller: _scrollController, padding: const EdgeInsets.all(12),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) => _buildBubble(_messages[index], theme, l10n, index),
+                    ),
         ),
         if (_isProcessing) _buildThinkingBar(theme, l10n),
         if (_attachedFileName != null) _buildFilePreview(l10n, theme),
@@ -1318,5 +1509,178 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         ]),
       ]),
     );
+  }
+
+  /// Панель installer-режима: список шагов с кнопками выполнения.
+  Widget _buildInstallerPanel(ThemeData theme, AppLocalizations l10n) {
+    return Column(children: [
+      // Заголовок
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer,
+          border: Border(bottom: BorderSide(color: theme.dividerColor)),
+        ),
+        child: Row(children: [
+          Icon(Icons.install_desktop, color: theme.colorScheme.onPrimaryContainer),
+          const SizedBox(width: 8),
+          Text(
+            l10n.agentInstallTitle,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+          ),
+          const Spacer(),
+          TextButton(
+            onPressed: () => setState(() {
+              _isInstalling = false;
+              _installerSteps = [];
+              _installerStepStatuses = {};
+              _installerError = null;
+            }),
+            child: Text(l10n.agentInstallExit, style: TextStyle(color: theme.colorScheme.onPrimaryContainer)),
+          ),
+        ]),
+      ),
+      // Прогресс-бар
+      if (_installerSteps.isNotEmpty)
+        LinearProgressIndicator(
+          value: _installerSteps.isEmpty
+              ? 0
+              : _installerSteps.where((s) =>
+                  _installerStepStatuses[s.step] == InstallerStepStatus.completed ||
+                  _installerStepStatuses[s.step] == InstallerStepStatus.skipped ||
+                  _installerStepStatuses[s.step] == InstallerStepStatus.failed
+                ).length /
+                  _installerSteps.length,
+          minHeight: 4,
+        ),
+      // Список шагов
+      Expanded(
+        child: ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: _installerSteps.length,
+          itemBuilder: (context, index) {
+            final step = _installerSteps[index];
+            final status = _installerStepStatuses[step.step] ?? InstallerStepStatus.pending;
+            final isRunning = status == InstallerStepStatus.running;
+            final isCompleted = status == InstallerStepStatus.completed;
+            final isFailed = status == InstallerStepStatus.failed;
+            final isSkipped = status == InstallerStepStatus.skipped;
+            final isDone = isCompleted || isSkipped;
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Card(
+                elevation: isRunning ? 4 : 1,
+                color: isRunning
+                    ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
+                    : isFailed
+                        ? theme.colorScheme.errorContainer
+                        : isCompleted
+                            ? theme.colorScheme.surfaceContainerHighest
+                            : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    // Заголовок шага
+                    Row(children: [
+                      // Иконка статуса
+                      CircleAvatar(
+                        radius: 12,
+                        backgroundColor: isRunning
+                            ? theme.colorScheme.primary
+                            : isCompleted
+                                ? Colors.green
+                                : isFailed
+                                    ? Colors.red
+                                    : isSkipped
+                                        ? Colors.grey
+                                        : theme.colorScheme.surfaceContainerHighest,
+                        child: isRunning
+                            ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : isCompleted
+                                ? Icon(Icons.check, size: 14, color: Colors.white)
+                                : isFailed
+                                    ? Icon(Icons.error, size: 14, color: Colors.white)
+                                    : isSkipped
+                                        ? Icon(Icons.skip_next, size: 14, color: Colors.white)
+                                        : Text('${step.step}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          step.title,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            decoration: isDone ? TextDecoration.lineThrough : null,
+                            decorationColor: isDone ? theme.colorScheme.onSurface : null,
+                          ),
+                        ),
+                      ),
+                      // Кнопка выполнения
+                      if (!isDone && !isRunning)
+                        FilledButton.tonalIcon(
+                          onPressed: () => _executeInstallerStep(step),
+                          icon: const Icon(Icons.play_arrow, size: 16),
+                          label: Text(l10n.agentInstallExecuteStep),
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 32)),
+                        ),
+                      // Кнопки retry/skip для failed
+                      if (isFailed)
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          FilledButton.tonalIcon(
+                            onPressed: () => _executeInstallerStep(step),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: Text(l10n.agentInstallRetry),
+                            style: FilledButton.styleFrom(minimumSize: const Size(0, 32)),
+                          ),
+                          const SizedBox(width: 4),
+                          TextButton.icon(
+                            onPressed: () => setState(() {
+                              _installerStepStatuses[step.step] = InstallerStepStatus.skipped;
+                            }),
+                            icon: const Icon(Icons.skip_next, size: 16),
+                            label: Text(l10n.agentInstallSkip),
+                            style: TextButton.styleFrom(minimumSize: const Size(0, 32)),
+                          ),
+                        ]),
+                    ]),
+                    // Команды
+                    if (step.commands.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      ...step.commands.map((cmd) => Padding(
+                        padding: const EdgeInsets.only(left: 32, top: 2),
+                        child: SelectableText(
+                          cmd,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            color: isRunning ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      )),
+                    ],
+                    // Ошибка
+                    if (isFailed && _installerError != null) ...[
+                      const SizedBox(height: 8),
+                      SelectableText(
+                        _installerError!,
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ]);
   }
 }

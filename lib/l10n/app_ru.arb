@@ -1107,5 +1107,48 @@
   "agentInstallTooltip": "Установить домен",
   "@agentInstallTooltip": {
     "description": "Подсказка для кнопки установки в AppBar чата с агентом"
+  },
+  "agentInstallStarting": "Начинаю установку {domainName}...",
+  "@agentInstallStarting": {
+    "description": "Сообщение при запуске установщика",
+    "placeholders": {
+      "domainName": {}
+    }
+  },
+  "agentInstallStepsFound": "Извлечено {count} шагов установки для {domainName}. Проверьте и выполните каждый шаг.",
+  "@agentInstallStepsFound": {
+    "description": "Сообщение после извлечения шагов из RAG",
+    "placeholders": {
+      "count": {},
+      "domainName": {}
+    }
+  },
+  "agentInstallTitle": "Шаги установки",
+  "@agentInstallTitle": {
+    "description": "Заголовок панели установщика"
+  },
+  "agentInstallExit": "Выйти",
+  "@agentInstallExit": {
+    "description": "Кнопка выхода из режима установки"
+  },
+  "agentInstallExecuteStep": "Выполнить",
+  "@agentInstallExecuteStep": {
+    "description": "Кнопка выполнения одного шага"
+  },
+  "agentInstallRetry": "Повтор",
+  "@agentInstallRetry": {
+    "description": "Кнопка повтора неудачного шага"
+  },
+  "agentInstallSkip": "Пропустить",
+  "@agentInstallSkip": {
+    "description": "Кнопка пропуска неудачного шага"
+  },
+  "agentInstallStepCompleted": "Шаг {step}: {title} — выполнен успешно.",
+  "@agentInstallStepCompleted": {
+    "description": "Сообщение при завершении шага",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
   }
 }
