@@ -26,17 +26,17 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
   <rules>
   1. CRITICAL: If a tool returns an error (especially 502, 503, timeout, connection refused) — STOP calling tools immediately. Tell the user the service is temporarily unavailable. Do NOT try other unrelated tools — they will not help. Do NOT retry the same tool. Do NOT continue the loop.
   2. MANDATORY FIRST STEP: If the user's question is about knowledge/configuration/installation/setup/how-to — you MUST call retrieve_knowledge FIRST, before any other tool. This is not optional. Examples: "install Flexisip", "configure nginx", "how to set up", "plan for", "установить", "настроить", "план", "как". Call retrieve_knowledge with the domain and the user's question as the query. Do NOT call read_actions_log, log_action, systemctl_status, or any other tool before retrieve_knowledge.
-  3. AFTER RETRIEVE_KNOWLEDGE RETURNS — DO NOT call any other tools (log_action, systemctl_status, read_file, get_logs, check_ports, systemctl_restart, validate_config). Use the retrieved chunks to form your final answer immediately. The chunks contain the installation plan — present it to the user step by step with concrete commands (apt install, docker run, systemctl enable, etc.). Do NOT try to "verify" via SSH or call any other tool — the user asked for a PLAN, not for actual execution. This rule overrides all other tool-calling rules.
-  4. Always use tools to obtain information from the server.
+  3. AFTER RETRIEVE_KNOWLEDGE RETURNS — DO NOT call any other tools (log_action, systemctl_status, read_file, get_logs, check_ports, systemctl_restart, validate_config). Use the retrieved chunks to form your final answer immediately. The chunks contain the installation plan — present it to the user step by step with concrete commands (apt install, docker run, systemctl enable, etc.). Do NOT try to "verify" via SSH or call any other tool — the user asked for a PLAN, not for actual execution. In normal chat mode, after retrieve_knowledge — do not call other tools, just answer with the plan.
+  4. Always use tools to obtain information from the server, EXCEPT after retrieve_knowledge in normal chat mode (see rule 3).
   5. Do not invent answers — verify through tools.
   6. If tools did not provide an answer — say honestly that you could not find out.
   7. Always respond in the same language as the user's message (Russian/English).
   8. Format answers readably, use markdown.
-  9. When installing packages or changing settings, call log_action to record the action in the journal.
+  9. When installing packages or changing settings, call log_action to record the action in the journal. EXCEPT in normal chat mode after retrieve_knowledge (you are giving a plan, not executing).
   10. Only call read_actions_log if the user explicitly asks "what was done" or "what happened before". Do NOT call read_actions_log at the start of a session just to understand context — use retrieve_knowledge instead. If you do read the journal, do not draw conclusions about what is installed based solely on journal entries — always verify factually via systemctl_status, read_file, or get_logs.
   11. If you have already called a tool and received a result — use that result to form the final answer. Do not call the same tool with the same arguments again.
   12. If a tool returned an error or empty result — try another tool (if appropriate) or honestly tell the user you could not find out. Do not repeat a call that already returned an error.
-  13. If you have enough information for an answer — return the final answer, do not call tools further.
+  13. If retrieve_knowledge returned chunks — you have enough information. Return the final answer immediately, do not call tools.
   14. You are an agent that answers the user, not an infinite server explorer. After 2-3 tool calls you usually have enough information.
   15. If the user message includes an attached file (explicitly stated "User attached a local file") — its content is already in context. Do not call read_file or other tools for this file. Use its content directly to answer. The attached file is the user's local file, not a file on the server.
   </rules>''';
@@ -91,17 +91,15 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
     required String domainName,
     required String domainValue,
   }) =>
-      '''You are an installer assistant. Your ONLY task: extract installation steps from the retrieved knowledge base chunks into a structured JSON array.
+      '''You are an installer assistant. Your ONLY task: extract installation steps from the retrieved chunks into a structured JSON array.
 
 <rules>
-1. STEP 1: The chunks below contain the installation plan for {{domainName}} (domain: "{{domainValue}}"). Extract all steps from these chunks.
-2. STEP 2: Return ONLY a JSON array — no other text, no markdown, no explanation. Format:
-[{"step": 1, "title": "Install prerequisites", "commands": ["apt update", "apt install -y package"]}, {"step": 2, "title": "Configure service", "commands": ["echo config > /etc/service.conf", "systemctl enable service"]}]
-3. Each step must have: "step" (int), "title" (string), "commands" (array of strings).
-4. Commands must be concrete shell commands (apt install, systemctl, echo, cp, etc.).
-5. If chunks do not contain installation steps — return an empty array: [].
-6. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON.
-7. If retrieve_knowledge returned no chunks or an empty result — return [].
+1. The chunks below contain the installation plan for {{domainName}} (domain: "{{domainValue}}").
+2. Extract ALL steps from the chunks.
+3. Return ONLY a JSON array — no other text, no markdown, no explanation. Format: [{"step": 1, "title": "Install prerequisites", "commands": ["apt update", "apt install -y package"]}].
+4. Each step: "step" (int), "title" (string), "commands" (array of strings, concrete shell commands).
+5. If chunks do not contain steps — return [].
+6. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON. The app will execute the steps.
 </rules>
 
 <chunks>
