@@ -222,8 +222,59 @@ class AgentProvider {
       effectiveSshService = sshServiceOverride;
     }
 
+    // Принудительный вызов retrieve_knowledge для вопросов о знаниях.
+    // Если RAG включён и вопрос содержит ключевые слова, но LLM на 1-й итерации
+    // не вызвал retrieve_knowledge — вызываем его сами, чтобы LLM увидел chunks.
+    bool _isKnowledgeQuestion(String q) {
+      final lower = q.toLowerCase();
+      return lower.contains('установ') ||
+          lower.contains('настрой') ||
+          lower.contains('план') ||
+          lower.contains('как ') ||
+          lower.contains('install') ||
+          lower.contains('setup') ||
+          lower.contains('configure') ||
+          lower.contains('configur') ||
+          lower.contains('knowledge') ||
+          lower.contains('документ');
+    }
+
     while (iteration < maxIterations) {
       iteration++;
+
+      // На первой итерации — принудительный RAG для вопросов о знаниях
+      if (_ragEnabled && iteration == 1 && _isKnowledgeQuestion(question)) {
+        final ragResult = await _executeRetrieveKnowledge(
+          {'domain': domainValue, 'question': question},
+          domainValue,
+        );
+        toolCallResults.add(ragResult);
+
+        // Добавляем как function call/result в историю
+        final ragToolCallId = const Uuid().v4();
+        messages.add({
+          'role': 'assistant',
+          'function_call': {
+            'id': ragToolCallId,
+            'name': 'retrieve_knowledge',
+            'arguments': {'domain': domainValue, 'question': question},
+          },
+        });
+        messages.add({
+          'role': 'function',
+          'name': 'retrieve_knowledge',
+          'content': jsonEncode({
+            'result': ragResult.success
+                ? ragResult.output
+                : 'Error: ${ragResult.error ?? "unknown"}',
+          }),
+        });
+        debugPrint(
+          '[Agent] Forced retrieve_knowledge on iteration 1: success=${ragResult.success}',
+        );
+        // Продолжаем цикл — LLM увидит chunks
+        continue;
+      }
 
       debugPrint('\n========== ITERATION $iteration / $maxIterations ==========');
       debugPrint('[Agent] Messages in history: ${messages.length}');
@@ -341,29 +392,23 @@ class AgentProvider {
             );
             toolCallResults.add(ragResult);
 
-            // Loop breaker: любые 2 ошибки подряд → стоп
+            // retrieve_knowledge error — стоп НЕМЕДЛЕННО, не даём LLM вызывать другие tools
             if (!ragResult.success) {
-              _consecutiveErrorCount++;
               debugPrint(
-                '[Agent] Loop breaker: consecutive errors=$_consecutiveErrorCount (max=$_maxConsecutiveErrors)',
+                '[Agent] RAG error — immediate stop: ${ragResult.error ?? ragResult.output}',
               );
-              if (_consecutiveErrorCount >= _maxConsecutiveErrors) {
-                debugPrint(
-                  '[Agent] LOOP BREAKER TRIGGERED: $_maxConsecutiveErrors consecutive tool errors',
-                );
-                final localizedError =
-                    'Сервис временно недоступен (ошибка: ${ragResult.error ?? ragResult.output}). Попробуйте позже.';
-                debugPrint('[Agent] Returning loop breaker answer: $localizedError');
-                return AgentResult(
-                  finalAnswer: localizedError,
-                  toolCallResults: toolCallResults,
-                  iterations: iteration,
-                  duration: stopwatch.elapsed,
-                );
-              }
-            } else {
-              _consecutiveErrorCount = 0;
+              final localizedError =
+                  'База знаний (RAG) временно недоступна (ошибка: ${ragResult.error ?? ragResult.output}). Попробуйте позже или проверьте бэкенд.';
+              debugPrint('[Agent] Returning RAG error answer: $localizedError');
+              return AgentResult(
+                finalAnswer: localizedError,
+                toolCallResults: toolCallResults,
+                iterations: iteration,
+                duration: stopwatch.elapsed,
+              );
             }
+            // Успешный RAG — сбрасываем счётчик ошибок
+            _consecutiveErrorCount = 0;
 
             // Добавляем результат в историю
             // GigaChat-3 требует: assistant message с function_call, потом function result
