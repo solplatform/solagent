@@ -106,6 +106,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 8. Prefer "skip" when the step is optional or the error is non-critical.
 9. Prefer "stop" when the error indicates a fundamental problem (e.g., package not found, incompatible OS).
 10. "reason" must be a short explanation (1-2 sentences) in English.
+11. If the command fails because a required package is missing (e.g. mysql: command not found, git: command not found), suggest a retry that installs the missing package first (apt install -y <package>) and then runs the original command. Example: {"fixed_command": "apt install -y default-mysql-client && mysql -e "CREATE DATABASE ..."}
 </rules>''';
 
   /// Installer prompt — извлекает шаги установки из RAG-чанков в JSON.
@@ -131,6 +132,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 7. For each step, provide "checkCommand" — a shell command that returns exitCode 0 if the step is already done (e.g. dpkg -s docker.io for install steps, systemctl is-active nginx for service steps, test -f /etc/apt/sources.list.d/docker.list for repo steps). If no check is possible — use empty string "".
 8. If chunks do not contain steps — return [].
 9. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON. The app will execute the steps, run pre-checks, and handle sudo automatically.
+10. Sort steps by step number (1, 2, 3…). If chunks are from separate files 01-prepare.md … 08-catalog.md — preserve the order 01, 02, …, 08. Do NOT reorder steps based on your own logic — use the step number from the chunk title ("Шаг N") or the file name (01-…, 02-…).
 </rules>
 
 <chunks>

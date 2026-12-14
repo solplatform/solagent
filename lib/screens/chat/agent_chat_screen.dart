@@ -85,6 +85,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   Map<int, String> _stepOutputLogs = {}; // accumulated output per step
   Map<int, String?> _stepLlmFixInfo = {}; // LLM fix info per step
   Map<int, bool> _stepOutputCollapsed = {}; // collapsed state per step
+  Map<int, Map<String, int>> _stepRetryCounts = {}; // step → (fixed_command → retry count)
 
   /// Resume banner state
   bool _hasPendingInstaller = false;
@@ -664,7 +665,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       final retrieveResult = await backendService.retrieve(
         domain: domain.value,
         question: 'installation plan step by step with commands',
-        k: 8,
+        k: 16,
       );
 
       // === STEP 2: Extract steps via LLM ===
@@ -1071,6 +1072,24 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
     debugPrint('[Installer] Step failed, asking LLM for fix: command=$command, exitCode=$exitCode, output(first 200)=$truncatedOutput');
 
+    // === Retry limit check: max 3 retries with the same fixed_command per step ===
+    final retryCounts = _stepRetryCounts[step.step] ?? {};
+    for (final entry in retryCounts.entries) {
+      if (entry.value >= 3) {
+        debugPrint('[Installer] Step ${step.step} retry limit reached for command: ${entry.key}');
+        if (mounted) {
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+            _installerError = 'LLM fix loop detected: same command retried 3 times without success';
+          });
+          _saveInstallerState();
+          _stepLlmFixInfo[step.step] = 'action=stop, reason=LLM fix loop detected (max 3 retries with same command)';
+          _addErrorMessage('LLM fix loop detected: same command retried 3 times. Please fix manually.');
+        }
+        return;
+      }
+    }
+
     // Читаем LLM-профиль
     final activeStore = ref.read(activeDomainStoreProvider);
     final domainStore = ref.read(domainStoreProvider);
@@ -1220,6 +1239,22 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           _addFinalAnswer('$reason (skipped: no fixed command provided)');
           return;
         }
+
+        // Track retry count for this fixed_command
+        // Reset counter for other commands when a new fixed_command is proposed
+        _stepRetryCounts.putIfAbsent(step.step, () => {});
+        final prevCommands = _stepRetryCounts[step.step]!;
+        final isNewCommand = !prevCommands.containsKey(fixedCommand) || prevCommands[fixedCommand] == 0;
+        if (isNewCommand) {
+          // Reset all counters when LLM proposes a different command
+          for (final key in prevCommands.keys) {
+            prevCommands[key] = 0;
+          }
+        }
+        final currentRetryCount = (prevCommands[fixedCommand] ?? 0) + 1;
+        prevCommands[fixedCommand] = currentRetryCount;
+        debugPrint('[Installer] Step ${step.step} retry #$currentRetryCount for command: $fixedCommand');
+
         debugPrint('[Installer] Retrying with fixed command: $fixedCommand');
         _addFinalAnswer('LLM suggests retry with fixed command:\n```\n$fixedCommand\n```');
 
@@ -1247,7 +1282,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
               _installerError = 'Retry failed: $fixedCommand\n${result.stdout}${result.stderr}';
             });
             _saveInstallerState();
-            // Re-ask LLM for another fix attempt
+            // Re-ask LLM for another fix attempt (retry limit check is inside _handleInstallerStepFailure)
             await _handleInstallerStepFailure(
               step: step,
               command: fixedCommand,
