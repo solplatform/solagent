@@ -733,6 +733,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         jsonDecode(jsonStr) as List<dynamic>?,
       );
 
+      // Sort by step number (1, 2, 3…) regardless of LLM/chunks order
+      steps.sort((a, b) => a.step.compareTo(b.step));
+
       if (steps.isEmpty) {
         _addErrorMessage('No installation steps found in knowledge base for "${domain.name}".');
         setState(() { _isProcessing = false; });
