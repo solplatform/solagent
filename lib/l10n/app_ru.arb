@@ -1151,6 +1151,21 @@
       "title": {}
     }
   },
+  "agentInstallResumeBanner": "Установка не завершена: {pendingCount} шаг(ов). Продолжить?",
+  "@agentInstallResumeBanner": {
+    "description": "Баннер для продолжения незавершённой установки",
+    "placeholders": {
+      "pendingCount": {}
+    }
+  },
+  "agentInstallResume": "Продолжить",
+  "@agentInstallResume": {
+    "description": "Кнопка продолжения установки"
+  },
+  "agentInstallClear": "Очистить",
+  "@agentInstallClear": {
+    "description": "Кнопка очистки сохранённого состояния"
+  },
 
   "nopasswdCheckboxLabel": "Настроить беспарольный sudo (NOPASSWD)",
   "@nopasswdCheckboxLabel": {

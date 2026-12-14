@@ -16,6 +16,7 @@ import '../../data/active_domain_store.dart';
 import '../../data/domain_store.dart';
 import '../../data/llm_profile_store.dart';
 import '../../data/chat_history_store.dart';
+import '../../data/installer_state_store.dart';
 import '../../features/chat/backend_service.dart';
 import '../../features/chat/chat_service.dart';
 import '../../features/settings/settings_provider.dart';
@@ -56,6 +57,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   final List<ChatMessage> _messages = [];
   late final ChatService _chatService;
   late final ChatHistoryStore _historyStore;
+  late final InstallerStateStore _installerStateStore;
   SshClientService? _sshService;
   String? _privateKey;
   SshConnectionState _connectionState = SshConnectionState.disconnected;
@@ -78,6 +80,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   String? _llmFixReason;
   String? _llmFixAction; // "retry", "skip", "stop"
 
+  /// Resume banner state
+  bool _hasPendingInstaller = false;
+
   /// Прикреплённый файл (один файл, как на главном экране)
   String? _attachedFileName;
   List<int>? _attachedFileBytes;
@@ -95,8 +100,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     super.initState();
     _chatService = ChatService(ref.read(dioProvider));
     _historyStore = ChatHistoryStore();
+    _installerStateStore = InstallerStateStore();
     _loadHistory();
     _loadAndConnect();
+    _loadPersistedInstallerState();
   }
 
   /// Загрузить историю чата из хранилища.
@@ -114,6 +121,56 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   /// Сохранить текущие сообщения в хранилище.
   Future<void> _saveHistory() async {
     await _historyStore.save(_chatId, _messages);
+  }
+
+  /// Загрузить сохранённое состояние установки из shared_preferences.
+  Future<void> _loadPersistedInstallerState() async {
+    final steps = await _installerStateStore.load(_chatId);
+    if (steps.isEmpty) {
+      setState(() => _hasPendingInstaller = false);
+      return;
+    }
+
+    final hasPending = steps.any(
+      (s) => s.status == InstallerStepStatus.pending ||
+          s.status == InstallerStepStatus.running ||
+          s.status == InstallerStepStatus.failed,
+    );
+
+    if (mounted) {
+      setState(() {
+        _hasPendingInstaller = hasPending;
+        if (hasPending) {
+          _installerSteps = steps;
+          _installerStepStatuses = {};
+          for (final step in steps) {
+            _installerStepStatuses[step.step] = step.status;
+          }
+          _isInstalling = true;
+        }
+      });
+    }
+  }
+
+  /// Сохранить текущее состояние установки.
+  void _saveInstallerState() {
+    // Синхронизируем статусы из Map в модели шагов
+    for (final step in _installerSteps) {
+      final status = _installerStepStatuses[step.step];
+      if (status != null) {
+        step.status = status;
+      }
+    }
+    _installerStateStore.save(_chatId, _installerSteps);
+
+    // Если все шаги завершены — очищаем persisted state
+    final allDone = _installerSteps.isNotEmpty && _installerSteps.every(
+      (s) => s.status == InstallerStepStatus.completed ||
+          s.status == InstallerStepStatus.skipped,
+    );
+    if (allDone) {
+      _installerStateStore.clear(_chatId);
+    }
   }
 
   /// Добавить сообщение и сохранить.
@@ -682,6 +739,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         _isProcessing = false;
       });
 
+      // Сохраняем состояние установки
+      _saveInstallerState();
+
       _addFinalAnswer(
         l10n.agentInstallStepsFound(steps.length, domain.name),
       );
@@ -704,6 +764,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     setState(() {
       _installerStepStatuses[step.step] = InstallerStepStatus.running;
     });
+    _saveInstallerState();
 
     _addToolCallMessage(
       'install_step_${step.step}',
@@ -738,6 +799,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           setState(() {
             _installerStepStatuses[step.step] = InstallerStepStatus.failed;
           });
+          _saveInstallerState();
           return;
         }
       }
@@ -763,6 +825,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             _installerStepStatuses[step.step] = InstallerStepStatus.failed;
             _installerError = 'Command failed: $command\n${result.stdout}${result.stderr}';
           });
+          _saveInstallerState();
           // Ask LLM for fix
           await _handleInstallerStepFailure(
             step: step,
@@ -786,6 +849,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             _installerStepStatuses[step.step] = InstallerStepStatus.failed;
             _installerError = e.toString();
           });
+          _saveInstallerState();
           // Ask LLM for fix
           await _handleInstallerStepFailure(
             step: step,
@@ -803,6 +867,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       setState(() {
         _installerStepStatuses[step.step] = InstallerStepStatus.completed;
       });
+      _saveInstallerState();
       _addFinalAnswer(
         l10n.agentInstallStepCompleted(step.step, step.title),
       );
@@ -1079,6 +1144,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           setState(() {
             _installerStepStatuses[step.step] = InstallerStepStatus.skipped;
           });
+          _saveInstallerState();
           _addFinalAnswer('$reason (skipped: no fixed command provided)');
           return;
         }
@@ -1103,6 +1169,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
               _installerStepStatuses[step.step] = InstallerStepStatus.failed;
               _installerError = 'Retry failed: $fixedCommand\n${result.stdout}${result.stderr}';
             });
+            _saveInstallerState();
             // Re-ask LLM for another fix attempt
             await _handleInstallerStepFailure(
               step: step,
@@ -1115,6 +1182,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             setState(() {
               _installerStepStatuses[step.step] = InstallerStepStatus.completed;
             });
+            _saveInstallerState();
             _addFinalAnswer(l10n.agentInstallStepCompleted(step.step, step.title));
           }
         } on Exception catch (e) {
@@ -1123,6 +1191,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
               _installerStepStatuses[step.step] = InstallerStepStatus.failed;
               _installerError = 'Retry exception: $e';
             });
+            _saveInstallerState();
           }
         }
         break;
@@ -1132,6 +1201,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         setState(() {
           _installerStepStatuses[step.step] = InstallerStepStatus.skipped;
         });
+        _saveInstallerState();
         _addFinalAnswer('Step skipped: $reason');
         break;
 
@@ -1141,6 +1211,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           _installerStepStatuses[step.step] = InstallerStepStatus.failed;
           _isInstalling = false;
         });
+        _saveInstallerState();
         _addErrorMessage('Installation stopped: $reason');
         break;
 
@@ -1585,6 +1656,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                       itemBuilder: (context, index) => _buildBubble(_messages[index], theme, l10n, index),
                     ),
         ),
+        if (_hasPendingInstaller && !_isInstalling) _buildResumeBanner(theme, l10n),
         if (_isProcessing) _buildThinkingBar(theme, l10n),
         if (_attachedFileName != null) _buildFilePreview(l10n, theme),
         _buildInputBar(l10n, theme),
@@ -1817,6 +1889,62 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     );
   }
 
+  /// Баннер для продолжения незавершённой установки.
+  Widget _buildResumeBanner(ThemeData theme, AppLocalizations l10n) {
+    final pendingCount = _installerSteps.where(
+      (s) => s.status == InstallerStepStatus.pending ||
+          s.status == InstallerStepStatus.failed,
+    ).length;
+
+    final containerColor = theme.colorScheme.surfaceContainerHighest;
+    final onContainerColor = theme.colorScheme.onSurfaceVariant;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: containerColor,
+        border: Border(top: BorderSide(color: theme.dividerColor)),
+      ),
+      child: Row(children: [
+        Icon(Icons.history, size: 20, color: onContainerColor),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            l10n.agentInstallResumeBanner(pendingCount),
+            style: TextStyle(fontSize: 13, color: onContainerColor),
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilledButton.tonalIcon(
+          onPressed: () {
+            setState(() {
+              _isInstalling = true;
+              _hasPendingInstaller = false;
+            });
+          },
+          icon: const Icon(Icons.play_arrow, size: 16),
+          label: Text(l10n.agentInstallResume),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 32)),
+        ),
+        const SizedBox(width: 4),
+        TextButton.icon(
+          onPressed: () {
+            _installerStateStore.clear(_chatId);
+            setState(() {
+              _installerSteps = [];
+              _installerStepStatuses = {};
+              _hasPendingInstaller = false;
+            });
+          },
+          icon: const Icon(Icons.delete_outline, size: 16),
+          label: Text(l10n.agentInstallClear),
+          style: TextButton.styleFrom(minimumSize: const Size(0, 32)),
+        ),
+      ]),
+    );
+  }
+
   /// Панель installer-режима: список шагов с кнопками выполнения.
   Widget _buildInstallerPanel(ThemeData theme, AppLocalizations l10n) {
     return Column(children: [
@@ -1839,12 +1967,16 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           ),
           const Spacer(),
           TextButton(
-            onPressed: () => setState(() {
-              _isInstalling = false;
-              _installerSteps = [];
-              _installerStepStatuses = {};
-              _installerError = null;
-            }),
+            onPressed: () async {
+              await _installerStateStore.clear(_chatId);
+              setState(() {
+                _isInstalling = false;
+                _installerSteps = [];
+                _installerStepStatuses = {};
+                _installerError = null;
+                _hasPendingInstaller = false;
+              });
+            },
             child: Text(l10n.agentInstallExit, style: TextStyle(color: theme.colorScheme.onPrimaryContainer)),
           ),
         ]),

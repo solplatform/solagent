@@ -1154,6 +1154,21 @@
       "title": {}
     }
   },
+  "agentInstallResumeBanner": "Installation incomplete: {pendingCount} step(s) remaining. Resume?",
+  "@agentInstallResumeBanner": {
+    "description": "Banner shown when there's a pending installation to resume",
+    "placeholders": {
+      "pendingCount": {}
+    }
+  },
+  "agentInstallResume": "Resume",
+  "@agentInstallResume": {
+    "description": "Button to resume installation"
+  },
+  "agentInstallClear": "Clear",
+  "@agentInstallClear": {
+    "description": "Button to clear persisted installer state"
+  },
 
   "nopasswdCheckboxLabel": "Configure passwordless sudo (NOPASSWD)",
   "@nopasswdCheckboxLabel": {

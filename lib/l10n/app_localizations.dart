@@ -1685,6 +1685,24 @@ abstract class AppLocalizations {
   /// **'Step {step}: {title} — completed successfully.'**
   String agentInstallStepCompleted(Object step, Object title);
 
+  /// Banner shown when there's a pending installation to resume
+  ///
+  /// In en, this message translates to:
+  /// **'Installation incomplete: {pendingCount} step(s) remaining. Resume?'**
+  String agentInstallResumeBanner(Object pendingCount);
+
+  /// Button to resume installation
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get agentInstallResume;
+
+  /// Button to clear persisted installer state
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get agentInstallClear;
+
   /// Checkbox label for configuring NOPASSWD sudo
   ///
   /// In en, this message translates to:

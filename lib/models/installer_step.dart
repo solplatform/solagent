@@ -1,19 +1,25 @@
 /// Модель шага установки, извлечённого из RAG-чанков.
 
+import 'package:uuid/uuid.dart';
+
 class InstallerStep {
+  final String id;
   final int step;
   final String title;
   final List<String> commands;
   final bool requiresRoot;
+  InstallerStepStatus status;
 
-  const InstallerStep({
+  InstallerStep({
+    String? id,
     required this.step,
     required this.title,
     required this.commands,
     this.requiresRoot = false,
-  });
+    this.status = InstallerStepStatus.pending,
+  }) : id = id ?? const Uuid().v4();
 
-  /// Парсинг из JSON-массива, возвращаемого LLM.
+  /// Парсинг из JSON-массива, возвращаемого LLM (без id/status).
   factory InstallerStep.fromJson(Map<String, dynamic> json) {
     final commandsRaw = json['commands'];
     final List<String> commands = [];
@@ -31,7 +37,7 @@ class InstallerStep {
     );
   }
 
-  /// Парсинг списка шагов из JSON-массива.
+  /// Парсинг списка шагов из JSON-массива (LLM response).
   static List<InstallerStep> fromJsonList(dynamic data) {
     if (data is List) {
       return data
@@ -42,8 +48,56 @@ class InstallerStep {
     return [];
   }
 
+  /// Сериализация в JSON для persistence.
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'step': step,
+      'title': title,
+      'commands': commands,
+      'requiresRoot': requiresRoot,
+      'status': status.name,
+    };
+  }
+
+  /// Десериализация из persisted JSON.
+  factory InstallerStep.fromJsonPersisted(Map<String, dynamic> json) {
+    final statusRaw = json['status'] as String?;
+    final status = _parseStatus(statusRaw);
+
+    return InstallerStep(
+      id: json['id'] as String? ?? const Uuid().v4(),
+      step: json['step'] as int? ?? 0,
+      title: json['title'] as String? ?? '',
+      commands: (json['commands'] as List<dynamic>?)
+              ?.whereType<String>()
+              .toList() ??
+          [],
+      requiresRoot: json['requiresRoot'] as bool? ?? false,
+      status: status,
+    );
+  }
+
+  static InstallerStepStatus _parseStatus(String? name) {
+    switch (name) {
+      case 'pending':
+        return InstallerStepStatus.pending;
+      case 'running':
+        return InstallerStepStatus.running;
+      case 'completed':
+        return InstallerStepStatus.completed;
+      case 'failed':
+        return InstallerStepStatus.failed;
+      case 'skipped':
+        return InstallerStepStatus.skipped;
+      default:
+        return InstallerStepStatus.pending;
+    }
+  }
+
   @override
-  String toString() => 'InstallerStep($step: $title, ${commands.length} commands)';
+  String toString() =>
+      'InstallerStep($step: $title, ${commands.length} commands, status=$status)';
 }
 
 /// Статус выполнения шага.

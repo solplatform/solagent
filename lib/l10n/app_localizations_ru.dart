@@ -840,6 +840,17 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String agentInstallResumeBanner(Object pendingCount) {
+    return 'Установка не завершена: $pendingCount шаг(ов). Продолжить?';
+  }
+
+  @override
+  String get agentInstallResume => 'Продолжить';
+
+  @override
+  String get agentInstallClear => 'Очистить';
+
+  @override
   String get nopasswdCheckboxLabel => 'Настроить беспарольный sudo (NOPASSWD)';
 
   @override

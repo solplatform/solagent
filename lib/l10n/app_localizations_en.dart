@@ -840,6 +840,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String agentInstallResumeBanner(Object pendingCount) {
+    return 'Installation incomplete: $pendingCount step(s) remaining. Resume?';
+  }
+
+  @override
+  String get agentInstallResume => 'Resume';
+
+  @override
+  String get agentInstallClear => 'Clear';
+
+  @override
   String get nopasswdCheckboxLabel => 'Configure passwordless sudo (NOPASSWD)';
 
   @override
