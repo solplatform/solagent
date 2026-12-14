@@ -1685,6 +1685,12 @@ abstract class AppLocalizations {
   /// **'Step {step}: {title} — completed successfully.'**
   String agentInstallStepCompleted(Object step, Object title);
 
+  /// Message shown when a step is skipped because it's already installed
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — already installed, skipped.'**
+  String agentInstallStepSkippedAlreadyInstalled(Object step, Object title);
+
   /// Banner shown when there's a pending installation to resume
   ///
   /// In en, this message translates to:

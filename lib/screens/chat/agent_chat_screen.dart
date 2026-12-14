@@ -761,6 +761,47 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
     final l10n = AppLocalizations.of(context);
 
+    // === Pre-check: checkCommand ===
+    if (step.checkCommand != null && step.checkCommand!.isNotEmpty) {
+      final checkCmd = step.checkCommand!;
+      debugPrint('[Installer] Step ${step.step} check: command=$checkCmd');
+
+      setState(() {
+        _installerStepStatuses[step.step] = InstallerStepStatus.running;
+      });
+      _saveInstallerState();
+
+      try {
+        final checkResult = await _sshService!.runCommand(checkCmd);
+        final skipped = checkResult.exitCode == 0;
+
+        debugPrint(
+          '[Installer] Step ${step.step} check: exitCode=${checkResult.exitCode}, skip=$skipped',
+        );
+
+        if (mounted) {
+          if (skipped) {
+            setState(() {
+              _installerStepStatuses[step.step] = InstallerStepStatus.skipped;
+            });
+            _saveInstallerState();
+            _addFinalAnswer(
+              l10n.agentInstallStepSkippedAlreadyInstalled(
+                step.step,
+                step.title,
+              ),
+            );
+            return;
+          }
+        }
+      } on Exception catch (e) {
+        debugPrint(
+          '[Installer] Step ${step.step} check failed: $e — proceeding with commands',
+        );
+        // Check command failed — proceed with installation
+      }
+    }
+
     setState(() {
       _installerStepStatuses[step.step] = InstallerStepStatus.running;
     });

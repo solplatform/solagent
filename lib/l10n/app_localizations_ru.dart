@@ -840,6 +840,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String agentInstallStepSkippedAlreadyInstalled(Object step, Object title) {
+    return 'Шаг $step: $title — уже установлено, пропущено.';
+  }
+
+  @override
   String agentInstallResumeBanner(Object pendingCount) {
     return 'Установка не завершена: $pendingCount шаг(ов). Продолжить?';
   }

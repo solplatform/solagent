@@ -8,6 +8,7 @@ class InstallerStep {
   final String title;
   final List<String> commands;
   final bool requiresRoot;
+  final String? checkCommand;
   InstallerStepStatus status;
 
   InstallerStep({
@@ -16,6 +17,7 @@ class InstallerStep {
     required this.title,
     required this.commands,
     this.requiresRoot = false,
+    this.checkCommand,
     this.status = InstallerStepStatus.pending,
   }) : id = id ?? const Uuid().v4();
 
@@ -34,6 +36,9 @@ class InstallerStep {
       title: json['title'] as String? ?? '',
       commands: commands,
       requiresRoot: json['requiresRoot'] as bool? ?? false,
+      checkCommand: (json['checkCommand'] as String?)?.isEmpty == true
+          ? null
+          : json['checkCommand'] as String?,
     );
   }
 
@@ -56,6 +61,7 @@ class InstallerStep {
       'title': title,
       'commands': commands,
       'requiresRoot': requiresRoot,
+      'checkCommand': checkCommand ?? '',
       'status': status.name,
     };
   }
@@ -64,6 +70,8 @@ class InstallerStep {
   factory InstallerStep.fromJsonPersisted(Map<String, dynamic> json) {
     final statusRaw = json['status'] as String?;
     final status = _parseStatus(statusRaw);
+
+    final checkCommandRaw = json['checkCommand'] as String?;
 
     return InstallerStep(
       id: json['id'] as String? ?? const Uuid().v4(),
@@ -74,6 +82,7 @@ class InstallerStep {
               .toList() ??
           [],
       requiresRoot: json['requiresRoot'] as bool? ?? false,
+      checkCommand: checkCommandRaw?.isEmpty == true ? null : checkCommandRaw,
       status: status,
     );
   }

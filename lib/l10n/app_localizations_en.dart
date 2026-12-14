@@ -840,6 +840,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String agentInstallStepSkippedAlreadyInstalled(Object step, Object title) {
+    return 'Step $step: $title — already installed, skipped.';
+  }
+
+  @override
   String agentInstallResumeBanner(Object pendingCount) {
     return 'Installation incomplete: $pendingCount step(s) remaining. Resume?';
   }

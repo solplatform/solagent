@@ -1151,6 +1151,14 @@
       "title": {}
     }
   },
+  "agentInstallStepSkippedAlreadyInstalled": "Шаг {step}: {title} — уже установлено, пропущено.",
+  "@agentInstallStepSkippedAlreadyInstalled": {
+    "description": "Сообщение при пропуске шага, так как уже установлено",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
+  },
   "agentInstallResumeBanner": "Установка не завершена: {pendingCount} шаг(ов). Продолжить?",
   "@agentInstallResumeBanner": {
     "description": "Баннер для продолжения незавершённой установки",

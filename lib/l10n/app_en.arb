@@ -1154,6 +1154,14 @@
       "title": {}
     }
   },
+  "agentInstallStepSkippedAlreadyInstalled": "Step {step}: {title} — already installed, skipped.",
+  "@agentInstallStepSkippedAlreadyInstalled": {
+    "description": "Message shown when a step is skipped because it's already installed",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
+  },
   "agentInstallResumeBanner": "Installation incomplete: {pendingCount} step(s) remaining. Resume?",
   "@agentInstallResumeBanner": {
     "description": "Banner shown when there's a pending installation to resume",
