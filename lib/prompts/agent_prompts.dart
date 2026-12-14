@@ -80,6 +80,34 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
   /// Used by message builders to inform the LLM about attachments.
   static const String attachedFilePrefix = '[Attached file: ';
 
+  /// Installer fix prompt — обрабатывает упавшую команду.
+  ///
+  /// Используется когда команда шага установки упала с ошибкой.
+  /// LLM возвращает JSON: {"action": "retry"|"skip"|"stop", "fixed_command": "...", "reason": "..."}
+  static String installerFixPrompt({
+    required String command,
+    required int? exitCode,
+    required String output,
+  }) =>
+      '''A step command failed during installation. Your task: suggest a fix or decide to skip/stop.
+
+<command>$command</command>
+<exitCode>${exitCode ?? -1}</exitCode>
+<output>$output</output>
+
+<rules>
+1. Analyze the error output and suggest the best course of action.
+2. Return ONLY a JSON object — no other text, no markdown, no explanation.
+3. Format: {"action": "retry"|"skip"|"stop", "fixed_command": "<new command if retry>", "reason": "<short explanation>"}
+4. "retry": The command can be fixed. Provide the corrected command in "fixed_command". Example: if the path is wrong, fix it. If sudo is missing, add it.
+5. "skip": The step is not critical or cannot be fixed automatically. Set "fixed_command" to empty string "".
+6. "stop": The error is critical and installation should halt. Set "fixed_command" to empty string "".
+7. Prefer "retry" when a simple fix exists (wrong path, missing sudo, wrong flag).
+8. Prefer "skip" when the step is optional or the error is non-critical.
+9. Prefer "stop" when the error indicates a fundamental problem (e.g., package not found, incompatible OS).
+10. "reason" must be a short explanation (1-2 sentences) in English.
+</rules>''';
+
   /// Installer prompt — извлекает шаги установки из RAG-чанков в JSON.
   ///
   /// Плейсхолдеры: {{domainName}} (отображаемое имя, напр. "Flexisip"),

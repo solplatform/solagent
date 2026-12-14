@@ -72,6 +72,12 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   bool _isInstalling = false; // true when steps are shown and user is executing
   bool _isRoot = false; // determined at start of installer session
 
+  /// LLM fix dialog state
+  bool _showLlmFixDialog = false;
+  String? _llmFixCommand;
+  String? _llmFixReason;
+  String? _llmFixAction; // "retry", "skip", "stop"
+
   /// Прикреплённый файл (один файл, как на главном экране)
   String? _attachedFileName;
   List<int>? _attachedFileBytes;
@@ -757,6 +763,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             _installerStepStatuses[step.step] = InstallerStepStatus.failed;
             _installerError = 'Command failed: $command\n${result.stdout}${result.stderr}';
           });
+          // Ask LLM for fix
+          await _handleInstallerStepFailure(
+            step: step,
+            command: effectiveCommand,
+            exitCode: result.exitCode,
+            output: '${result.stdout}${result.stderr}',
+          );
           return;
         }
       } on Exception catch (e) {
@@ -773,6 +786,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             _installerStepStatuses[step.step] = InstallerStepStatus.failed;
             _installerError = e.toString();
           });
+          // Ask LLM for fix
+          await _handleInstallerStepFailure(
+            step: step,
+            command: effectiveCommand,
+            exitCode: -1,
+            output: e.toString(),
+          );
         }
         return;
       }
@@ -911,6 +931,225 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           SnackBar(content: Text(l10n.clearServerLogError(e.toString())), backgroundColor: Colors.red.shade700),
         );
       }
+    }
+  }
+
+  /// Обработка неудачного шага: вызов LLM для предложения исправления.
+  Future<void> _handleInstallerStepFailure({
+    required InstallerStep step,
+    required String command,
+    required int? exitCode,
+    required String output,
+  }) async {
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context);
+    final truncatedOutput = output.length > 200 ? '${output.substring(0, 200)}...' : output;
+
+    debugPrint('[Installer] Step failed, asking LLM for fix: command=$command, exitCode=$exitCode, output(first 200)=$truncatedOutput');
+
+    // Читаем LLM-профиль
+    final activeStore = ref.read(activeDomainStoreProvider);
+    final domainStore = ref.read(domainStoreProvider);
+    final llmStore = ref.read(llmProfileStoreProvider);
+
+    final activeDomainId = await activeStore.getActiveDomainId();
+    if (activeDomainId == null) {
+      debugPrint('[Installer] No active domain for LLM fix');
+      return;
+    }
+
+    Domain? domain;
+    try {
+      domain = await domainStore.getById(activeDomainId);
+    } catch (_) {
+      domain = null;
+    }
+    if (domain == null) {
+      debugPrint('[Installer] No domain found for LLM fix');
+      return;
+    }
+
+    if (domain.llmProfileId == null) {
+      debugPrint('[Installer] No LLM profile for fix');
+      return;
+    }
+
+    LlmProfile? profile;
+    try {
+      profile = await llmStore.getById(domain.llmProfileId!);
+    } catch (_) {
+      profile = null;
+    }
+    if (profile == null) {
+      debugPrint('[Installer] No LLM profile loaded for fix');
+      return;
+    }
+
+    final apiKey = await llmStore.getApiKey(profile.id);
+    if (apiKey == null || apiKey.trim().isEmpty) {
+      debugPrint('[Installer] No API key for LLM fix');
+      return;
+    }
+
+    // Формируем промпт
+    final fixPrompt = AgentPrompts.installerFixPrompt(
+      command: command,
+      exitCode: exitCode,
+      output: output,
+    );
+
+    // Get preset for the provider
+    final preset = builtInPresets.firstWhere(
+      (p) => p.id == profile!.providerId,
+      orElse: () => builtInPresets.first,
+    );
+
+    try {
+      final chatResponse = await _chatService.sendMessage(
+        messages: [
+          {'role': 'system', 'content': fixPrompt},
+          {'role': 'user', 'content': 'Analyze the error and suggest a fix.'},
+        ],
+        apiKey: apiKey,
+        model: profile!.model.isEmpty ? 'gpt-4o' : profile!.model,
+        baseUrl: preset.baseUrl,
+        providerId: profile!.providerId,
+      );
+
+      // Парсим JSON из ответа LLM
+      final jsonResponse = chatResponse.answer.trim();
+      String jsonStr = jsonResponse
+          .replaceAll('```json\n', '')
+          .replaceAll('\n```', '')
+          .replaceAll('```', '')
+          .trim();
+
+      Map<String, dynamic> fixData;
+      try {
+        fixData = jsonDecode(jsonStr) as Map<String, dynamic>;
+      } on Exception {
+        debugPrint('[Installer] JSON parse failed for LLM fix response: $jsonStr');
+        if (mounted) {
+          _addErrorMessage('LLM returned invalid fix response');
+        }
+        return;
+      }
+
+      final action = (fixData['action'] as String?)?.toLowerCase() ?? '';
+      final fixedCommand = (fixData['fixed_command'] as String?) ?? '';
+      final reason = (fixData['reason'] as String?) ?? 'No reason provided';
+
+      debugPrint('[Installer] LLM fix decision: action=$action, fixed_command=$fixedCommand, reason=$reason');
+
+      if (!mounted) return;
+
+      // Выполняем решение
+      await _executeLlmFixDecision(
+        action: action,
+        fixedCommand: fixedCommand,
+        reason: reason,
+        step: step,
+        originalCommand: command,
+      );
+    } on Exception catch (e) {
+      debugPrint('[Installer] LLM fix call failed: $e');
+      if (mounted) {
+        _addErrorMessage('Failed to get LLM fix: ${e.toString().replaceFirst('Exception: ', '')}');
+      }
+    }
+  }
+
+  /// Выполнить решение LLM: retry/skip/stop.
+  Future<void> _executeLlmFixDecision({
+    required String action,
+    required String fixedCommand,
+    required String reason,
+    required InstallerStep step,
+    required String originalCommand,
+  }) async {
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context);
+
+    switch (action) {
+      case 'retry':
+        if (fixedCommand.isEmpty) {
+          debugPrint('[Installer] retry action but fixed_command is empty, skipping');
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.skipped;
+          });
+          _addFinalAnswer('$reason (skipped: no fixed command provided)');
+          return;
+        }
+        debugPrint('[Installer] Retrying with fixed command: $fixedCommand');
+        _addFinalAnswer('LLM suggests retry with fixed command:\n```\n$fixedCommand\n```');
+
+        // Выполняем исправленную команду
+        try {
+          final result = await _sshService!.runCommand(fixedCommand);
+          final success = result.exitCode == 0;
+
+          _addToolResultMessage(
+            'install_step_${step.step}_retry',
+            result.stdout,
+            result.stderr,
+            result.exitCode,
+            success,
+          );
+
+          if (!success && mounted) {
+            setState(() {
+              _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+              _installerError = 'Retry failed: $fixedCommand\n${result.stdout}${result.stderr}';
+            });
+            // Re-ask LLM for another fix attempt
+            await _handleInstallerStepFailure(
+              step: step,
+              command: fixedCommand,
+              exitCode: result.exitCode,
+              output: '${result.stdout}${result.stderr}',
+            );
+            return;
+          } else if (mounted) {
+            setState(() {
+              _installerStepStatuses[step.step] = InstallerStepStatus.completed;
+            });
+            _addFinalAnswer(l10n.agentInstallStepCompleted(step.step, step.title));
+          }
+        } on Exception catch (e) {
+          if (mounted) {
+            setState(() {
+              _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+              _installerError = 'Retry exception: $e';
+            });
+          }
+        }
+        break;
+
+      case 'skip':
+        debugPrint('[Installer] Skipping step: $reason');
+        setState(() {
+          _installerStepStatuses[step.step] = InstallerStepStatus.skipped;
+        });
+        _addFinalAnswer('Step skipped: $reason');
+        break;
+
+      case 'stop':
+        debugPrint('[Installer] Stopping installer: $reason');
+        setState(() {
+          _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+          _isInstalling = false;
+        });
+        _addErrorMessage('Installation stopped: $reason');
+        break;
+
+      default:
+        debugPrint('[Installer] Unknown action from LLM: $action');
+        if (mounted) {
+          _addErrorMessage('LLM returned unknown action: $action');
+        }
+        break;
     }
   }
 
