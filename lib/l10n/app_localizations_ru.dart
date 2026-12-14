@@ -838,4 +838,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String agentInstallStepCompleted(Object step, Object title) {
     return 'Шаг $step: $title — выполнен успешно.';
   }
+
+  @override
+  String get nopasswdCheckboxLabel => 'Настроить беспарольный sudo (NOPASSWD)';
+
+  @override
+  String get nopasswdCheckboxSubtitle => 'Позволяет выполнять команды через sudo без запроса пароля';
+
+  @override
+  String get nopasswdSetupSuccess => 'NOPASSWD sudo настроен успешно';
+
+  @override
+  String get nopasswdSetupError => 'Не удалось настроить NOPASSWD: требуется sudo-пароль';
+
+  @override
+  String get nopasswdSkippedRoot => 'NOPASSWD не нужен: вы под root';
 }

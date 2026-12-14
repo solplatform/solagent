@@ -40,7 +40,7 @@ class BackendService {
   Future<RetrieveResult> retrieve({
     required String domain,
     required String question,
-    int k = 4,
+    int k = 8,
   }) async {
     try {
       final response = await _dio.post(

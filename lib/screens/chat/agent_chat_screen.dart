@@ -70,6 +70,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   Map<int, InstallerStepStatus> _installerStepStatuses = {};
   String? _installerError;
   bool _isInstalling = false; // true when steps are shown and user is executing
+  bool _isRoot = false; // determined at start of installer session
 
   /// Прикреплённый файл (один файл, как на главном экране)
   String? _attachedFileName;
@@ -570,7 +571,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       _installerStepStatuses = {};
       _installerError = null;
       _isInstalling = false;
+      _isRoot = false;
     });
+
+    // Определяем, root ли пользователь
+    _isRoot = await _checkRootUser();
 
     try {
       final l10n = AppLocalizations.of(context);
@@ -586,7 +591,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       final retrieveResult = await backendService.retrieve(
         domain: domain.value,
         question: 'installation plan step by step with commands',
-        k: 4,
+        k: 8,
       );
 
       // === STEP 2: Extract steps via LLM ===
@@ -619,11 +624,36 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
       // Parse JSON from LLM response
       final jsonResponse = chatResponse.answer.trim();
-      final jsonStr = jsonResponse
+      String jsonStr = jsonResponse
           .replaceAll('```json\n', '')
           .replaceAll('\n```', '')
           .replaceAll('```', '')
           .trim();
+
+      // Fallback: попытка починить невалидный JSON от LLM
+      // Проблемы: неэкранированные кавычки внутри строк, лишние запятые
+      try {
+        jsonDecode(jsonStr);
+      } on Exception {
+        // Пытаемся найти и заменить неэкранированные кавычки внутри строк
+        // Заменяем " внутри строк на \'
+        jsonStr = jsonStr.replaceAllMapped(
+          RegExp(r'"([^"]*(?:"[^"]*)*?)":\s*"(.*?)"(?!.*\])'),
+          (match) {
+            final inner = match.group(1)!;
+            final outer = match.group(2)!;
+            // Если внутри есть кавычки — экранируем их
+            final escaped = outer.replaceAll('"', r'\"');
+            return '"$inner": "$escaped"';
+          },
+        );
+        try {
+          jsonDecode(jsonStr);
+        } on Exception {
+          debugPrint('[Installer] JSON parse failed even after fix: $jsonStr');
+          jsonStr = jsonResponse; // fallback to original
+        }
+      }
 
       final steps = InstallerStep.fromJsonList(
         jsonDecode(jsonStr) as List<dynamic>?,
@@ -706,9 +736,12 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         }
       }
 
+      // Адаптируем команду: добавляем sudo если не root
+      final effectiveCommand = _prefixWithSudoIfNeeded(command);
+
       // Выполняем команду через SSH
       try {
-        final result = await _sshService!.runCommand(command);
+        final result = await _sshService!.runCommand(effectiveCommand);
         final success = result.exitCode == 0;
 
         _addToolResultMessage(
@@ -879,6 +912,40 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         );
       }
     }
+  }
+
+  /// Проверить, запущен ли пользователь под root.
+  Future<bool> _checkRootUser() async {
+    try {
+      final result = await _sshService!.runCommand('whoami');
+      return result.stdout.trim() == 'root';
+    } on Exception {
+      return false;
+    }
+  }
+
+  /// Добавить sudo к команде если пользователь не root.
+  String _prefixWithSudoIfNeeded(String command) {
+    if (_isRoot) return command;
+    // Команды, которым нужен sudo
+    final sudoCommands = ['apt', 'systemctl', 'tee', 'chmod', 'chown',
+      'useradd', 'usermod', 'groupadd', 'modprobe', 'insmod', 'rmmod',
+      'depmod', 'mkfs', 'fdisk', 'parted', 'mount', 'umount', 'modinfo',
+      'sysctl', 'ip', 'ifconfig', 'iptables', 'nft', 'fwupd', 'dnf',
+      'yum', 'rpm', 'pacman', 'zypper', 'apk', 'update-alternatives',
+      'losetup', 'dd', 'mkswap', 'swapon', 'swapoff'];
+    final trimmed = command.trim();
+    for (final cmd in sudoCommands) {
+      if (trimmed.startsWith('$cmd ') || trimmed == cmd) {
+        // Проверяем, нет ли уже sudo
+        if (!trimmed.startsWith('sudo ') && !trimmed.startsWith('sudo\t')) {
+          return 'sudo $command';
+        }
+        break;
+      }
+    }
+    // Если команда уже начинается с sudo — не добавляем
+    return command;
   }
 
   /// Выбрать файл для прикрепления (один файл, те же типы что на главном экране)

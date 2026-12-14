@@ -10,6 +10,7 @@ import '../../ssh/key_generator.dart';
 import '../../ssh/key_storage.dart';
 import '../../ssh/ssh_bootstrap_result.dart';
 import '../../ssh/ssh_bootstrap_service.dart';
+import '../../ssh/ssh_client_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../models/server_profile.dart';
 import 'server_terminal_screen.dart';
@@ -152,7 +153,8 @@ class _ServersScreenState extends State<ServersScreen> {
     final l10n = AppLocalizations.of(context)!;
 
     bool _showKeyPreview = false;
-    bool _bootstrapEnabled = false;
+    bool _bootstrapEnabled = true;
+    bool _nopasswdEnabled = true;
     bool _passwordVisible = false;
 
     showDialog(
@@ -243,6 +245,16 @@ class _ServersScreenState extends State<ServersScreen> {
                 ),
                 const SizedBox(height: 8),
 
+                // Чекбокс NOPASSWD
+                CheckboxListTile(
+                  value: _nopasswdEnabled,
+                  onChanged: (v) => setDialogState(() => _nopasswdEnabled = v ?? true),
+                  title: Text(l10n.nopasswdCheckboxLabel),
+                  subtitle: Text(l10n.nopasswdCheckboxSubtitle),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+                const SizedBox(height: 8),
+
                 // Превью публичного ключа
                 if (_showKeyPreview) ...[
                   Text(
@@ -325,6 +337,7 @@ class _ServersScreenState extends State<ServersScreen> {
                   username: username,
                   keyId: keyId,
                   createdAt: DateTime.now(),
+                  configureNopasswd: _nopasswdEnabled,
                 );
 
                 Navigator.of(ctx).pop();
@@ -332,16 +345,41 @@ class _ServersScreenState extends State<ServersScreen> {
                 if (_bootstrapEnabled) {
                   // Bootstrap-путь: устанавливаем ключ на сервер по паролю
                   final deviceId = await DeviceIdManager.getDeviceId();
-                  await _bootstrapInstallKey(
+                  final bootstrapResult = await _bootstrapInstallKey(
                     profile: newProfile,
                     password: _passwordCtrl.text,
                     publicKey: key.publicKeyAuthorizedKeys,
                     keyId: keyId,
                     deviceId: deviceId,
                   );
+
+                  if (bootstrapResult && mounted) {
+                    // После успешного bootstrap — настраиваем NOPASSWD
+                    await _setupNopasswdAfterBootstrap(
+                      profile: newProfile,
+                      password: _passwordCtrl.text,
+                      enableNopasswd: _nopasswdEnabled,
+                    );
+                  }
                 } else {
-                  // Ручной путь: сохраняем профиль сразу
+                  // Ручной путь: сохраняем профиль, настраиваем NOPASSWD если есть пароль
                   await _saveProfile(newProfile);
+                  if (_nopasswdEnabled && _passwordCtrl.text.isNotEmpty) {
+                    await _configureNopasswdWithPassword(
+                      profile: newProfile,
+                      password: _passwordCtrl.text,
+                    );
+                  } else if (_nopasswdEnabled) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.nopasswdSetupError),
+                          backgroundColor: Colors.orange.shade700,
+                          duration: const Duration(seconds: 3),
+                        ),
+                      );
+                    }
+                  }
                 }
               },
               child: Text(l10n.serversDone),
@@ -372,7 +410,8 @@ class _ServersScreenState extends State<ServersScreen> {
   }
 
   /// Bootstrap: генерируем ключ, устанавливаем на сервер по паролю, проверяем вход
-  Future<void> _bootstrapInstallKey({
+  /// Возвращает true при успехе, false при ошибке
+  Future<bool> _bootstrapInstallKey({
     required ServerProfile profile,
     required String password,
     required String publicKey,
@@ -390,7 +429,7 @@ class _ServersScreenState extends State<ServersScreen> {
           ),
         );
       }
-      return;
+      return false;
     }
 
     setState(() => _isBootstrapLoading = true);
@@ -405,7 +444,7 @@ class _ServersScreenState extends State<ServersScreen> {
         deviceId: deviceId,
       );
 
-      if (!mounted) return;
+      if (!mounted) return false;
 
       if (result.success) {
         // Успех — сохраняем профиль
@@ -418,6 +457,7 @@ class _ServersScreenState extends State<ServersScreen> {
             duration: const Duration(seconds: 3),
           ),
         );
+        return true;
       } else {
         // Ошибка — показываем диалог, профиль НЕ сохраняем
         _showBootstrapErrorDialog(result);
@@ -425,11 +465,13 @@ class _ServersScreenState extends State<ServersScreen> {
         try {
           await widget.keyStorage.deletePrivateKey(keyId);
         } catch (_) {}
+        return false;
       }
     } on SshKeyStorageException catch (e) {
       if (mounted) {
         _showStorageErrorDialog(e);
       }
+      return false;
     } catch (e) {
       if (mounted) {
         _showStorageErrorDialog(
@@ -439,6 +481,7 @@ class _ServersScreenState extends State<ServersScreen> {
           ),
         );
       }
+      return false;
     } finally {
       if (mounted) setState(() => _isBootstrapLoading = false);
     }
@@ -544,6 +587,153 @@ class _ServersScreenState extends State<ServersScreen> {
         ],
       ),
     );
+  }
+
+  /// Настроить NOPASSWD после успешного bootstrap (через парольный SSH-клиент)
+  Future<void> _setupNopasswdAfterBootstrap({
+    required ServerProfile profile,
+    required String password,
+    required bool enableNopasswd,
+  }) async {
+    if (!enableNopasswd || !mounted) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final sshService = SshClientService();
+
+    try {
+      // Подключаемся по паролю
+      await sshService.connectWithPassword(
+        profile,
+        password,
+        onUnknownHostKey: (_) async => true,
+      );
+
+      // Проверяем, root ли пользователь
+      final whoamiResult = await sshService.runCommand('whoami');
+      final isRoot = whoamiResult.stdout.trim() == 'root';
+
+      if (!mounted) return;
+
+      if (isRoot) {
+        // Root — NOPASSWD не нужен
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.nopasswdSkippedRoot),
+            backgroundColor: Colors.blue.shade700,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      } else {
+        // Не root — настраиваем NOPASSWD
+        final sudoUser = profile.username;
+        final nopasswdCmd =
+            'echo "${sudoUser} ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/solagent-nopasswd && sudo chmod 440 /etc/sudoers.d/solagent-nopasswd';
+        final nopasswdResult = await sshService.runCommand(nopasswdCmd);
+
+        if (!mounted) return;
+
+        if (nopasswdResult.exitCode == 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.nopasswdSetupSuccess),
+              backgroundColor: Colors.green.shade700,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.nopasswdSetupError),
+              backgroundColor: Colors.orange.shade700,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.nopasswdSetupError),
+            backgroundColor: Colors.orange.shade700,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } finally {
+      await sshService.dispose();
+    }
+  }
+
+  /// Настроить NOPASSWD через SSH с паролем (для ручного пути без bootstrap)
+  Future<void> _configureNopasswdWithPassword({
+    required ServerProfile profile,
+    required String password,
+  }) async {
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final sshService = SshClientService();
+
+    try {
+      await sshService.connectWithPassword(
+        profile,
+        password,
+        onUnknownHostKey: (_) async => true,
+      );
+
+      final whoamiResult = await sshService.runCommand('whoami');
+      final isRoot = whoamiResult.stdout.trim() == 'root';
+
+      if (!mounted) return;
+
+      if (isRoot) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.nopasswdSkippedRoot),
+            backgroundColor: Colors.blue.shade700,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      } else {
+        final sudoUser = profile.username;
+        final nopasswdCmd =
+            'echo "${sudoUser} ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/solagent-nopasswd && sudo chmod 440 /etc/sudoers.d/solagent-nopasswd';
+        final nopasswdResult = await sshService.runCommand(nopasswdCmd);
+
+        if (!mounted) return;
+
+        if (nopasswdResult.exitCode == 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.nopasswdSetupSuccess),
+              backgroundColor: Colors.green.shade700,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.nopasswdSetupError),
+              backgroundColor: Colors.orange.shade700,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.nopasswdSetupError),
+            backgroundColor: Colors.orange.shade700,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } finally {
+      await sshService.dispose();
+    }
   }
 
   /// Показать диалог подтверждения удаления
@@ -674,6 +864,7 @@ class _ServersScreenState extends State<ServersScreen> {
         username: profile.username,
         keyId: newKeyId,
         createdAt: DateTime.now(),
+        configureNopasswd: profile.configureNopasswd,
       );
 
       // Вызываем bootstrap
@@ -703,6 +894,14 @@ class _ServersScreenState extends State<ServersScreen> {
             duration: const Duration(seconds: 3),
           ),
         );
+        // После переустановки ключа — настраиваем NOPASSWD
+        if (profile.configureNopasswd) {
+          await _setupNopasswdAfterBootstrap(
+            profile: updatedProfile,
+            password: password,
+            enableNopasswd: true,
+          );
+        }
       } else {
         // Ошибка — показываем диалог, старый keyId не трогает
         _showBootstrapErrorDialog(result);

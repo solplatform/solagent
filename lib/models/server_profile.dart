@@ -10,6 +10,7 @@ class ServerProfile {
   final String username;
   final String keyId;
   final DateTime createdAt;
+  final bool configureNopasswd;
 
   const ServerProfile({
     required this.id,
@@ -19,6 +20,7 @@ class ServerProfile {
     required this.username,
     required this.keyId,
     required this.createdAt,
+    this.configureNopasswd = true,
   });
 
   /// Сериализация в JSON для будущего хранения
@@ -31,6 +33,7 @@ class ServerProfile {
       'username': username,
       'keyId': keyId,
       'createdAt': createdAt.toIso8601String(),
+      'configureNopasswd': configureNopasswd,
     };
   }
 
@@ -44,6 +47,7 @@ class ServerProfile {
       username: json['username'] as String,
       keyId: json['keyId'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
+      configureNopasswd: json['configureNopasswd'] as bool? ?? true,
     );
   }
 
@@ -55,6 +59,7 @@ class ServerProfile {
     String? username,
     String? keyId,
     DateTime? createdAt,
+    bool? configureNopasswd,
   }) {
     return ServerProfile(
       id: id ?? this.id,
@@ -64,10 +69,11 @@ class ServerProfile {
       username: username ?? this.username,
       keyId: keyId ?? this.keyId,
       createdAt: createdAt ?? this.createdAt,
+      configureNopasswd: configureNopasswd ?? this.configureNopasswd,
     );
   }
 
   @override
   String toString() =>
-      'ServerProfile(label=$label, host=$host, port=$port, user=$username)';
+      'ServerProfile(label=$label, host=$host, port=$port, user=$username, nopasswd=$configureNopasswd)';
 }

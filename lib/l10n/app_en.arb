@@ -1153,5 +1153,26 @@
       "step": {},
       "title": {}
     }
+  },
+
+  "nopasswdCheckboxLabel": "Configure passwordless sudo (NOPASSWD)",
+  "@nopasswdCheckboxLabel": {
+    "description": "Checkbox label for configuring NOPASSWD sudo"
+  },
+  "nopasswdCheckboxSubtitle": "Allows running commands via sudo without password prompt",
+  "@nopasswdCheckboxSubtitle": {
+    "description": "Subtitle explaining NOPASSWD checkbox"
+  },
+  "nopasswdSetupSuccess": "NOPASSWD sudo configured successfully",
+  "@nopasswdSetupSuccess": {
+    "description": "Success message after NOPASSWD configuration"
+  },
+  "nopasswdSetupError": "Failed to configure NOPASSWD: sudo password required",
+  "@nopasswdSetupError": {
+    "description": "Error message for NOPASSWD configuration failure"
+  },
+  "nopasswdSkippedRoot": "NOPASSWD not needed: running as root",
+  "@nopasswdSkippedRoot": {
+    "description": "Message indicating NOPASSWD skipped for root"
   }
 }

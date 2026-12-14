@@ -838,4 +838,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String agentInstallStepCompleted(Object step, Object title) {
     return 'Step $step: $title — completed successfully.';
   }
+
+  @override
+  String get nopasswdCheckboxLabel => 'Configure passwordless sudo (NOPASSWD)';
+
+  @override
+  String get nopasswdCheckboxSubtitle => 'Allows running commands via sudo without password prompt';
+
+  @override
+  String get nopasswdSetupSuccess => 'NOPASSWD sudo configured successfully';
+
+  @override
+  String get nopasswdSetupError => 'Failed to configure NOPASSWD: sudo password required';
+
+  @override
+  String get nopasswdSkippedRoot => 'NOPASSWD not needed: running as root';
 }

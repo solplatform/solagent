@@ -96,10 +96,12 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 <rules>
 1. The chunks below contain the installation plan for {{domainName}} (domain: "{{domainValue}}").
 2. Extract ALL steps from the chunks.
-3. Return ONLY a JSON array — no other text, no markdown, no explanation. Format: [{"step": 1, "title": "Install prerequisites", "commands": ["apt update", "apt install -y package"]}].
-4. Each step: "step" (int), "title" (string), "commands" (array of strings, concrete shell commands).
-5. If chunks do not contain steps — return [].
-6. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON. The app will execute the steps.
+3. Return ONLY a JSON array — no other text, no markdown, no explanation. Format: [{"step": 1, "title": "<title from chunks>", "commands": ["<command from chunks>"], "requiresRoot": true}].
+4. Each step: "step" (int), "title" (string), "commands" (array of strings, concrete shell commands), "requiresRoot" (bool — true if the step modifies system state).
+5. Extract commands EXACTLY as they appear in chunks. Do NOT invent commands. If a command is not in chunks — skip it. Do NOT copy examples from this prompt.
+6. IMPORTANT: Commands must be valid JSON strings. Do NOT use unescaped double quotes inside command strings. If a command contains quotes, use single quotes instead. Example: use 'sudo tee /etc/file << "EOF"' NOT 'sudo tee /etc/file << "EOF"'.
+7. If chunks do not contain steps — return [].
+8. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON. The app will execute the steps and handle sudo automatically.
 </rules>
 
 <chunks>

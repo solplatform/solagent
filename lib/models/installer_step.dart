@@ -4,11 +4,13 @@ class InstallerStep {
   final int step;
   final String title;
   final List<String> commands;
+  final bool requiresRoot;
 
   const InstallerStep({
     required this.step,
     required this.title,
     required this.commands,
+    this.requiresRoot = false,
   });
 
   /// Парсинг из JSON-массива, возвращаемого LLM.
@@ -25,6 +27,7 @@ class InstallerStep {
       step: json['step'] as int? ?? 0,
       title: json['title'] as String? ?? '',
       commands: commands,
+      requiresRoot: json['requiresRoot'] as bool? ?? false,
     );
   }
 

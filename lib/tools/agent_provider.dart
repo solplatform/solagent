@@ -833,7 +833,7 @@ class AgentProvider {
       final result = await _backendService.retrieve(
         domain: domain,
         question: question,
-        k: 5,
+        k: 8,
       );
 
       // Формируем текст из chunks

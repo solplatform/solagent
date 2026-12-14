@@ -1150,5 +1150,26 @@
       "step": {},
       "title": {}
     }
+  },
+
+  "nopasswdCheckboxLabel": "Настроить беспарольный sudo (NOPASSWD)",
+  "@nopasswdCheckboxLabel": {
+    "description": "Метка чекбокса для настройки NOPASSWD sudo"
+  },
+  "nopasswdCheckboxSubtitle": "Позволяет выполнять команды через sudo без запроса пароля",
+  "@nopasswdCheckboxSubtitle": {
+    "description": "Пояснение к чекбоксу NOPASSWD"
+  },
+  "nopasswdSetupSuccess": "NOPASSWD sudo настроен успешно",
+  "@nopasswdSetupSuccess": {
+    "description": "Сообщение об успехе настройки NOPASSWD"
+  },
+  "nopasswdSetupError": "Не удалось настроить NOPASSWD: требуется sudo-пароль",
+  "@nopasswdSetupError": {
+    "description": "Ошибка настройки NOPASSWD — требуется пароль"
+  },
+  "nopasswdSkippedRoot": "NOPASSWD не нужен: вы под root",
+  "@nopasswdSkippedRoot": {
+    "description": "Сообщение что NOPASSWD пропущен для root"
   }
 }

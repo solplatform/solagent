@@ -1684,6 +1684,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Step {step}: {title} — completed successfully.'**
   String agentInstallStepCompleted(Object step, Object title);
+
+  /// Checkbox label for configuring NOPASSWD sudo
+  ///
+  /// In en, this message translates to:
+  /// **'Configure passwordless sudo (NOPASSWD)'**
+  String get nopasswdCheckboxLabel;
+
+  /// Subtitle explaining NOPASSWD checkbox
+  ///
+  /// In en, this message translates to:
+  /// **'Allows running commands via sudo without password prompt'**
+  String get nopasswdCheckboxSubtitle;
+
+  /// Success message after NOPASSWD configuration
+  ///
+  /// In en, this message translates to:
+  /// **'NOPASSWD sudo configured successfully'**
+  String get nopasswdSetupSuccess;
+
+  /// Error message for NOPASSWD configuration failure
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to configure NOPASSWD: sudo password required'**
+  String get nopasswdSetupError;
+
+  /// Message indicating NOPASSWD skipped for root
+  ///
+  /// In en, this message translates to:
+  /// **'NOPASSWD not needed: running as root'**
+  String get nopasswdSkippedRoot;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
