@@ -74,6 +74,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   String? _installerError;
   bool _isInstalling = false; // true when steps are shown and user is executing
   bool _isRoot = false; // determined at start of installer session
+  String? _installerBackendUrl; // stored for per-step RAG
 
   /// LLM fix dialog state
   bool _showLlmFixDialog = false;
@@ -658,23 +659,24 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         metadata: {'installer': true},
       );
 
-      // === STEP 1: Retrieve knowledge ===
+      // === STEP 1: Retrieve knowledge (PLAN — one request) ===
       final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
+      _installerBackendUrl = backendUrl;
       final backendService = BackendService(backendUrl);
 
       final retrieveResult = await backendService.retrieve(
         domain: domain.value,
-        question: 'installation plan step by step with commands',
+        question: 'installation plan step by step',
         k: 16,
       );
 
-      // === STEP 2: Extract steps via LLM ===
+      // === STEP 2: Extract step LIST via LLM (no commands) ===
       final chunksText = retrieveResult.chunks
           .map((c) => (c['text'] as String? ?? '').trim())
           .where((t) => t.isNotEmpty)
           .join('\n\n---\n\n');
 
-      final prompt = AgentPrompts.installerPrompt(
+      final prompt = AgentPrompts.installerPlanPrompt(
         domainName: domain.name,
         domainValue: domain.value,
       ).replaceAll('{chunks}', chunksText);
@@ -779,6 +781,104 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     _stepOutputLogs.putIfAbsent(step.step, () => '');
     _stepLlmFixInfo.putIfAbsent(step.step, () => null);
     _stepOutputCollapsed.putIfAbsent(step.step, () => true);
+
+    // === PER-STEP RAG: fetch commands if not yet extracted ===
+    if (step.commands.isEmpty && _installerBackendUrl != null) {
+      debugPrint('[Installer] Step ${step.step} has no commands, fetching via per-step RAG...');
+      try {
+        final perStepService = BackendService(_installerBackendUrl!);
+        final perStepResult = await perStepService.retrieve(
+          domain: step.title,
+          question: 'commands for step ${step.step}: ${step.title}',
+          k: 4,
+        );
+
+        final perChunksText = perStepResult.chunks
+            .map((c) => (c['text'] as String? ?? '').trim())
+            .where((t) => t.isNotEmpty)
+            .join('\n\n---\n\n');
+
+        final commandsPrompt = AgentPrompts.installerCommandsPrompt(
+          stepNumber: step.step,
+          stepTitle: step.title,
+        ).replaceAll('{chunks}', perChunksText);
+
+        // Get preset for the provider
+        final activeStore = ref.read(activeDomainStoreProvider);
+        final domainStore = ref.read(domainStoreProvider);
+        final llmStore = ref.read(llmProfileStoreProvider);
+
+        final activeDomainId = await activeStore.getActiveDomainId();
+        if (activeDomainId != null) {
+          Domain? domain;
+          try { domain = await domainStore.getById(activeDomainId); } catch (_) {}
+          if (domain?.llmProfileId != null) {
+            LlmProfile? profile;
+            try { profile = await llmStore.getById(domain!.llmProfileId!); } catch (_) {}
+            if (profile != null) {
+              final apiKey = await llmStore.getApiKey(profile.id);
+              if (apiKey != null && apiKey.isNotEmpty) {
+                final profileProviderId = profile.providerId;
+                final preset = builtInPresets.firstWhere(
+                  (p) => p.id == profileProviderId,
+                  orElse: () => builtInPresets.first,
+                );
+
+                final commandsResponse = await _chatService.sendMessage(
+                  messages: [
+                    {'role': 'system', 'content': commandsPrompt},
+                    {'role': 'user', 'content': 'Extract shell commands for this step from the chunks above.'},
+                  ],
+                  apiKey: apiKey,
+                  model: profile.model.isEmpty ? 'gpt-4o' : profile.model,
+                  baseUrl: preset.baseUrl,
+                  providerId: profile.providerId,
+                );
+
+                // Parse JSON
+                final jsonStr = commandsResponse.answer
+                    .trim()
+                    .replaceAll('```json\n', '')
+                    .replaceAll('\n```', '')
+                    .replaceAll('```', '')
+                    .trim();
+
+                try {
+                  final commandsData = jsonDecode(jsonStr) as Map<String, dynamic>;
+                  final commandsRaw = commandsData['commands'];
+                  if (commandsRaw is List) {
+                    final extractedCommands = commandsRaw.whereType<String>().toList();
+                    if (extractedCommands.isNotEmpty) {
+                      debugPrint('[Installer] Step ${step.step} fetched ${extractedCommands.length} commands via per-step RAG');
+                      setState(() {
+                        // Обновляем команды шага в списке
+                        final idx = _installerSteps.indexWhere((s) => s.step == step.step);
+                        if (idx >= 0) {
+                          _installerSteps[idx] = InstallerStep(
+                            id: step.id,
+                            step: step.step,
+                            title: step.title,
+                            commands: extractedCommands,
+                            requiresRoot: step.requiresRoot,
+                            checkCommand: step.checkCommand,
+                          );
+                        }
+                      });
+                      // Используем извлечённые команды
+                      step.commands = extractedCommands;
+                    }
+                  }
+                } on Exception catch (e) {
+                  debugPrint('[Installer] Step ${step.step} per-step RAG JSON parse failed: $e');
+                }
+              }
+            }
+          }
+        }
+      } on Exception catch (e) {
+        debugPrint('[Installer] Step ${step.step} per-step RAG failed: $e');
+      }
+    }
 
     // === Pre-check: checkCommand ===
     if (step.checkCommand != null && step.checkCommand!.isNotEmpty) {
