@@ -1103,6 +1103,12 @@ abstract class AppLocalizations {
   /// **'Command:'**
   String get agentHitlCommandLabel;
 
+  /// HITL step label for installer mode
+  ///
+  /// In en, this message translates to:
+  /// **'Step:'**
+  String get agentHitlStepLabel;
+
   /// HITL execute button
   ///
   /// In en, this message translates to:
@@ -1708,6 +1714,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get agentInstallClear;
+
+  /// Status label for completed step
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get agentInstallStatusCompleted;
+
+  /// Status label for failed step
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get agentInstallStatusFailed;
+
+  /// Status label for skipped step
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get agentInstallStatusSkipped;
+
+  /// Status label for LLM fixing in progress
+  ///
+  /// In en, this message translates to:
+  /// **'LLM fixing…'**
+  String get agentInstallStatusFixing;
+
+  /// Status label for step fixed by LLM retry
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed by LLM'**
+  String get agentInstallStatusRetried;
+
+  /// Label for retried command after LLM fix
+  ///
+  /// In en, this message translates to:
+  /// **'Retry: {command}'**
+  String agentInstallRetryCommand(Object command);
+
+  /// Label for skipped step with reason
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped: {reason}'**
+  String agentInstallSkippedReason(Object reason);
+
+  /// Label for step stopped by LLM
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped: {reason}'**
+  String agentInstallStoppedReason(Object reason);
+
+  /// Log entry for LLM fix suggestion
+  ///
+  /// In en, this message translates to:
+  /// **'LLM fix: {fixed_command}'**
+  String agentInstallLlmFixed(Object fixed_command);
+
+  /// Button to expand full command output
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get agentInstallShowAll;
+
+  /// Button to collapse command output
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get agentInstallCollapse;
+
+  /// Label for command output section
+  ///
+  /// In en, this message translates to:
+  /// **'Output:'**
+  String get agentInstallOutputLabel;
+
+  /// Label for command log section
+  ///
+  /// In en, this message translates to:
+  /// **'Log:'**
+  String get agentInstallLogLabel;
 
   /// Checkbox label for configuring NOPASSWD sudo
   ///

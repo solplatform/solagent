@@ -527,6 +527,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentHitlCommandLabel => 'Command:';
 
   @override
+  String get agentHitlStepLabel => 'Step:';
+
+  @override
   String get agentHitlExecuteButton => 'Execute';
 
   @override
@@ -854,6 +857,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentInstallClear => 'Clear';
+
+  @override
+  String get agentInstallStatusCompleted => 'Completed';
+
+  @override
+  String get agentInstallStatusFailed => 'Error';
+
+  @override
+  String get agentInstallStatusSkipped => 'Skipped';
+
+  @override
+  String get agentInstallStatusFixing => 'LLM fixing…';
+
+  @override
+  String get agentInstallStatusRetried => 'Fixed by LLM';
+
+  @override
+  String agentInstallRetryCommand(Object command) {
+    return 'Retry: $command';
+  }
+
+  @override
+  String agentInstallSkippedReason(Object reason) {
+    return 'Skipped: $reason';
+  }
+
+  @override
+  String agentInstallStoppedReason(Object reason) {
+    return 'Stopped: $reason';
+  }
+
+  @override
+  String agentInstallLlmFixed(Object fixed_command) {
+    return 'LLM fix: $fixed_command';
+  }
+
+  @override
+  String get agentInstallShowAll => 'Show all';
+
+  @override
+  String get agentInstallCollapse => 'Collapse';
+
+  @override
+  String get agentInstallOutputLabel => 'Output:';
+
+  @override
+  String get agentInstallLogLabel => 'Log:';
 
   @override
   String get nopasswdCheckboxLabel => 'Configure passwordless sudo (NOPASSWD)';

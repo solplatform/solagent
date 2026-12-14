@@ -725,6 +725,10 @@
   "@agentHitlCommandLabel": {
     "description": "Метка команды в HITL"
   },
+  "agentHitlStepLabel": "Шаг:",
+  "@agentHitlStepLabel": {
+    "description": "Метка шага в HITL для installer-режима"
+  },
   "agentHitlExecuteButton": "Выполнить",
   "@agentHitlExecuteButton": {
     "description": "Кнопка выполнения в HITL"
@@ -1173,6 +1177,58 @@
   "agentInstallClear": "Очистить",
   "@agentInstallClear": {
     "description": "Кнопка очистки сохранённого состояния"
+  },
+  "agentInstallStatusCompleted": "Выполнено",
+  "@agentInstallStatusCompleted": {
+    "description": "Метка статуса выполненного шага"
+  },
+  "agentInstallStatusFailed": "Ошибка",
+  "@agentInstallStatusFailed": {
+    "description": "Метка статуса ошибки"
+  },
+  "agentInstallStatusSkipped": "Пропущено",
+  "@agentInstallStatusSkipped": {
+    "description": "Метка статуса пропущенного шага"
+  },
+  "agentInstallStatusFixing": "LLM исправляет…",
+  "@agentInstallStatusFixing": {
+    "description": "Метка статуса исправления LLM"
+  },
+  "agentInstallStatusRetried": "Исправлено LLM",
+  "@agentInstallStatusRetried": {
+    "description": "Метка статуса шага, исправленного LLM"
+  },
+  "agentInstallRetryCommand": "Повтор: {command}",
+  "@agentInstallRetryCommand": {
+    "description": "Метка повторной команды после исправления LLM"
+  },
+  "agentInstallSkippedReason": "Пропущено: {reason}",
+  "@agentInstallSkippedReason": {
+    "description": "Метка пропущенного шага с причиной"
+  },
+  "agentInstallStoppedReason": "Остановлено: {reason}",
+  "@agentInstallStoppedReason": {
+    "description": "Метка шага, остановленного LLM"
+  },
+  "agentInstallLlmFixed": "LLM fix: {fixed_command}",
+  "@agentInstallLlmFixed": {
+    "description": "Запись лога предложения LLM fix"
+  },
+  "agentInstallShowAll": "Показать всё",
+  "@agentInstallShowAll": {
+    "description": "Кнопка разворачивания полного вывода"
+  },
+  "agentInstallCollapse": "Свернуть",
+  "@agentInstallCollapse": {
+    "description": "Кнопка сворачивания вывода"
+  },
+  "agentInstallOutputLabel": "Вывод:",
+  "@agentInstallOutputLabel": {
+    "description": "Метка секции вывода команды"
+  },
+  "agentInstallLogLabel": "Лог:",
+  "@agentInstallLogLabel": {
+    "description": "Метка секции лога"
   },
 
   "nopasswdCheckboxLabel": "Настроить беспарольный sudo (NOPASSWD)",

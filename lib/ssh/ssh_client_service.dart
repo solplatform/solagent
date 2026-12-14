@@ -288,7 +288,9 @@ class SshClientService {
       await for (final data in session.stderr) {
         stderrBytes.addAll(data);
       }
-      final exitCode = session.exitCode;
+      // session.exitCode — int? (dartssh2). null означает, что сессия завершена,
+      // но remote-side не установил явный exit-status. По POSIX это success (0).
+      final exitCode = session.exitCode ?? 0;
 
       return SshCommandResult(
         stdout: String.fromCharCodes(stdoutBytes),

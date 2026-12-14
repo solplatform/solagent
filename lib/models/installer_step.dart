@@ -99,6 +99,10 @@ class InstallerStep {
         return InstallerStepStatus.failed;
       case 'skipped':
         return InstallerStepStatus.skipped;
+      case 'fixing':
+        return InstallerStepStatus.fixing;
+      case 'retried':
+        return InstallerStepStatus.retried;
       default:
         return InstallerStepStatus.pending;
     }
@@ -111,9 +115,24 @@ class InstallerStep {
 
 /// Статус выполнения шага.
 enum InstallerStepStatus {
+  /// Ожидает выполнения
   pending,
+
+  /// Выполняется
   running,
+
+  /// Успешно завершён
   completed,
+
+  /// Ошибка выполнения
   failed,
+
+  /// Пропущен (checkCommand вернул 0)
   skipped,
+
+  /// LLM анализирует ошибку и готовит исправление
+  fixing,
+
+  /// LLM исправила команду и выполнила успешно
+  retried,
 }

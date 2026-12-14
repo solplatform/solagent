@@ -527,6 +527,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get agentHitlCommandLabel => 'Команда:';
 
   @override
+  String get agentHitlStepLabel => 'Шаг:';
+
+  @override
   String get agentHitlExecuteButton => 'Выполнить';
 
   @override
@@ -854,6 +857,53 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get agentInstallClear => 'Очистить';
+
+  @override
+  String get agentInstallStatusCompleted => 'Выполнено';
+
+  @override
+  String get agentInstallStatusFailed => 'Ошибка';
+
+  @override
+  String get agentInstallStatusSkipped => 'Пропущено';
+
+  @override
+  String get agentInstallStatusFixing => 'LLM исправляет…';
+
+  @override
+  String get agentInstallStatusRetried => 'Исправлено LLM';
+
+  @override
+  String agentInstallRetryCommand(Object command) {
+    return 'Повтор: $command';
+  }
+
+  @override
+  String agentInstallSkippedReason(Object reason) {
+    return 'Пропущено: $reason';
+  }
+
+  @override
+  String agentInstallStoppedReason(Object reason) {
+    return 'Остановлено: $reason';
+  }
+
+  @override
+  String agentInstallLlmFixed(Object fixed_command) {
+    return 'LLM fix: $fixed_command';
+  }
+
+  @override
+  String get agentInstallShowAll => 'Показать всё';
+
+  @override
+  String get agentInstallCollapse => 'Свернуть';
+
+  @override
+  String get agentInstallOutputLabel => 'Вывод:';
+
+  @override
+  String get agentInstallLogLabel => 'Лог:';
 
   @override
   String get nopasswdCheckboxLabel => 'Настроить беспарольный sudo (NOPASSWD)';

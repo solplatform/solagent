@@ -722,6 +722,10 @@
   "@agentHitlCommandLabel": {
     "description": "HITL command label"
   },
+  "agentHitlStepLabel": "Step:",
+  "@agentHitlStepLabel": {
+    "description": "HITL step label for installer mode"
+  },
   "agentHitlExecuteButton": "Execute",
   "@agentHitlExecuteButton": {
     "description": "HITL execute button"
@@ -1176,6 +1180,58 @@
   "agentInstallClear": "Clear",
   "@agentInstallClear": {
     "description": "Button to clear persisted installer state"
+  },
+  "agentInstallStatusCompleted": "Completed",
+  "@agentInstallStatusCompleted": {
+    "description": "Status label for completed step"
+  },
+  "agentInstallStatusFailed": "Error",
+  "@agentInstallStatusFailed": {
+    "description": "Status label for failed step"
+  },
+  "agentInstallStatusSkipped": "Skipped",
+  "@agentInstallStatusSkipped": {
+    "description": "Status label for skipped step"
+  },
+  "agentInstallStatusFixing": "LLM fixing…",
+  "@agentInstallStatusFixing": {
+    "description": "Status label for LLM fixing in progress"
+  },
+  "agentInstallStatusRetried": "Fixed by LLM",
+  "@agentInstallStatusRetried": {
+    "description": "Status label for step fixed by LLM retry"
+  },
+  "agentInstallRetryCommand": "Retry: {command}",
+  "@agentInstallRetryCommand": {
+    "description": "Label for retried command after LLM fix"
+  },
+  "agentInstallSkippedReason": "Skipped: {reason}",
+  "@agentInstallSkippedReason": {
+    "description": "Label for skipped step with reason"
+  },
+  "agentInstallStoppedReason": "Stopped: {reason}",
+  "@agentInstallStoppedReason": {
+    "description": "Label for step stopped by LLM"
+  },
+  "agentInstallLlmFixed": "LLM fix: {fixed_command}",
+  "@agentInstallLlmFixed": {
+    "description": "Log entry for LLM fix suggestion"
+  },
+  "agentInstallShowAll": "Show all",
+  "@agentInstallShowAll": {
+    "description": "Button to expand full command output"
+  },
+  "agentInstallCollapse": "Collapse",
+  "@agentInstallCollapse": {
+    "description": "Button to collapse command output"
+  },
+  "agentInstallOutputLabel": "Output:",
+  "@agentInstallOutputLabel": {
+    "description": "Label for command output section"
+  },
+  "agentInstallLogLabel": "Log:",
+  "@agentInstallLogLabel": {
+    "description": "Label for command log section"
   },
 
   "nopasswdCheckboxLabel": "Configure passwordless sudo (NOPASSWD)",
