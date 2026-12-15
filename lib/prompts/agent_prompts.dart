@@ -80,24 +80,24 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
   /// Used by message builders to inform the LLM about attachments.
   static const String attachedFilePrefix = '[Attached file: ';
 
-  /// Installer plan prompt — извлекает список шагов (без команд).
+  /// Installer plan prompt — извлекает список шагов из 00-plan.md.
   ///
-  /// Используется на этапе планирования: один RAG-запрос (k=16),
-  /// LLM извлекает только step, title, checkCommand — без commands.
-  /// Команды извлекаются отдельно per-step при выполнении.
+  /// Используется на этапе планирования: один RAG-запрос (k=1) возвращает
+  /// chunk 00-plan.md со списком всех шагов. LLM извлекает step, title,
+  /// checkCommand — без commands. Команды извлекаются per-step при выполнении.
   static String installerPlanPrompt({
     required String domainName,
     required String domainValue,
   }) =>
-      '''You are an installer assistant. Your ONLY task: extract the list of installation steps from the retrieved chunks into a structured JSON array.
+      '''You are an installer assistant. Your ONLY task: extract the list of ALL installation steps from the 00-plan.md chunk into a structured JSON array.
 
 <rules>
-1. The chunks below contain the installation plan for {{domainName}} (domain: "{{domainValue}}").
-2. Extract ALL steps from the chunks.
+1. The chunk below is 00-plan.md — the master installation plan for {{domainName}} (domain: "{{domainValue}}"). It contains ALL steps.
+2. Extract ALL steps from the plan — every single step listed in 00-plan.md.
 3. Return ONLY a JSON array — no other text, no markdown, no explanation. Format: [{"step": 1, "title": "<title>", "checkCommand": "<pre-check command>"}].
 4. Each step MUST have:
-   - "step" (int): step number from the chunk title ("Шаг N") or file name (01-…, 02-…).
-   - "title" (string): short title from the chunk.
+   - "step" (int): step number from the plan (1, 2, 3, …).
+   - "title" (string): short title from the plan.
    - "checkCommand" (string): a shell command that returns exitCode 0 if the step is already done. MUST NOT be empty. Examples:
      * Docker GPG key: "test -f /etc/apt/keyrings/docker.asc"
      * Docker repo: "test -f /etc/apt/sources.list.d/docker.list"
@@ -110,8 +110,8 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
      * Binary: "test -f /usr/local/bin/<binary>"
 5. DO NOT include "commands" field — commands are extracted separately per-step during execution.
 6. DO NOT include "requiresRoot" field — not needed for plan.
-7. Sort steps by step number (1, 2, 3…). Preserve file order (01, 02, …).
-8. If chunks do not contain steps — return [].
+7. Sort steps by step number (1, 2, 3…).
+8. If the plan lists 8 steps — you MUST return exactly 8 steps. Do NOT skip any step.
 9. Do NOT call any tools. Just extract steps to JSON.
 </rules>
 

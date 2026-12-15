@@ -659,15 +659,15 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         metadata: {'installer': true},
       );
 
-      // === STEP 1: Retrieve knowledge (PLAN — one request) ===
+      // === STEP 1: Retrieve PLAN (k=1 — 00-plan.md, one chunk with all steps) ===
       final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
       _installerBackendUrl = backendUrl;
       final backendService = BackendService(backendUrl);
 
       final retrieveResult = await backendService.retrieve(
         domain: domain.value,
-        question: 'installation plan step by step',
-        k: 16,
+        question: 'installation plan list of steps',
+        k: 1,
       );
 
       // === STEP 2: Extract step LIST via LLM (no commands) ===
