@@ -209,7 +209,8 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 9. Do NOT add the same key, repository, or package twice. The app's checkCommand prevents this — if it returns 0, the step is skipped automatically.
 10. If chunks do not contain steps — return [].
 11. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON. The app will execute the steps, run pre-checks, and handle sudo automatically.
-12. Sort steps by step number (1, 2, 3…). If chunks are from separate files 01-prepare.md … 08-catalog.md — preserve the order 01, 02, …, 08. Do NOT reorder steps based on your own logic — use the step number from the chunk title ("Шаг N") or the file name (01-…, 02-…).
+ 12. Sort steps by step number (1, 2, 3…). If chunks are from separate files 01-prepare.md … 08-catalog.md — preserve the order 01, 02, …, 08. Do NOT reorder steps based on your own logic — use the step number from the chunk title ("Шаг N") or the file name (01-…, 02-…).
+13. **MANDATORY PARAMETER RULE**: If a step needs a parameter (domain, public IP, password, project number, etc.) — call `request_user_input` with prompt, kind, and field. Do NOT use placeholders like `<domain>` directly — ask the user. After receiving the value, use it in the commands (e.g. `sips:<domain>` → `sips:example.org`). For simple text parameters use `kind: "text"`. For choices use `kind: "single_choice"` with an `options` array.
 </rules>
 
 <chunks>
@@ -229,6 +230,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
     'check_ports': 'Check listening TCP ports',
     'validate_config': 'Check Flexisip configuration',
     'retrieve_knowledge': 'Search SolPlatform knowledge base',
+    'request_user_input': 'Ask the user for a parameter value (domain, IP, password, project number, etc.). Use when the LLM needs a concrete value before proceeding. Do NOT use placeholders like <domain> directly.',
     'log_action': 'Log an action to the server journal',
     'read_actions_log': 'Read the server action journal',
   };

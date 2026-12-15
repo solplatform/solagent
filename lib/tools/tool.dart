@@ -36,6 +36,8 @@ class Tool {
         return 'Проверить конфиг';
       case 'retrieve_knowledge':
         return 'База знаний (RAG)';
+      case 'request_user_input':
+        return 'Запросить параметр у пользователя';
       default:
         return name;
     }
@@ -60,6 +62,7 @@ class Tool {
     check_ports_tool,
     validate_config_tool,
     retrieve_knowledge_tool,
+    request_user_input_tool,
     log_action_tool,
     read_actions_log_tool,
   ];
@@ -192,6 +195,37 @@ class Tool {
         },
       },
       'required': ['domain', 'question'],
+    },
+    isDangerous: false,
+  );
+
+  /// Инструмент: request_user_input — запросить параметр у пользователя
+  static final Tool request_user_input_tool = Tool(
+    name: 'request_user_input',
+    description: AgentPrompts.toolDescriptions['request_user_input']!,
+    parameters: {
+      'type': 'object',
+      'properties': {
+        'prompt': {
+          'type': 'string',
+          'description': 'Question or description of what parameter to ask (e.g. "What is the domain name?")',
+        },
+        'kind': {
+          'type': 'string',
+          'enum': ['text', 'single_choice'],
+          'description': 'Input kind: "text" for free text, "single_choice" for radio buttons with options + custom answer',
+        },
+        'options': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'description': 'List of options for single_choice kind (ignored for text)',
+        },
+        'field': {
+          'type': 'string',
+          'description': 'Field name being requested (e.g. "domain", "password", "project_number")',
+        },
+      },
+      'required': ['prompt', 'kind', 'field'],
     },
     isDangerous: false,
   );

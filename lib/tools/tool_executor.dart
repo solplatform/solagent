@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../ssh/ssh_client_service.dart';
 import '../ssh/ssh_errors.dart';
 import 'tool.dart';
@@ -28,6 +30,15 @@ class ToolResult {
       'ToolResult(tool=${tool.name}, success=$success, exitCode=$exitCode, duration=${duration.inMilliseconds}ms)';
 }
 
+/// Callback для запроса ввода у пользователя.
+/// Возвращает строку с введённым значением.
+typedef UserInputCallback = Future<String> Function({
+  required String prompt,
+  required String kind, // 'text' или 'single_choice'
+  required List<String> options, // для single_choice
+  required String field,
+});
+
 /// Сервис для выполнения tools на сервере через SSH.
 ///
 /// Tools выполняются на сервере пользователя через SSH-соединение из Flutter.
@@ -36,13 +47,21 @@ class ToolExecutor {
   final SshClientService _sshService;
   final TrajectoryLogger? logger;
 
-  ToolExecutor(this._sshService, {this.logger});
+  /// Callback для показа диалога запроса ввода (используется для request_user_input).
+  final UserInputCallback? onUserInput;
+
+  ToolExecutor(this._sshService, {this.logger, this.onUserInput});
 
   /// Выполнить инструмент на сервере
   Future<ToolResult> execute(
     Tool tool,
     Map<String, dynamic> parameters,
   ) async {
+    // Обработка request_user_input — показывает диалог
+    if (tool.name == 'request_user_input') {
+      return await _executeUserInput(tool, parameters);
+    }
+
     final command = _buildCommand(tool, parameters);
     final stopwatch = Stopwatch()..start();
 
@@ -89,6 +108,64 @@ class ToolExecutor {
         output: '',
         error: e.toString(),
         command: command,
+        exitCode: null,
+        duration: stopwatch.elapsed,
+      );
+    }
+  }
+
+  /// Выполнить request_user_input — показать диалог ввода.
+  Future<ToolResult> _executeUserInput(
+    Tool tool,
+    Map<String, dynamic> parameters,
+  ) async {
+    final stopwatch = Stopwatch()..start();
+
+    final prompt = parameters['prompt'] as String? ?? 'Enter value';
+    final kind = parameters['kind'] as String? ?? 'text';
+    final field = parameters['field'] as String? ?? 'unknown';
+    final rawOptions = parameters['options'] as List<dynamic>?;
+    final options = rawOptions?.map((e) => e.toString()).toList() ?? [];
+
+    if (onUserInput == null) {
+      stopwatch.stop();
+      return ToolResult(
+        tool: tool,
+        success: false,
+        output: '',
+        error: 'User input callback not configured',
+        command: '',
+        exitCode: null,
+        duration: stopwatch.elapsed,
+      );
+    }
+
+    try {
+      final value = await onUserInput!(
+        prompt: prompt,
+        kind: kind,
+        options: options,
+        field: field,
+      );
+      stopwatch.stop();
+
+      return ToolResult(
+        tool: tool,
+        success: true,
+        output: value,
+        error: null,
+        command: '',
+        exitCode: 0,
+        duration: stopwatch.elapsed,
+      );
+    } catch (e) {
+      stopwatch.stop();
+      return ToolResult(
+        tool: tool,
+        success: false,
+        output: '',
+        error: e.toString(),
+        command: '',
         exitCode: null,
         duration: stopwatch.elapsed,
       );

@@ -91,6 +91,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   /// Resume banner state
   bool _hasPendingInstaller = false;
 
+  /// Installer errors (shown in panel)
+  bool _hasInstallerErrors = false;
+  List<String> _installerErrorMessages = [];
+
   /// Прикреплённый файл (один файл, как на главном экране)
   String? _attachedFileName;
   List<int>? _attachedFileBytes;
@@ -375,6 +379,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       role: ChatMessageRole.assistant,
       type: ChatMessageType.error,
     );
+    // Also track in installer error list for display in installer panel
+    if (_isInstalling) {
+      setState(() {
+        _hasInstallerErrors = true;
+        _installerErrorMessages.add(message);
+      });
+    }
   }
 
   void _addCancelledMessage() {
@@ -552,6 +563,19 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         apiKey: apiKey,
         backendService: BackendService(backendUrl),
         ragEnabled: !ref.read(ragStatusProvider).isNoRag,
+        userInputCallback: ({
+          required prompt,
+          required kind,
+          required options,
+          required field,
+        }) async {
+          return await _showUserInputDialogWidget(
+            prompt: prompt,
+            kind: kind,
+            options: options,
+            field: field,
+          );
+        },
       );
 
       await provider.processQuestionWithServer(
@@ -596,6 +620,96 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       _hitlCompleter!.complete(approved);
       _hitlCompleter = null;
     }
+  }
+
+  /// Показать диалог запроса ввода (request_user_input tool).
+  /// Возвращает введённое значение пользователя.
+  Future<String> _showUserInputDialogWidget({
+    required String prompt,
+    required String kind,
+    required List<String> options,
+    required String field,
+  }) async {
+    String? selectedValue;
+    String? customValue = '';
+
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(
+            'Требуется параметр: $field',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: MediaQuery.of(ctx).size.width * 0.5,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(prompt, style: const TextStyle(fontSize: 14)),
+                const SizedBox(height: 16),
+                if (kind == 'single_choice' && options.isNotEmpty) ...[
+                  ...options.map((opt) => RadioListTile<String>(
+                    title: Text(opt),
+                    value: opt,
+                    groupValue: selectedValue,
+                    onChanged: (v) => setDialogState(() => selectedValue = v),
+                  )),
+                  const SizedBox(height: 8),
+                  Text('Или введите свой ответ:', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                  const SizedBox(height: 4),
+                  TextField(
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      hintText: 'Свой ответ...',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    onChanged: (v) => setDialogState(() => customValue = v),
+                    onSubmitted: (v) {
+                      final finalVal = (selectedValue != null && selectedValue!.isNotEmpty)
+                          ? selectedValue!
+                          : (v.isNotEmpty ? v : '');
+                      Navigator.of(ctx).pop(finalVal);
+                    },
+                  ),
+                ] else if (kind == 'text') ...[
+                  TextField(
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: prompt,
+                      border: const OutlineInputBorder(),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    onChanged: (v) => setDialogState(() => customValue = v),
+                    onSubmitted: (v) => Navigator.of(ctx).pop(v),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(''),
+              child: const Text('Отмена'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final finalVal = kind == 'single_choice' && selectedValue != null && selectedValue!.isNotEmpty
+                    ? selectedValue!
+                    : (customValue ?? '');
+                Navigator.of(ctx).pop(finalVal);
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return result ?? '';
   }
 
   /// Запустить установщик: RAG → LLM извлекает JSON-шаги → UI → SSH execution.
@@ -645,6 +759,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       _installerSteps = [];
       _installerStepStatuses = {};
       _installerError = null;
+      _hasInstallerErrors = false;
+      _installerErrorMessages = [];
       _isInstalling = false;
       _isRoot = false;
     });
@@ -786,9 +902,19 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     if (step.commands.isEmpty && _installerBackendUrl != null) {
       debugPrint('[Installer] Step ${step.step} has no commands, fetching via per-step RAG...');
       try {
+        // Get active domain for RAG (use domain VALUE, not step title)
+        final activeStore = ref.read(activeDomainStoreProvider);
+        final domainStore = ref.read(domainStoreProvider);
+        final activeDomainId = await activeStore.getActiveDomainId();
+        Domain? activeDomain;
+        if (activeDomainId != null) {
+          try { activeDomain = await domainStore.getById(activeDomainId); } catch (_) {}
+        }
+        final ragDomain = activeDomain?.value ?? 'flexisip';
+
         final perStepService = BackendService(_installerBackendUrl!);
         final perStepResult = await perStepService.retrieve(
-          domain: step.title,
+          domain: ragDomain,
           question: 'commands for step ${step.step}: ${step.title}',
           k: 4,
         );
@@ -804,11 +930,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         ).replaceAll('{chunks}', perChunksText);
 
         // Get preset for the provider
-        final activeStore = ref.read(activeDomainStoreProvider);
-        final domainStore = ref.read(domainStoreProvider);
         final llmStore = ref.read(llmProfileStoreProvider);
 
-        final activeDomainId = await activeStore.getActiveDomainId();
         if (activeDomainId != null) {
           Domain? domain;
           try { domain = await domainStore.getById(activeDomainId); } catch (_) {}
@@ -877,7 +1000,29 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         }
       } on Exception catch (e) {
         debugPrint('[Installer] Step ${step.step} per-step RAG failed: $e');
+        // RAG failed — no commands, mark step as failed with error message
+        if (mounted) {
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+            _installerError = 'Per-step RAG failed: ${e.toString().replaceFirst('Exception: ', '')}';
+          });
+          _saveInstallerState();
+          _addErrorMessage('Step ${step.step} "${step.title}": failed to extract commands (RAG error: ${e.toString().replaceFirst('Exception: ', '')})');
+        }
+        return;
       }
+    }
+
+    // === No commands and no RAG — nothing to execute ===
+    if (step.commands.isEmpty) {
+      debugPrint('[Installer] Step ${step.step} has no commands — skipping');
+      if (mounted) {
+        setState(() {
+          _installerStepStatuses[step.step] = InstallerStepStatus.skipped;
+        });
+        _saveInstallerState();
+      }
+      return;
     }
 
     // === Pre-check: checkCommand ===
@@ -2411,6 +2556,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                 _stepOutputCollapsed = {};
                 _installerError = null;
                 _hasPendingInstaller = false;
+                _hasInstallerErrors = false;
+                _installerErrorMessages = [];
               });
             },
             child: Text(l10n.agentInstallExit, style: TextStyle(color: theme.colorScheme.onPrimaryContainer)),
@@ -2431,6 +2578,26 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                   _installerSteps.length,
           minHeight: 4,
         ),
+      // Ошибки RAG/LLM (показываем в панели установки)
+      if (_hasInstallerErrors) ...[
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.error_outline, size: 16, color: theme.colorScheme.error),
+              const SizedBox(width: 6),
+              Text('Ошибки', style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold, fontSize: 13)),
+            ]),
+            const SizedBox(height: 6),
+            ..._installerErrorMessages.map((msg) => Padding(
+              padding: const EdgeInsets.only(bottom: 4, left: 22),
+              child: Text(msg, style: TextStyle(color: theme.colorScheme.error, fontSize: 12, fontFamily: 'monospace')),
+            )),
+          ]),
+        ),
+        const SizedBox(height: 8),
+      ],
       // Список шагов
       Expanded(
         child: ListView.builder(

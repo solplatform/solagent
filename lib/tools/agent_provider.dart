@@ -97,6 +97,7 @@ class AgentProvider {
   final String _apiKey;
   final TrajectoryLogger _trajectoryLogger;
   final HitlConfirmCallback? _hitlCallback;
+  final UserInputCallback? _userInputCallback;
   final int maxIterations;
   final bool _ragEnabled;
 
@@ -108,6 +109,7 @@ class AgentProvider {
     required String apiKey,
     TrajectoryLogger? trajectoryLogger,
     HitlConfirmCallback? hitlCallback,
+    UserInputCallback? userInputCallback,
     this.maxIterations = 5,
     bool ragEnabled = true,
   })  : _chatService = chatService,
@@ -117,6 +119,7 @@ class AgentProvider {
         _apiKey = apiKey,
         _trajectoryLogger = trajectoryLogger ?? TrajectoryLogger(),
         _hitlCallback = hitlCallback,
+        _userInputCallback = userInputCallback,
         _ragEnabled = ragEnabled;
 
   /// Главная точка входа: обработать вопрос пользователя (headless-путь).
@@ -604,7 +607,7 @@ class AgentProvider {
           }
 
           // Выполняем tool через executor
-          final executor = ToolExecutor(_sshService, logger: _trajectoryLogger);
+          final executor = ToolExecutor(_sshService, logger: _trajectoryLogger, onUserInput: _userInputCallback);
           ToolResult toolExecResult;
           try {
             toolExecResult = await executor.execute(tool, toolCall.arguments);
