@@ -101,7 +101,7 @@ class _ServersScreenState extends State<ServersScreen> {
   /// Показать SnackBar с ошибкой загрузки
   void _showLoadErrorSnackBar(ServerProfileStoreException e) {
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final errorText = e.rawMessage ?? 'Unknown error';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -144,7 +144,7 @@ class _ServersScreenState extends State<ServersScreen> {
 
   /// Диалог добавления сервера (после генерации ключа)
   void _showAddServerDialog(String keyId, GeneratedSshKey key) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     bool _showKeyPreview = false;
     bool _bootstrapEnabled = true;
@@ -417,7 +417,7 @@ class _ServersScreenState extends State<ServersScreen> {
     required String keyId,
     required String deviceId,
   }) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     if (password.isEmpty) {
       if (mounted) {
@@ -483,7 +483,7 @@ class _ServersScreenState extends State<ServersScreen> {
 
   /// Показать диалог ошибки bootstrap
   void _showBootstrapErrorDialog(SshBootstrapResult result) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     late String title;
     switch (result.errorCode) {
@@ -571,7 +571,7 @@ class _ServersScreenState extends State<ServersScreen> {
 
   /// Показать диалог ошибки secure storage (libsecret)
   void _showStorageErrorDialog(SshKeyStorageException e) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final errorMessage = e.rawMessage;
 
     showDialog(
@@ -620,7 +620,7 @@ class _ServersScreenState extends State<ServersScreen> {
   }) async {
     if (!enableNopasswd || !mounted) return;
 
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final sshService = SshClientService();
 
     try {
@@ -673,7 +673,7 @@ class _ServersScreenState extends State<ServersScreen> {
           );
         }
       }
-    } on Exception catch (e) {
+    } on Exception catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -695,7 +695,7 @@ class _ServersScreenState extends State<ServersScreen> {
   }) async {
     if (!mounted) return;
 
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final sshService = SshClientService();
 
     try {
@@ -744,7 +744,7 @@ class _ServersScreenState extends State<ServersScreen> {
           );
         }
       }
-    } on Exception catch (e) {
+    } on Exception catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -761,7 +761,7 @@ class _ServersScreenState extends State<ServersScreen> {
 
   /// Показать диалог подтверждения удаления
   Future<void> _showDeleteDialog(ServerProfile profile) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     final confirmed = await showDialog<bool>(
           context: context,
@@ -791,7 +791,7 @@ class _ServersScreenState extends State<ServersScreen> {
 
   /// Показать диалог переустановки ключа на сервере
   Future<void> _showReinstallKeyDialog(ServerProfile profile) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     bool _passwordVisible = false;
 
     final result = await showDialog<bool>(
@@ -994,7 +994,7 @@ class _ServersScreenState extends State<ServersScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(

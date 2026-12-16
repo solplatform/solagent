@@ -68,7 +68,7 @@ void main() {
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
         final token = data['access_token'] as String?;
-        log('Token: ${token?.substring(0, token!.length > 40 ? 40 : token.length)}...');
+        log('Token: ${token?.substring(0, token.length > 40 ? 40 : token.length)}...');
         log('SUCCESS: Token received');
       } else {
         log('FAIL: Status ${response.statusCode}, body: ${response.data}');

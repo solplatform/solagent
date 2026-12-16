@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
-import '../../core/network/api_provider.dart';
 import '../../features/settings/settings_provider.dart';
 import 'gigachat_auth_service.dart';
 
@@ -87,7 +85,6 @@ class LlmModelsService {
     } on DioException catch (e) {
       print('[LlmModelsService] DioException: ${e.type} statusCode=${e.response?.statusCode} message=${e.message}');
       _throwFriendlyError(e, preset.baseUrl);
-      rethrow;
     } catch (e, st) {
       print('[LlmModelsService] Unexpected error: $e');
       print('[LlmModelsService] Stack trace: $st');

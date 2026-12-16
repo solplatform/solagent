@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -69,7 +69,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
       final text = _terminal.buffer.getText();
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.terminalCopiedAll),
@@ -119,7 +119,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
       final pem = await widget.keyStorage.readPrivateKey(widget.profile.keyId);
       if (pem == null || pem.isEmpty) {
         if (mounted) {
-          final l10n = AppLocalizations.of(context)!;
+        final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(l10n.errorKeyNotFound),
@@ -201,7 +201,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
   Future<bool> _handleUnknownHostKey(String fingerprintSha256) async {
     if (!mounted) return false;
 
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     final trusted = await showDialog<bool>(
           context: context,
@@ -251,7 +251,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
   ) async {
     if (!mounted) return false;
 
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     final trusted = await showDialog<bool>(
           context: context,
@@ -298,7 +298,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
   void _showErrorSnackBar(SshException e) {
     if (!mounted) return;
 
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     late String title;
     late String? detail;
@@ -557,7 +557,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
     // Определяем статус

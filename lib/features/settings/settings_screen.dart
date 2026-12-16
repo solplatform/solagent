@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import 'settings_provider.dart';
@@ -17,7 +15,6 @@ import '../../data/llm_profile_store.dart';
 import '../../models/domain.dart';
 import '../../models/llm_profile.dart';
 import 'package:sol_agent/l10n/app_localizations.dart';
-import '../../features/chat/rag_status_provider.dart';
 
 // ============================================================
 // TAB: General
@@ -36,7 +33,7 @@ class _GeneralTabState extends ConsumerState<_GeneralTab> {
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -174,7 +171,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
   }
 
   Future<void> _showDomainDialog({Domain? domain}) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final store = ref.read(domainStoreProvider);
     final llmStore = ref.read(llmProfileStoreProvider);
 
@@ -344,7 +341,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
   }
 
   Future<void> _deleteDomain(Domain domain) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     // Защищённые домены удалить нельзя
     if (domain.isNoRag) {
@@ -393,7 +390,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -524,7 +521,6 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
 
   // Видимость секретных полей
   bool _apiKeyVisible = false;
-  bool _clientIdVisible = false;
   bool _clientSecretVisible = false;
 
   // Future для обновления списка после Save
@@ -560,7 +556,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -625,9 +621,8 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
   Future<void> _showProfileDialog({LlmProfile? profile}) async {
     stdout.writeln('[Settings] _showProfileDialog: profile=${profile?.name ?? '(new)'}');
     stderr.writeln('[Settings] _showProfileDialog: profile=${profile?.name ?? '(new)'}');
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final store = ref.read(llmProfileStoreProvider);
-    final domainStore = ref.read(domainStoreProvider);
 
     // При редактировании — перезаписываем черновик значениями профиля
     // При создании — оставляем черновик как есть
@@ -765,7 +760,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                                   : _apiKeyCtrl.text.trim();
                           if (effectiveApiKey.isEmpty &&
                               _selectedProviderId != 'openrouter') {
-                            final l10n = AppLocalizations.of(context)!;
+                            final l10n = AppLocalizations.of(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(l10n.refreshModelsNoKey),
@@ -795,7 +790,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                             });
 
                             if (mounted) {
-                              final l10n = AppLocalizations.of(context)!;
+                              final l10n = AppLocalizations.of(context);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -810,7 +805,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                             stdout.writeln('[Settings] fetchModels ERROR: $e');
                             stderr.writeln('[Settings] fetchModels ERROR: $e');
                             if (mounted) {
-                              final l10n = AppLocalizations.of(context)!;
+                              final l10n = AppLocalizations.of(context);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -832,7 +827,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                             context: context,
                             models: availableModels,
                             currentModel: _modelCtrl.text,
-                            l10n: AppLocalizations.of(context)!,
+                            l10n: AppLocalizations.of(context),
                           );
                           if (selected != null && mounted) {
                             setDialogState(() => _modelCtrl.text = selected);
@@ -1050,7 +1045,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
   }
 
   Future<void> _deleteProfile(LlmProfile profile) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final domainStore = ref.read(domainStoreProvider);
     final allDomains = await domainStore.loadAll();
     final usedBy = allDomains
@@ -1102,7 +1097,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
     return DefaultTabController(

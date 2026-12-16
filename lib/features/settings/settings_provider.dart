@@ -149,11 +149,9 @@ class Settings {
 
 /// Нотифайер для управления настройками
 class SettingsNotifier extends StateNotifier<Settings> {
-  SettingsNotifier(this._ref) : super(Settings()) {
+  SettingsNotifier(Ref ref) : super(Settings()) {
     _load();
   }
-
-  final Ref _ref;
 
   Future<void> _load() async {
     try {

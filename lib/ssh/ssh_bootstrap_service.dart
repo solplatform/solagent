@@ -102,7 +102,7 @@ class SshBootstrapService {
           deviceId,
         );
       } on Exception catch (e) {
-        passwordClient?.close();
+        passwordClient.close();
         passwordClient = null;
         return SshBootstrapResult.failure(
           code: SshErrorCode.bootstrapFailed,
@@ -111,7 +111,7 @@ class SshBootstrapService {
       }
 
       // ===== Шаг 3: проверка входа по ключу =====
-      passwordClient?.close();
+      passwordClient.close();
       passwordClient = null;
 
       await Future.delayed(const Duration(milliseconds: 500));
@@ -183,7 +183,7 @@ class SshBootstrapService {
         );
       }
 
-      keyClient?.close();
+      keyClient.close();
       return SshBootstrapResult.success();
     } finally {
       try {

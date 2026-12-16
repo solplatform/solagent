@@ -104,7 +104,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
   List<ChatMessage> _convertBack(List<store.ChatMessage> src) {
     return src.map((m) {
-      final attachmentId = m.metadata?['attachmentId'] as String?;
+      final attachmentId = m.metadata['attachmentId'] as String?;
       return ChatMessage(
         text: m.content,
         role: m.role == store.ChatMessageRole.user ? MessageRole.user : MessageRole.assistant,

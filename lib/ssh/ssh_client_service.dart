@@ -404,8 +404,8 @@ class SshClientService {
     } finally {
       completed = true;
       idleTimer?.cancel();
-      stdoutSub?.cancel();
-      stderrSub?.cancel();
+      stdoutSub.cancel();
+      stderrSub.cancel();
     }
   }
 

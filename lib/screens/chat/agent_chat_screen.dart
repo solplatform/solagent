@@ -76,12 +76,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   bool _isRoot = false; // determined at start of installer session
   String? _installerBackendUrl; // stored for per-step RAG
 
-  /// LLM fix dialog state
-  bool _showLlmFixDialog = false;
-  String? _llmFixCommand;
-  String? _llmFixReason;
-  String? _llmFixAction; // "retry", "skip", "stop"
-
   /// Installer per-step data
   Map<int, String> _stepOutputLogs = {}; // accumulated output per step
   Map<int, String?> _stepLlmFixInfo = {}; // LLM fix info per step
@@ -812,9 +806,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           {'role': 'user', 'content': 'Extract installation steps from the chunks above.'},
         ],
         apiKey: apiKey,
-        model: profile!.model.isEmpty ? 'gpt-4o' : profile!.model,
+        model: profile.model.isEmpty ? 'gpt-4o' : profile.model,
         baseUrl: preset.baseUrl,
-        providerId: profile!.providerId,
+        providerId: profile.providerId,
       );
 
       // Parse JSON from LLM response
@@ -1312,7 +1306,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   }) async {
     if (!mounted) return;
 
-    final l10n = AppLocalizations.of(context);
     final truncatedOutput = output.length > 200 ? '${output.substring(0, 200)}...' : output;
 
     // Показываем статус "LLM исправляет"
@@ -1442,9 +1435,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           {'role': 'user', 'content': 'Analyze the error and suggest a fix.'},
         ],
         apiKey: apiKey,
-        model: profile!.model.isEmpty ? 'gpt-4o' : profile!.model,
+        model: profile.model.isEmpty ? 'gpt-4o' : profile.model,
         baseUrl: preset.baseUrl,
-        providerId: profile!.providerId,
+        providerId: profile.providerId,
       );
 
       // Парсим JSON из ответа LLM

@@ -1,7 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 /// Сервис аутентификации GigaChat через Sber NGW.

@@ -13,8 +13,6 @@ import '../../data/active_domain_store.dart';
 import '../../data/domain_store.dart';
 import '../../models/domain.dart';
 import '../../features/chat/rag_status_provider.dart';
-import '../../features/settings/settings_provider.dart';
-import '../../features/settings/settings_screen.dart';
 import 'chat_provider.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -103,7 +101,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// Очистить историю (с подтверждением)
   Future<void> _clearHistory() async {
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -270,7 +268,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       chatProvider.select((state) => state.attachedFileContent),
     );
     final ragState = ref.watch(ragStatusProvider);
-    _l10n = AppLocalizations.of(context)!;
+    _l10n = AppLocalizations.of(context);
 
     ref.listen(chatProvider, (previous, next) {
       if (previous?.messages.length != next.messages.length) {
@@ -699,7 +697,7 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUser = message.role == MessageRole.user;
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     final displayText = message.isError
         ? _resolveErrorKey(message.text, l10n)

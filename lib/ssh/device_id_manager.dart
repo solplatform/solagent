@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
@@ -14,7 +12,6 @@ import 'package:flutter/foundation.dart';
 ///
 /// ID сохраняется в shared_preferences и не меняется при переустановке.
 class DeviceIdManager {
-  static const _key = 'solagent_device_id';
 
   /// Получить уникальный ID устройства на основе железа.
   static Future<String> getDeviceId() async {

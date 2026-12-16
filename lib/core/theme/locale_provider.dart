@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../features/settings/settings_provider.dart';
-
 /// Ключи для сохранения выбранного языка (два для синхронизации с SettingsNotifier)
 const _localeKey = 'app_locale';
 const _legacyLocaleKey = 'locale';

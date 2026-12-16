@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -33,33 +32,6 @@ class SshKeyStorage {
   SshKeyStorage({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 
-  /// Проверить, доступна ли libsecret на Linux.
-  ///
-  /// На Linux flutter_secure_storage использует D-Bus + libsecret.
-  /// Если libsecret не установлена, нативный код плагина падает и убивает
-  /// Dart isolate целиком — catch не сработает. Поэтому проверяем заранее.
-  static Future<bool> _isLibsecretAvailable() async {
-    if (!kIsWeb && Platform.isLinux) {
-      try {
-        final result = await Process.run('ldconfig', ['-p']);
-        if (result.exitCode == 0) {
-          return result.stdout.toString().contains('libsecret-1');
-        }
-      } catch (_) {}
-      return false;
-    }
-    return true; // На других платформах предполагаем доступность
-  }
-
-  /// Бросить понятную ошибку, если libsecret не установлена.
-  static Future<void> _ensureLibsecret() async {
-    if (!await _isLibsecretAvailable()) {
-      throw SshKeyStorageException(
-        code: SshErrorCode.libsecretNotInstalled,
-        rawMessage: null,
-      );
-    }
-  }
 
   /// Сохранить приватный ключ
   ///

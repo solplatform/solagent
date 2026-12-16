@@ -99,7 +99,6 @@ class ChatApiResponse {
 /// Сервис для работы с LLM-провайдерами
 class ChatService {
   final Dio _dio;
-  CachedToken? _cachedToken;
 
   /// Уникальный идентификатор клиента для GigaChat (привязка файлов к generation)
   static const _clientId = 'sol-agent-client';
@@ -111,7 +110,6 @@ class ChatService {
     try {
       return await GigachatAuthService.getGigaChatToken(apiKey);
     } catch (e) {
-      _cachedToken = null;
       rethrow;
     }
   }
@@ -235,7 +233,7 @@ class ChatService {
     } on DioException catch (e) {
       // Проверяем: если 404 и в сообщениях есть attachment — файл истёк
       if (e.response?.statusCode == 404 && _hasAttachment(messages)) {
-        final providerName = preset.displayName ?? preset.id;
+        final providerName = preset.displayName;
         final attachmentId = _extractAttachmentId(messages);
         throw AttachmentExpiredException(
           providerName: providerName,

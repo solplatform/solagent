@@ -159,7 +159,7 @@ class _ToolsDebugScreenState extends State<ToolsDebugScreen> {
     Tool tool,
     Map<String, dynamic> params,
   ) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final command = _buildCommandPreview(tool, params);
 
     final result = await showDialog<bool>(
@@ -228,7 +228,7 @@ class _ToolsDebugScreenState extends State<ToolsDebugScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
