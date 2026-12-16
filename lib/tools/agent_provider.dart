@@ -219,12 +219,12 @@ class AgentProvider {
     // Loop breaker: любые 2 ошибки инструментов подряд → принудительная остановка.
     // Не зависит от имени tool или аргументов — если два tool call вернули ошибку
     // (success == false) — цикл прерывается без вызова LLM.
-    int _consecutiveErrorCount = 0;
-    const _maxConsecutiveErrors = 2;
+    int consecutiveErrorCount = 0;
+    const maxConsecutiveErrors = 2;
 
     // Loop breaker: отслеживание повторяющихся tool calls (успешных).
     // Если LLM вызывает тот же tool с теми же аргументами повторно — это loop.
-    final Set<String> _calledTools = {};
+    final Set<String> calledTools = {};
 
     // Если есть SSH-сервис — подключаемся при первом tool call
     SshClientService? effectiveSshService;
@@ -235,7 +235,7 @@ class AgentProvider {
     // Принудительный вызов retrieve_knowledge для вопросов о знаниях.
     // Если RAG включён и вопрос содержит ключевые слова, но LLM на 1-й итерации
     // не вызвал retrieve_knowledge — вызываем его сами, чтобы LLM увидел chunks.
-    bool _isKnowledgeQuestion(String q) {
+    bool isKnowledgeQuestion(String q) {
       final lower = q.toLowerCase();
       return lower.contains('установ') ||
           lower.contains('настрой') ||
@@ -253,7 +253,7 @@ class AgentProvider {
       iteration++;
 
       // На первой итерации — принудительный RAG для вопросов о знаниях
-      if (_ragEnabled && iteration == 1 && _isKnowledgeQuestion(question)) {
+      if (_ragEnabled && iteration == 1 && isKnowledgeQuestion(question)) {
         // Берём домен из ActiveDomainStore, а не из аргумента (который может быть "")
         String? activeDomainId;
         try {
@@ -385,7 +385,7 @@ class AgentProvider {
 
           // Loop breaker: повторяющийся tool call с теми же аргументами
           final callKey = '${toolCall.name}::${_argsHash(toolCall.arguments)}';
-          if (_calledTools.contains(callKey)) {
+          if (calledTools.contains(callKey)) {
             debugPrint(
               '[Agent] LOOP BREAKER TRIGGERED: repeated tool call ${toolCall.name}(${toolCall.arguments})',
             );
@@ -401,7 +401,7 @@ class AgentProvider {
               duration: stopwatch.elapsed,
             );
           }
-          _calledTools.add(callKey);
+          calledTools.add(callKey);
 
           // Отправляем событие вызова tool
           if (onEvent != null) {
@@ -472,7 +472,7 @@ class AgentProvider {
               );
             }
             // Успешный RAG — сбрасываем счётчик ошибок
-            _consecutiveErrorCount = 0;
+            consecutiveErrorCount = 0;
 
             // Добавляем результат в историю
             // GigaChat-3 требует: assistant message с function_call, потом function result
@@ -513,10 +513,10 @@ class AgentProvider {
 
             // Loop breaker для неизвестного tool
             if (errResult.error != null) {
-              _consecutiveErrorCount++;
-              if (_consecutiveErrorCount >= _maxConsecutiveErrors) {
+              consecutiveErrorCount++;
+              if (consecutiveErrorCount >= maxConsecutiveErrors) {
                 debugPrint(
-                  '[Agent] LOOP BREAKER TRIGGERED: $_maxConsecutiveErrors consecutive tool errors',
+                  '[Agent] LOOP BREAKER TRIGGERED: $maxConsecutiveErrors consecutive tool errors',
                 );
                 final localizedError =
                     'Сервис временно недоступен (ошибка: ${errResult.error}). Попробуйте позже.';
@@ -531,7 +531,7 @@ class AgentProvider {
                 );
               }
             } else {
-              _consecutiveErrorCount = 0;
+              consecutiveErrorCount = 0;
             }
             // GigaChat-3 требует: assistant message с function_call, потом function result
             final toolCallId = _ensureToolCallId(toolCall.id);
@@ -586,7 +586,7 @@ class AgentProvider {
               toolCallResults.add(rejectedResult);
 
               // HITL rejection сбрасывает счётчик ошибок (не ошибка сервиса)
-              _consecutiveErrorCount = 0;
+              consecutiveErrorCount = 0;
               // GigaChat-3 требует: assistant message с function_call, потом function result
               final toolCallId = _ensureToolCallId(toolCall.id);
               messages.add({
@@ -637,13 +637,13 @@ class AgentProvider {
 
           // Loop breaker: любые 2 ошибки подряд → стоп
           if (!result.success) {
-            _consecutiveErrorCount++;
+            consecutiveErrorCount++;
             debugPrint(
-              '[Agent] Loop breaker: consecutive errors=$_consecutiveErrorCount (max=$_maxConsecutiveErrors)',
+              '[Agent] Loop breaker: consecutive errors=$consecutiveErrorCount (max=$maxConsecutiveErrors)',
             );
-            if (_consecutiveErrorCount >= _maxConsecutiveErrors) {
+            if (consecutiveErrorCount >= maxConsecutiveErrors) {
               debugPrint(
-                '[Agent] LOOP BREAKER TRIGGERED: $_maxConsecutiveErrors consecutive tool errors',
+                '[Agent] LOOP BREAKER TRIGGERED: $maxConsecutiveErrors consecutive tool errors',
               );
               final localizedError =
                   'Сервис временно недоступен (ошибка: ${result.error ?? result.output}). Попробуйте позже.';
@@ -659,7 +659,7 @@ class AgentProvider {
               );
             }
           } else {
-            _consecutiveErrorCount = 0;
+            consecutiveErrorCount = 0;
           }
 
           // Отправляем событие результата tool

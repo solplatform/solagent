@@ -45,37 +45,37 @@ class _ToolsDebugScreenState extends State<ToolsDebugScreen> {
   void _initCards() {
     _cards = [
       _ToolCardData(
-        tool: ToolRegistry.read_file_tool,
+        tool: ToolRegistry.readFileTool,
         controller: TextEditingController(text: '/etc/hostname'),
         isDangerous: false,
       ),
       _ToolCardData(
-        tool: ToolRegistry.write_file_tool,
+        tool: ToolRegistry.writeFileTool,
         controller: TextEditingController(),
         isDangerous: true,
       ),
       _ToolCardData(
-        tool: ToolRegistry.systemctl_status_tool,
+        tool: ToolRegistry.systemctlStatusTool,
         controller: TextEditingController(text: 'ssh'),
         isDangerous: false,
       ),
       _ToolCardData(
-        tool: ToolRegistry.systemctl_restart_tool,
+        tool: ToolRegistry.systemctlRestartTool,
         controller: TextEditingController(),
         isDangerous: true,
       ),
       _ToolCardData(
-        tool: ToolRegistry.get_logs_tool,
+        tool: ToolRegistry.getLogsTool,
         controller: TextEditingController(text: 'ssh'),
         isDangerous: false,
       ),
       _ToolCardData(
-        tool: ToolRegistry.check_ports_tool,
+        tool: ToolRegistry.checkPortsTool,
         controller: TextEditingController(),
         isDangerous: false,
       ),
       _ToolCardData(
-        tool: ToolRegistry.validate_config_tool,
+        tool: ToolRegistry.validateConfigTool,
         controller: TextEditingController(),
         isDangerous: false,
       ),

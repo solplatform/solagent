@@ -8,7 +8,7 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'dart:io' show Platform;
 
 import 'package:sol_agent/l10n/app_localizations.dart';
-import '../../data/chat_history_store.dart' as _store;
+import '../../data/chat_history_store.dart' as chat_store;
 import '../../data/active_domain_store.dart';
 import '../../data/domain_store.dart';
 import '../../models/domain.dart';
@@ -115,7 +115,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ) ?? false;
     if (!confirmed) return;
     ref.read(chatProvider.notifier).clearChat();
-    await _store.ChatHistoryStore().clear('main');
+    await chat_store.ChatHistoryStore().clear('main');
   }
 
   Future<void> _pickFile() async {
@@ -137,6 +137,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (dir.isNotEmpty) _lastDirectory = dir;
 
     final bytes = await file.readAsBytes();
+    if (!mounted) return;
     final ext = file.name.split('.').last.toLowerCase();
 
     try {
@@ -151,27 +152,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
 
       if (content.trim().isEmpty) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('$_l10n.file_read_error: empty file'),
-              duration: const Duration(seconds: 2),
-            ),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$_l10n.file_read_error: empty file'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
         return;
       }
 
       ref.read(chatProvider.notifier).setAttachedFile(file.name, content);
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$_l10n.file_read_error: ${e.toString()}'),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$_l10n.file_read_error: ${e.toString()}'),
+          duration: const Duration(seconds: 3),
+        ),
+      );
     }
   }
 
@@ -232,7 +230,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   selected: isActive,
                   onTap: () => Navigator.pop(ctx, d.id),
                 );
-              }).toList(),
+              }),
               const SizedBox(height: 8),
             ],
           ),

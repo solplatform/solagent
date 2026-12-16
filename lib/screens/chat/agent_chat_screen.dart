@@ -80,7 +80,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   Map<int, String> _stepOutputLogs = {}; // accumulated output per step
   Map<int, String?> _stepLlmFixInfo = {}; // LLM fix info per step
   Map<int, bool> _stepOutputCollapsed = {}; // collapsed state per step
-  Map<int, Map<String, int>> _stepRetryCounts = {}; // step → (fixed_command → retry count)
+  final Map<int, Map<String, int>> _stepRetryCounts = {}; // step → (fixed_command → retry count)
 
   /// Resume banner state
   bool _hasPendingInstaller = false;
@@ -214,10 +214,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   }
 
   Future<void> _loadAndConnect() async {
-    print('[AgentChat] _loadAndConnect START profile=${widget.profile.label} host=${widget.profile.host} keyId=${widget.profile.keyId}');
+    debugPrint('[AgentChat] _loadAndConnect START profile=${widget.profile.label} host=${widget.profile.host} keyId=${widget.profile.keyId}');
     try {
       final pem = await widget.keyStorage.readPrivateKey(widget.profile.keyId);
-      print('[AgentChat] readPrivateKey result: ${pem == null ? 'null' : 'length=${pem.length}'}');
+      debugPrint('[AgentChat] readPrivateKey result: ${pem == null ? 'null' : 'length=${pem.length}'}');
       if (pem == null || pem.isEmpty) {
         if (mounted) {
           final l10n = AppLocalizations.of(context);
@@ -231,7 +231,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         return;
       }
       _privateKey = pem;
-      print('[AgentChat] privateKey loaded, starting SSH service');
+      debugPrint('[AgentChat] privateKey loaded, starting SSH service');
       _sshService = SshClientService();
       _sshService!.onStateChanged.listen((state) {
         if (mounted) {
@@ -764,6 +764,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
     // Определяем, root ли пользователь
     _isRoot = await _checkRootUser();
+    if (!mounted) return;
 
     try {
       final l10n = AppLocalizations.of(context);
@@ -1834,7 +1835,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                   selected: isActive,
                   onTap: () => Navigator.pop(ctx, d.id),
                 );
-              }).toList(),
+              }),
               const SizedBox(height: 8),
             ],
           ),
@@ -2336,7 +2337,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         ],
         if (displayCommand.isNotEmpty) ...[
           Text(
-            '${l10n.agentHitlCommandLabel} ${displayCommand}',
+            '${l10n.agentHitlCommandLabel} $displayCommand',
             style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: Colors.black87),
           ),
           const SizedBox(height: 4),

@@ -1,5 +1,3 @@
-/// Модель шага установки, извлечённого из RAG-чанков.
-
 import 'package:uuid/uuid.dart';
 
 class InstallerStep {

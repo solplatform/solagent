@@ -38,10 +38,10 @@ class SshKeyStorage {
   /// [id] — уникальный идентификатор ключа (например, UUID)
   /// [pem] — PEM-формат приватного ключа (заголовки будут обрезаны при сохранении)
   Future<void> savePrivateKey(String id, String pem) async {
-    print('[KeyStorage] savePrivateKey id=$id pemLength=${pem.length}');
+    debugPrint('[KeyStorage] savePrivateKey id=$id pemLength=${pem.length}');
     // Обрезаем PEM-заголовки — храним как чистый base64
     final raw = _stripPemHeaders(pem);
-    print('[KeyStorage] Stripped raw length=${raw.length} first40=${raw.substring(0, raw.length > 40 ? 40 : raw.length)}');
+    debugPrint('[KeyStorage] Stripped raw length=${raw.length} first40=${raw.substring(0, raw.length > 40 ? 40 : raw.length)}');
     // Проверяем roundtrip
     try {
       final roundtrip = base64Encode(base64Decode(raw));
@@ -65,10 +65,10 @@ class SshKeyStorage {
   ///
   /// Возвращает валидный PEM с заголовками.
   Future<String?> readPrivateKey(String id) async {
-    print('[KeyStorage] readPrivateKey id=$id');
+    debugPrint('[KeyStorage] readPrivateKey id=$id');
     try {
       final raw = await _storage.read(key: '$_privateKeyPrefix$id');
-      print('[KeyStorage] readPrivateKey raw=${raw == null ? 'null' : 'length=${raw.length} first40=${raw.substring(0, raw.length > 40 ? 40 : raw.length)}'}');
+      debugPrint('[KeyStorage] readPrivateKey raw=${raw == null ? 'null' : 'length=${raw.length} first40=${raw.substring(0, raw.length > 40 ? 40 : raw.length)}'}');
       if (raw == null || raw.isEmpty) return null;
       // Проверяем что raw — это валидный base64
       try {

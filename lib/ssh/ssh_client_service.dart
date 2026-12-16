@@ -152,21 +152,21 @@ class SshClientService {
 
     try {
       // Предресолвим хост — на Android Socket.connect() может падать с errno=7
-      print('[SSH] Connecting to ${profile.host}:${profile.port} as ${profile.username}');
+      debugPrint('[SSH] Connecting to ${profile.host}:${profile.port} as ${profile.username}');
       final resolved = await resolveHost(profile.host);
-      print('[SSH] Resolved to ${resolved.address.address}');
+      debugPrint('[SSH] Resolved to ${resolved.address.address}');
       
       final socket = await SSHSocket.connect(
         resolved.address.address,
         profile.port,
         timeout: const Duration(seconds: 15),
       );
-      print('[SSH] Socket connected');
+      debugPrint('[SSH] Socket connected');
 
       // Парсим PEM-ключ
-      print('[SSH] Parsing private key (length=${privateKeyPem.length})');
+      debugPrint('[SSH] Parsing private key (length=${privateKeyPem.length})');
       final keyPairs = SSHKeyPair.fromPem(privateKeyPem);
-      print('[SSH] Parsed ${keyPairs.length} key pair(s)');
+      debugPrint('[SSH] Parsed ${keyPairs.length} key pair(s)');
 
       if (keyPairs.isEmpty) {
         throw SshConnectionException(
@@ -180,11 +180,11 @@ class SshClientService {
         socket,
         username: profile.username,
         identities: [...keyPairs],
-        printDebug: (msg) => print('[SSH-DEBUG] $msg'),
-        printTrace: (msg) => print('[SSH-TRACE] $msg'),
+        printDebug: (msg) => debugPrint('[SSH-DEBUG] $msg'),
+        printTrace: (msg) => debugPrint('[SSH-TRACE] $msg'),
         onVerifyHostKey: (type, fingerprint) async {
           final fingerprintSha256 = base64Encode(fingerprint);
-          print(
+          debugPrint(
             'SSH host key: $type fingerprint=$fingerprintSha256 host=${profile.host}:${profile.port}',
           );
 
@@ -209,7 +209,7 @@ class SshClientService {
           if (savedFingerprint != fingerprintSha256) {
             // Хост-ключ изменился — автоматически принимаем новый ключ
             // (пользователь явно инициировал подключение, сервер мог быть переустановлен/перенесён)
-            print(
+            debugPrint(
               'Host key changed for ${profile.host}:${profile.port}: $savedFingerprint -> $fingerprintSha256',
             );
             // Обновляем сохранённый ключ
@@ -226,12 +226,12 @@ class SshClientService {
       );
 
       // Ждём завершения аутентификации — SSHAuthFailError бросается асинхронно
-      print('[SSH] Starting authentication...');
+      debugPrint('[SSH] Starting authentication...');
       try {
         await _client!.authenticated;
-        print('[SSH] Authentication succeeded');
+        debugPrint('[SSH] Authentication succeeded');
       } on SSHAuthFailError catch (e) {
-        print('[SSH] Authentication failed: ${e.toString()}');
+        debugPrint('[SSH] Authentication failed: ${e.toString()}');
         throw SshConnectionException(
           code: SshErrorCode.authFailed,
           rawMessage: 'Неверный SSH-ключ или имя пользователя. Проверьте настройки сервера.',

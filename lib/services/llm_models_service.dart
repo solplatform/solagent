@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../features/settings/settings_provider.dart';
 import 'gigachat_auth_service.dart';
@@ -23,13 +24,13 @@ class LlmModelsService {
     required String providerId,
     required String apiKey,
   }) async {
-    print('[LlmModelsService] fetchModels START: providerId=$providerId, apiKeyLen=${apiKey.length}');
+    debugPrint('[LlmModelsService] fetchModels START: providerId=$providerId, apiKeyLen=${apiKey.length}');
 
     final preset = builtInPresets.firstWhere(
       (p) => p.id == providerId,
       orElse: () => builtInPresets.first,
     );
-    print('[LlmModelsService] preset: ${preset.displayName}, baseUrl=${preset.baseUrl}, modelsEndpoint=${preset.modelsEndpoint}');
+    debugPrint('[LlmModelsService] preset: ${preset.displayName}, baseUrl=${preset.baseUrl}, modelsEndpoint=${preset.modelsEndpoint}');
 
     switch (providerId) {
       case 'gigachat':
@@ -83,11 +84,11 @@ class LlmModelsService {
 
       return _parseModelsResponse(response.data);
     } on DioException catch (e) {
-      print('[LlmModelsService] DioException: ${e.type} statusCode=${e.response?.statusCode} message=${e.message}');
+      debugPrint('[LlmModelsService] DioException: ${e.type} statusCode=${e.response?.statusCode} message=${e.message}');
       _throwFriendlyError(e, preset.baseUrl);
     } catch (e, st) {
-      print('[LlmModelsService] Unexpected error: $e');
-      print('[LlmModelsService] Stack trace: $st');
+      debugPrint('[LlmModelsService] Unexpected error: $e');
+      debugPrint('[LlmModelsService] Stack trace: $st');
       rethrow;
     }
   }

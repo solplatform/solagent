@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:pinenacl/ed25519.dart';
@@ -21,7 +20,7 @@ class GeneratedSshKey {
 /// Генератор SSH-ключей Ed25519
 ///
 /// [comment] — комментарий для публичного ключа (по умолчанию "solagent@local").
-/// Для идентификации устройства используйте формат "solagent@<device-id>".
+/// Для идентификации устройства используйте формат "solagent@\u003cdevice-id\u003e".
 class SshKeyGenerator {
   static GeneratedSshKey generateEd25519({String comment = 'solagent@local'}) {
     final signingKey = SigningKey.generate();

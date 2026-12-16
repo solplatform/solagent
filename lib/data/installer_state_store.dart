@@ -1,8 +1,3 @@
-/// Persistence store для состояния установщика.
-///
-/// Хранит список шагов установки со статусами в shared_preferences,
-/// привязка к серверу через chatId (profile.id).
-
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -14,7 +9,7 @@ class InstallerStateStore {
   static const _prefix = 'installer_state_';
 
   /// Ключ для shared_preferences: installer_state_{chatId}.
-  static String _key(String chatId) => '${_prefix}$chatId';
+  static String _key(String chatId) => '$_prefix$chatId';
 
   /// Сохранить шаги установки со статусами.
   Future<void> save(String chatId, List<InstallerStep> steps) async {

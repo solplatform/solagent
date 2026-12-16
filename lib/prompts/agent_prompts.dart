@@ -103,7 +103,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
      * Docker repo: "test -f /etc/apt/sources.list.d/docker.list"
      * Package install: "dpkg -s <package> >/dev/null 2>&1"
      * Service: "systemctl is-active <service> >/dev/null 2>&1"
-     * MySQL DB: "mysql -e 'SHOW DATABASES LIKE \"xmobile_sip\"' >/dev/null 2>&1"
+      * MySQL DB: "mysql -e 'SHOW DATABASES LIKE 'xmobile_sip'' >/dev/null 2>&1"
      * File: "test -f /path/to/file"
      * Directory: "test -d /path/to/dir"
      * Git repo: "test -d /path/to/repo/.git"
@@ -128,17 +128,17 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
   }) =>
       '''You are an installer assistant. Your ONLY task: extract SHELL COMMANDS for a specific installation step from the retrieved chunks.
 
-<step>${stepNumber}</step>
-<title>${stepTitle}</title>
+<step>$stepNumber</step>
+<title>$stepTitle</title>
 
 <rules>
-1. The chunks below contain the installation documentation. Find the section for step ${stepNumber} ("Шаг ${stepNumber}" or file "${stepNumber.toString().padLeft(2, '0')}-*") matching title "${stepTitle}".
+1. The chunks below contain the installation documentation. Find the section for step $stepNumber ("Шаг $stepNumber" or file "${stepNumber.toString().padLeft(2, '0')}-*") matching title "$stepTitle".
 2. Extract ALL concrete shell commands for this step ONLY.
-3. Return ONLY a JSON object — no other text, no markdown, no explanation. Format: {"step": ${stepNumber}, "commands": ["<command1>", "<command2>"]}.
+3. Return ONLY a JSON object — no other text, no markdown, no explanation. Format: {"step": $stepNumber, "commands": ["<command1>", "<command2>"]}.
 4. Each command must be a complete, executable shell command (e.g. "sudo apt install -y docker-ce", "sudo systemctl restart flexisip").
 5. Extract commands EXACTLY as they appear in chunks. Do NOT invent commands. Do NOT copy examples from this prompt.
 6. IMPORTANT: Commands must be valid JSON strings. Do NOT use unescaped double quotes inside command strings. If a command contains quotes, use single quotes instead.
-7. If no commands are found for this step — return: {"step": ${stepNumber}, "commands": []}.
+7. If no commands are found for this step — return: {"step": $stepNumber, "commands": []}.
 8. Do NOT call any tools. Just extract commands to JSON.
 </rules>
 

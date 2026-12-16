@@ -54,21 +54,21 @@ class Tool {
   /// Список всех доступных инструментов
   class ToolRegistry {
   static final List<Tool> all = [
-    read_file_tool,
-    write_file_tool,
-    systemctl_status_tool,
-    systemctl_restart_tool,
-    get_logs_tool,
-    check_ports_tool,
-    validate_config_tool,
-    retrieve_knowledge_tool,
-    request_user_input_tool,
-    log_action_tool,
-    read_actions_log_tool,
+    readFileTool,
+    writeFileTool,
+    systemctlStatusTool,
+    systemctlRestartTool,
+    getLogsTool,
+    checkPortsTool,
+    validateConfigTool,
+    retrieveKnowledgeTool,
+    requestUserInputTool,
+    logActionTool,
+    readActionsLogTool,
   ];
 
   /// Инструмент: прочитать файл
-  static final Tool read_file_tool = Tool(
+  static final Tool readFileTool = Tool(
     name: 'read_file',
     description: AgentPrompts.toolDescriptions['read_file']!,
     parameters: {
@@ -85,7 +85,7 @@ class Tool {
   );
 
   /// Инструмент: записать файл
-  static final Tool write_file_tool = Tool(
+  static final Tool writeFileTool = Tool(
     name: 'write_file',
     description: AgentPrompts.toolDescriptions['write_file']!,
     parameters: {
@@ -106,7 +106,7 @@ class Tool {
   );
 
   /// Инструмент: статус сервиса
-  static final Tool systemctl_status_tool = Tool(
+  static final Tool systemctlStatusTool = Tool(
     name: 'systemctl_status',
     description: AgentPrompts.toolDescriptions['systemctl_status']!,
     parameters: {
@@ -123,7 +123,7 @@ class Tool {
   );
 
   /// Инструмент: перезапуск сервиса
-  static final Tool systemctl_restart_tool = Tool(
+  static final Tool systemctlRestartTool = Tool(
     name: 'systemctl_restart',
     description: AgentPrompts.toolDescriptions['systemctl_restart']!,
     parameters: {
@@ -140,7 +140,7 @@ class Tool {
   );
 
   /// Инструмент: получить логи
-  static final Tool get_logs_tool = Tool(
+  static final Tool getLogsTool = Tool(
     name: 'get_logs',
     description: AgentPrompts.toolDescriptions['get_logs']!,
     parameters: {
@@ -157,7 +157,7 @@ class Tool {
   );
 
   /// Инструмент: проверить порты
-  static final Tool check_ports_tool = Tool(
+  static final Tool checkPortsTool = Tool(
     name: 'check_ports',
     description: AgentPrompts.toolDescriptions['check_ports']!,
     parameters: {
@@ -168,7 +168,7 @@ class Tool {
   );
 
   /// Инструмент: проверить конфиг
-  static final Tool validate_config_tool = Tool(
+  static final Tool validateConfigTool = Tool(
     name: 'validate_config',
     description: AgentPrompts.toolDescriptions['validate_config']!,
     parameters: {
@@ -179,7 +179,7 @@ class Tool {
   );
 
   /// Инструмент: retrieve_knowledge (RAG)
-  static final Tool retrieve_knowledge_tool = Tool(
+  static final Tool retrieveKnowledgeTool = Tool(
     name: 'retrieve_knowledge',
     description: AgentPrompts.toolDescriptions['retrieve_knowledge']!,
     parameters: {
@@ -200,7 +200,7 @@ class Tool {
   );
 
   /// Инструмент: request_user_input — запросить параметр у пользователя
-  static final Tool request_user_input_tool = Tool(
+  static final Tool requestUserInputTool = Tool(
     name: 'request_user_input',
     description: AgentPrompts.toolDescriptions['request_user_input']!,
     parameters: {
@@ -231,7 +231,7 @@ class Tool {
   );
 
   /// Инструмент: log_action — запись действия в журнал на сервере
-  static final Tool log_action_tool = Tool(
+  static final Tool logActionTool = Tool(
     name: 'log_action',
     description: AgentPrompts.toolDescriptions['log_action']!,
     parameters: {
@@ -256,7 +256,7 @@ class Tool {
   );
 
   /// Инструмент: read_actions_log — чтение журнала действий сервера
-  static final Tool read_actions_log_tool = Tool(
+  static final Tool readActionsLogTool = Tool(
     name: 'read_actions_log',
     description: AgentPrompts.toolDescriptions['read_actions_log']!,
     parameters: {

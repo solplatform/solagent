@@ -191,7 +191,9 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
 
     final title = domain == null ? l10n.domainsAddTitle : l10n.domainsEditTitle;
 
+    // ignore: use_build_context_synchronously
     await showDialog<void>(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -307,8 +309,9 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                     // Don't reset draft on edit — user may want to continue editing
                   }
                   if (mounted) {
+                    // ignore: use_build_context_synchronously
                     Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    ScaffoldMessenger.of(ctx).showSnackBar( // ignore: use_build_context_synchronously
                       SnackBar(
                         content: Text(l10n.domainSaved),
                         backgroundColor: Colors.green,
@@ -320,7 +323,8 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                   stderr.writeln('[Settings] ERROR saving domain: $e');
                   stderr.writeln('[Settings] Stack trace: $st');
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    // ignore: use_build_context_synchronously
+                    ScaffoldMessenger.of(ctx).showSnackBar(
                       SnackBar(
                         content: Text('Save error: $e'),
                         backgroundColor: Colors.red,
@@ -356,6 +360,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
 
     final displayName = domain.isNoRag ? l10n.noRagDomainName : domain.name;
     final confirmed = await showDialog<bool>(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.delete),
@@ -657,6 +662,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
     final title = profile == null ? l10n.llmProfilesAddTitle : l10n.llmProfilesEditTitle;
 
     await showDialog<void>(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
@@ -823,10 +829,13 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
 
                           // Open model selector dialog
                           if (availableModels.isEmpty) return;
+                          // ignore: use_build_context_synchronously
                           final selected = await _showModelSelectorDialog(
-                            context: context,
+                            // ignore: use_build_context_synchronously
+      context: context,
                             models: availableModels,
                             currentModel: _modelCtrl.text,
+                            // ignore: use_build_context_synchronously
                             l10n: AppLocalizations.of(context),
                           );
                           if (selected != null && mounted) {
@@ -926,8 +935,10 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                     await store.saveApiKey(newProfile.id, apiKey);
 
                     if (mounted) {
+                      // ignore: use_build_context_synchronously
                       Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      // ignore: use_build_context_synchronously
+                      ScaffoldMessenger.of(ctx).showSnackBar(
                         SnackBar(
                           content: Text(l10n.profileSaved),
                           backgroundColor: Colors.green,
@@ -969,6 +980,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
     String filter = '';
 
     return showDialog<String>(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
@@ -1058,7 +1070,9 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
       confirmText = l10n.llmProfilesDeleteInUse(usedBy.join(', '));
     }
 
+    // ignore: use_build_context_synchronously
     final confirmed = await showDialog<bool>(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.delete),

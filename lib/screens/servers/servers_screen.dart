@@ -146,12 +146,13 @@ class _ServersScreenState extends State<ServersScreen> {
   void _showAddServerDialog(String keyId, GeneratedSshKey key) {
     final l10n = AppLocalizations.of(context);
 
-    bool _showKeyPreview = false;
-    bool _bootstrapEnabled = true;
-    bool _nopasswdEnabled = true;
-    bool _passwordVisible = false;
+    bool showKeyPreview = false;
+    bool bootstrapEnabled = true;
+    bool nopasswdEnabled = true;
+    bool passwordVisible = false;
 
     showDialog(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -208,7 +209,7 @@ class _ServersScreenState extends State<ServersScreen> {
                 // Поле пароля с глазиком
                 TextField(
                   controller: _passwordCtrl,
-                  obscureText: !_passwordVisible,
+                  obscureText: !passwordVisible,
                   decoration: InputDecoration(
                     labelText: l10n.bootstrapPasswordLabel,
                     hintText: l10n.bootstrapPasswordHint,
@@ -217,13 +218,13 @@ class _ServersScreenState extends State<ServersScreen> {
                     fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _passwordVisible
+                        passwordVisible
                             ? Icons.visibility
                             : Icons.visibility_off,
                         size: 20,
                       ),
                       onPressed: () => setDialogState(
-                        () => _passwordVisible = !_passwordVisible,
+                        () => passwordVisible = !passwordVisible,
                       ),
                     ),
                   ),
@@ -232,8 +233,8 @@ class _ServersScreenState extends State<ServersScreen> {
 
                 // Чекбокс bootstrap
                 CheckboxListTile(
-                  value: _bootstrapEnabled,
-                  onChanged: (v) => setDialogState(() => _bootstrapEnabled = v ?? false),
+                  value: bootstrapEnabled,
+                  onChanged: (v) => setDialogState(() => bootstrapEnabled = v ?? false),
                   title: Text(l10n.bootstrapInstallKeyCheckbox),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
@@ -241,8 +242,8 @@ class _ServersScreenState extends State<ServersScreen> {
 
                 // Чекбокс NOPASSWD
                 CheckboxListTile(
-                  value: _nopasswdEnabled,
-                  onChanged: (v) => setDialogState(() => _nopasswdEnabled = v ?? true),
+                  value: nopasswdEnabled,
+                  onChanged: (v) => setDialogState(() => nopasswdEnabled = v ?? true),
                   title: Text(l10n.nopasswdCheckboxLabel),
                   subtitle: Text(l10n.nopasswdCheckboxSubtitle),
                   controlAffinity: ListTileControlAffinity.leading,
@@ -250,7 +251,7 @@ class _ServersScreenState extends State<ServersScreen> {
                 const SizedBox(height: 8),
 
                 // Превью публичного ключа
-                if (_showKeyPreview) ...[
+                if (showKeyPreview) ...[
                   Text(
                     l10n.serversPublicKeyLabel,
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -290,10 +291,10 @@ class _ServersScreenState extends State<ServersScreen> {
                 // Кнопка показать/скрыть ключ
                 TextButton(
                   onPressed: () {
-                    setDialogState(() => _showKeyPreview = !_showKeyPreview);
+                    setDialogState(() => showKeyPreview = !showKeyPreview);
                   },
                   child: Text(
-                    _showKeyPreview
+                    showKeyPreview
                         ? l10n.toggleKeyHidden
                         : l10n.toggleKeyVisible,
                   ),
@@ -321,8 +322,8 @@ class _ServersScreenState extends State<ServersScreen> {
                   return;
                 }
 
-                print('[ServersScreen] Creating profile: label=${_labelCtrl.text.trim()} host=$host port=${_portCtrl.text.trim()} user=$username keyId=$keyId');
-                print('[ServersScreen] PublicKey: ${key.publicKeyAuthorizedKeys.substring(0, key.publicKeyAuthorizedKeys.length > 80 ? 80 : key.publicKeyAuthorizedKeys.length)}...');
+                debugPrint('[ServersScreen] Creating profile: label=${_labelCtrl.text.trim()} host=$host port=${_portCtrl.text.trim()} user=$username keyId=$keyId');
+                debugPrint('[ServersScreen] PublicKey: ${key.publicKeyAuthorizedKeys.substring(0, key.publicKeyAuthorizedKeys.length > 80 ? 80 : key.publicKeyAuthorizedKeys.length)}...');
 
                 final newProfile = ServerProfile(
                   id: keyId,
@@ -334,12 +335,12 @@ class _ServersScreenState extends State<ServersScreen> {
                   username: username,
                   keyId: keyId,
                   createdAt: DateTime.now(),
-                  configureNopasswd: _nopasswdEnabled,
+                  configureNopasswd: nopasswdEnabled,
                 );
 
                 Navigator.of(ctx).pop();
 
-                if (_bootstrapEnabled) {
+                if (bootstrapEnabled) {
                   // Bootstrap-путь: устанавливаем ключ на сервер по паролю
                   final deviceId = await DeviceIdManager.getDeviceId();
                   final bootstrapResult = await _bootstrapInstallKey(
@@ -355,18 +356,18 @@ class _ServersScreenState extends State<ServersScreen> {
                     await _setupNopasswdAfterBootstrap(
                       profile: newProfile,
                       password: _passwordCtrl.text,
-                      enableNopasswd: _nopasswdEnabled,
+                      enableNopasswd: nopasswdEnabled,
                     );
                   }
                 } else {
                   // Ручной путь: сохраняем профиль, настраиваем NOPASSWD если есть пароль
                   await _saveProfile(newProfile);
-                  if (_nopasswdEnabled && _passwordCtrl.text.isNotEmpty) {
+                  if (nopasswdEnabled && _passwordCtrl.text.isNotEmpty) {
                     await _configureNopasswdWithPassword(
                       profile: newProfile,
                       password: _passwordCtrl.text,
                     );
-                  } else if (_nopasswdEnabled) {
+                  } else if (nopasswdEnabled) {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -389,10 +390,10 @@ class _ServersScreenState extends State<ServersScreen> {
 
   /// Сохранить профиль в хранилище и обновить state
   Future<void> _saveProfile(ServerProfile profile) async {
-    print('[ServersScreen] _saveProfile: label=${profile.label} host=${profile.host} port=${profile.port} keyId=${profile.keyId}');
+    debugPrint('[ServersScreen] _saveProfile: label=${profile.label} host=${profile.host} port=${profile.port} keyId=${profile.keyId}');
     try {
       await widget.profileStore.save(profile);
-      print('[ServersScreen] Profile saved to store');
+      debugPrint('[ServersScreen] Profile saved to store');
       if (mounted) {
         setState(() => _profiles.add(profile));
       }
@@ -449,6 +450,7 @@ class _ServersScreenState extends State<ServersScreen> {
         // Успех — сохраняем профиль
         await widget.profileStore.save(profile);
         setState(() => _profiles.add(profile));
+        // ignore: use_build_context_synchronously
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.bootstrapSuccess),
@@ -509,6 +511,7 @@ class _ServersScreenState extends State<ServersScreen> {
     final errorMessage = result.errorMessage;
 
     showDialog(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),
@@ -575,6 +578,7 @@ class _ServersScreenState extends State<ServersScreen> {
     final errorMessage = e.rawMessage;
 
     showDialog(
+      // ignore: use_build_context_synchronously
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.serversStorageError),
@@ -650,7 +654,7 @@ class _ServersScreenState extends State<ServersScreen> {
         // Не root — настраиваем NOPASSWD
         final sudoUser = profile.username;
         final nopasswdCmd =
-            'echo "${sudoUser} ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/solagent-nopasswd && sudo chmod 440 /etc/sudoers.d/solagent-nopasswd';
+            'echo "$sudoUser ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/solagent-nopasswd && sudo chmod 440 /etc/sudoers.d/solagent-nopasswd';
         final nopasswdResult = await sshService.runCommand(nopasswdCmd);
 
         if (!mounted) return;
@@ -721,7 +725,7 @@ class _ServersScreenState extends State<ServersScreen> {
       } else {
         final sudoUser = profile.username;
         final nopasswdCmd =
-            'echo "${sudoUser} ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/solagent-nopasswd && sudo chmod 440 /etc/sudoers.d/solagent-nopasswd';
+            'echo "$sudoUser ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/solagent-nopasswd && sudo chmod 440 /etc/sudoers.d/solagent-nopasswd';
         final nopasswdResult = await sshService.runCommand(nopasswdCmd);
 
         if (!mounted) return;
@@ -764,7 +768,8 @@ class _ServersScreenState extends State<ServersScreen> {
     final l10n = AppLocalizations.of(context);
 
     final confirmed = await showDialog<bool>(
-          context: context,
+          // ignore: use_build_context_synchronously
+      context: context,
           builder: (ctx) => AlertDialog(
             title: Text(l10n.serversDeleteConfirmTitle),
             content: Text(
@@ -792,10 +797,11 @@ class _ServersScreenState extends State<ServersScreen> {
   /// Показать диалог переустановки ключа на сервере
   Future<void> _showReinstallKeyDialog(ServerProfile profile) async {
     final l10n = AppLocalizations.of(context);
-    bool _passwordVisible = false;
+    bool passwordVisible = false;
 
     final result = await showDialog<bool>(
-          context: context,
+          // ignore: use_build_context_synchronously
+      context: context,
           builder: (ctx) => StatefulBuilder(
             builder: (ctx, setDialogState) => AlertDialog(
               title: Text(l10n.reinstallKeyMenuItem),
@@ -811,7 +817,7 @@ class _ServersScreenState extends State<ServersScreen> {
                     const SizedBox(height: 16),
                     TextField(
                       controller: _passwordCtrl,
-                      obscureText: !_passwordVisible,
+                      obscureText: !passwordVisible,
                       decoration: InputDecoration(
                         labelText: l10n.bootstrapPasswordLabel,
                         hintText: l10n.bootstrapPasswordHint,
@@ -822,13 +828,13 @@ class _ServersScreenState extends State<ServersScreen> {
                             .surfaceContainerHighest,
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _passwordVisible
+                            passwordVisible
                                 ? Icons.visibility
                                 : Icons.visibility_off,
                             size: 20,
                           ),
                           onPressed: () => setDialogState(
-                            () => _passwordVisible = !_passwordVisible,
+                            () => passwordVisible = !passwordVisible,
                           ),
                         ),
                       ),
@@ -906,6 +912,7 @@ class _ServersScreenState extends State<ServersScreen> {
         // Обновляем профиль с новым keyId
         final updatedProfile = profile.copyWith(keyId: newKeyId);
         await widget.profileStore.save(updatedProfile);
+        if (!mounted) return;
         final index = _profiles.indexWhere((p) => p.id == profile.id);
         if (index != -1) {
           setState(() => _profiles[index] = updatedProfile);

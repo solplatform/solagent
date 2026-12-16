@@ -36,7 +36,7 @@ class SshBootstrapService {
     required String newKeyId,
     required String deviceId,
   }) async {
-    var _password = password;
+    var pwd = password;
 
     SSHClient? passwordClient;
 
@@ -55,7 +55,7 @@ class SshBootstrapService {
           socket,
           username: profile.username,
           identities: [],
-          onPasswordRequest: () => _password,
+          onPasswordRequest: () => pwd,
           onVerifyHostKey: (type, fingerprint) async => true,
         );
       } on SshException {
@@ -189,7 +189,7 @@ class SshBootstrapService {
       try {
         passwordClient?.close();
       } catch (_) {}
-      _password = '';
+      pwd = '';
     }
   }
 
