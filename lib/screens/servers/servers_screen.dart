@@ -135,13 +135,7 @@ class _ServersScreenState extends State<ServersScreen> {
       }
     } catch (e) {
       if (mounted) {
-        final errorText = e.toString().replaceFirst('Exception: ', '');
-        _showStorageErrorDialog(
-          SshKeyStorageException(
-            code: SshErrorCode.external,
-            rawMessage: errorText,
-          ),
-        );
+        _showStorageErrorDialog(_sanitizeStorageError(e));
       }
     } finally {
       if (mounted) setState(() => _isGenerating = false);
@@ -327,6 +321,9 @@ class _ServersScreenState extends State<ServersScreen> {
                   return;
                 }
 
+                print('[ServersScreen] Creating profile: label=${_labelCtrl.text.trim()} host=$host port=${_portCtrl.text.trim()} user=$username keyId=$keyId');
+                print('[ServersScreen] PublicKey: ${key.publicKeyAuthorizedKeys.substring(0, key.publicKeyAuthorizedKeys.length > 80 ? 80 : key.publicKeyAuthorizedKeys.length)}...');
+
                 final newProfile = ServerProfile(
                   id: keyId,
                   label: _labelCtrl.text.trim().isEmpty
@@ -392,8 +389,10 @@ class _ServersScreenState extends State<ServersScreen> {
 
   /// Сохранить профиль в хранилище и обновить state
   Future<void> _saveProfile(ServerProfile profile) async {
+    print('[ServersScreen] _saveProfile: label=${profile.label} host=${profile.host} port=${profile.port} keyId=${profile.keyId}');
     try {
       await widget.profileStore.save(profile);
+      print('[ServersScreen] Profile saved to store');
       if (mounted) {
         setState(() => _profiles.add(profile));
       }
@@ -474,12 +473,7 @@ class _ServersScreenState extends State<ServersScreen> {
       return false;
     } catch (e) {
       if (mounted) {
-        _showStorageErrorDialog(
-          SshKeyStorageException(
-            code: SshErrorCode.external,
-            rawMessage: e.toString(),
-          ),
-        );
+        _showStorageErrorDialog(_sanitizeStorageError(e));
       }
       return false;
     } finally {
@@ -554,6 +548,27 @@ class _ServersScreenState extends State<ServersScreen> {
     );
   }
 
+  /// Санитизировать ошибку secure storage.
+  ///
+  /// На Linux flutter_secure_storage может бросать ошибки libsecret,
+  /// которые выглядят как SSH-ошибки (SSHAuthFailError).
+  SshKeyStorageException _sanitizeStorageError(Object e) {
+    final errorStr = e.toString().toLowerCase();
+    if (errorStr.contains('libsecret') ||
+        errorStr.contains('keyring') ||
+        errorStr.contains('kwallet') ||
+        errorStr.contains('all authentication methods failed')) {
+      return SshKeyStorageException(
+        code: SshErrorCode.libsecretNotInstalled,
+        rawMessage: null,
+      );
+    }
+    return SshKeyStorageException(
+      code: SshErrorCode.external,
+      rawMessage: e.toString(),
+    );
+  }
+
   /// Показать диалог ошибки secure storage (libsecret)
   void _showStorageErrorDialog(SshKeyStorageException e) {
     final l10n = AppLocalizations.of(context)!;
@@ -567,16 +582,24 @@ class _ServersScreenState extends State<ServersScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (e.code == SshErrorCode.external && errorMessage != null)
+            // Для libsecret-ошибки показываем подсказку всегда —
+            // сырой message уже отфильтрован и не нужен
+            if (e.code == SshErrorCode.libsecretNotInstalled) ...[
+              SelectableText(
+                l10n.serversStorageErrorHint,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ] else if (e.code == SshErrorCode.external && errorMessage != null) ...[
               SelectableText(
                 errorMessage,
                 style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
               ),
-            const SizedBox(height: 12),
-            SelectableText(
-              l10n.serversStorageErrorHint,
-              style: const TextStyle(fontSize: 12),
-            ),
+              const SizedBox(height: 12),
+              SelectableText(
+                l10n.serversStorageErrorHint,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -916,12 +939,7 @@ class _ServersScreenState extends State<ServersScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _showStorageErrorDialog(
-          SshKeyStorageException(
-            code: SshErrorCode.external,
-            rawMessage: e.toString(),
-          ),
-        );
+        _showStorageErrorDialog(_sanitizeStorageError(e));
       }
     } finally {
       if (mounted) setState(() => _isBootstrapLoading = false);

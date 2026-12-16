@@ -220,8 +220,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   }
 
   Future<void> _loadAndConnect() async {
+    print('[AgentChat] _loadAndConnect START profile=${widget.profile.label} host=${widget.profile.host} keyId=${widget.profile.keyId}');
     try {
       final pem = await widget.keyStorage.readPrivateKey(widget.profile.keyId);
+      print('[AgentChat] readPrivateKey result: ${pem == null ? 'null' : 'length=${pem.length}'}');
       if (pem == null || pem.isEmpty) {
         if (mounted) {
           final l10n = AppLocalizations.of(context);
@@ -235,6 +237,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         return;
       }
       _privateKey = pem;
+      print('[AgentChat] privateKey loaded, starting SSH service');
       _sshService = SshClientService();
       _sshService!.onStateChanged.listen((state) {
         if (mounted) {
@@ -1320,22 +1323,52 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
     debugPrint('[Installer] Step failed, asking LLM for fix: command=$command, exitCode=$exitCode, output(first 200)=$truncatedOutput');
 
-    // === Retry limit check: max 3 retries with the same fixed_command per step ===
+    // === Retry limit check: max 3 total retries, or 2 with the same fixed_command ===
     final retryCounts = _stepRetryCounts[step.step] ?? {};
+
+    // Check: same command used 2+ times = LLM is stuck in a loop
+    final sameCommandLimit = 2;
     for (final entry in retryCounts.entries) {
-      if (entry.value >= 3) {
-        debugPrint('[Installer] Step ${step.step} retry limit reached for command: ${entry.key}');
+      if (entry.value >= sameCommandLimit) {
+        debugPrint(
+          '[Installer] Step ${step.step} same-command limit reached: '
+          '${entry.value} retries with "${entry.key}"',
+        );
         if (mounted) {
           setState(() {
             _installerStepStatuses[step.step] = InstallerStepStatus.failed;
-            _installerError = 'LLM fix loop detected: same command retried 3 times without success';
+            _installerError =
+                'LLM fix loop: same command retried $sameCommandLimit times without success';
           });
           _saveInstallerState();
-          _stepLlmFixInfo[step.step] = 'action=stop, reason=LLM fix loop detected (max 3 retries with same command)';
-          _addErrorMessage('LLM fix loop detected: same command retried 3 times. Please fix manually.');
+          _stepLlmFixInfo[step.step] =
+              'action=stop, reason=LLM fix loop (same command x$sameCommandLimit)';
+          _addErrorMessage(
+            'LLM fix loop: the same command failed $sameCommandLimit times. '
+            'The issue is likely environmental (e.g. containerd storage driver, '
+            'disk space, permissions). Please fix manually.',
+          );
         }
         return;
       }
+    }
+
+    // Check: total retries exhausted
+    final totalRetries = retryCounts.values.fold<int>(0, (sum, count) => sum + count);
+    if (totalRetries >= 3) {
+      debugPrint('[Installer] Step ${step.step} total retry limit reached (3)');
+      if (mounted) {
+        setState(() {
+          _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+          _installerError = 'LLM fix loop: 3 total retries exhausted without success';
+        });
+        _saveInstallerState();
+        _stepLlmFixInfo[step.step] = 'action=stop, reason=3 total retries exhausted';
+        _addErrorMessage(
+          'LLM fix loop: 3 total retries exhausted. Please fix manually.',
+        );
+      }
+      return;
     }
 
     // Читаем LLM-профиль
@@ -1378,15 +1411,22 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
     final apiKey = await llmStore.getApiKey(profile.id);
     if (apiKey == null || apiKey.trim().isEmpty) {
-      debugPrint('[Installer] No API key for LLM fix');
+      debugPrint('[Installer] No API key for LLM fix (step=${step.step})');
       return;
     }
+
+    // Собираем предыдущие команды для передачи в промпт
+    final previousCommands = retryCounts.entries
+        .where((e) => e.value > 0)
+        .map((e) => e.key)
+        .toList();
 
     // Формируем промпт
     final fixPrompt = AgentPrompts.installerFixPrompt(
       command: command,
       exitCode: exitCode,
       output: output,
+      previousCommands: previousCommands,
     );
 
     // Get preset for the provider
@@ -1498,10 +1538,16 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           for (final key in prevCommands.keys) {
             prevCommands[key] = 0;
           }
+          debugPrint('[Installer] Step ${step.step} LLM proposed NEW command');
+        } else {
+          final existingCount = prevCommands[fixedCommand]!;
+          debugPrint(
+            '[Installer] Step ${step.step} LLM proposed SAME command again '
+            '(retry #${existingCount + 1} of "$fixedCommand")',
+          );
         }
         final currentRetryCount = (prevCommands[fixedCommand] ?? 0) + 1;
         prevCommands[fixedCommand] = currentRetryCount;
-        debugPrint('[Installer] Step ${step.step} retry #$currentRetryCount for command: $fixedCommand');
 
         debugPrint('[Installer] Retrying with fixed command: $fixedCommand');
         _addFinalAnswer('LLM suggests retry with fixed command:\n```\n$fixedCommand\n```');
@@ -1525,6 +1571,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           });
 
           if (!success && mounted) {
+            debugPrint(
+              '[Installer] Retry failed (exitCode=${result.exitCode}), re-asking LLM for step ${step.step}',
+            );
             setState(() {
               _installerStepStatuses[step.step] = InstallerStepStatus.failed;
               _installerError = 'Retry failed: $fixedCommand\n${result.stdout}${result.stderr}';
@@ -1538,6 +1587,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
               output: '${result.stdout}${result.stderr}',
             );
             return;
+          } else if (!success) {
+            debugPrint(
+              '[Installer] Retry failed (exitCode=${result.exitCode}) but mounted=false, skipping LLM re-ask for step ${step.step}',
+            );
           } else if (mounted) {
             // Успешный retry — статус retried
             setState(() {
@@ -1553,6 +1606,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             );
           }
         } on Exception catch (e) {
+          debugPrint('[Installer] Retry exception for step ${step.step}: $e');
           if (mounted) {
             setState(() {
               _installerStepStatuses[step.step] = InstallerStepStatus.failed;
@@ -1560,6 +1614,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             });
             _saveInstallerState();
             _stepLlmFixInfo[step.step] = 'action=retry, exception=$e';
+            // Re-ask LLM about the exception (same as command failure)
+            await _handleInstallerStepFailure(
+              step: step,
+              command: fixedCommand,
+              exitCode: -1,
+              output: 'Retry exception: $e',
+            );
           }
         }
         break;

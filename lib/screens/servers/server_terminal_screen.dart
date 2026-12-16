@@ -144,14 +144,30 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
       }
     } catch (e) {
       if (mounted) {
-        _showErrorSnackBar(
-          SshKeyStorageException(
-            code: SshErrorCode.external,
-            rawMessage: e.toString(),
-          ),
-        );
+        _showErrorSnackBar(_sanitizeStorageError(e));
       }
     }
+  }
+
+  /// Санитизировать ошибку secure storage.
+  ///
+  /// На Linux flutter_secure_storage может бросать ошибки libsecret,
+  /// которые выглядят как SSH-ошибки (SSHAuthFailError).
+  SshKeyStorageException _sanitizeStorageError(Object e) {
+    final errorStr = e.toString().toLowerCase();
+    if (errorStr.contains('libsecret') ||
+        errorStr.contains('keyring') ||
+        errorStr.contains('kwallet') ||
+        errorStr.contains('all authentication methods failed')) {
+      return SshKeyStorageException(
+        code: SshErrorCode.libsecretNotInstalled,
+        rawMessage: null,
+      );
+    }
+    return SshKeyStorageException(
+      code: SshErrorCode.external,
+      rawMessage: e.toString(),
+    );
   }
 
   /// Подключиться с приватным ключом
@@ -315,6 +331,14 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
       case SshErrorCode.bootstrapServerNoPasswordAuth:
         title = l10n.bootstrapFailedTitle;
         detail = e.rawMessage;
+        break;
+      case SshErrorCode.timeout:
+        title = l10n.terminalError;
+        detail = e.rawMessage;
+        break;
+      case SshErrorCode.libsecretNotInstalled:
+        title = l10n.serversStorageError;
+        detail = l10n.serversStorageErrorHint;
         break;
       case SshErrorCode.external:
         title = l10n.terminalError;

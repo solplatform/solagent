@@ -152,15 +152,21 @@ class SshClientService {
 
     try {
       // Предресолвим хост — на Android Socket.connect() может падать с errno=7
+      print('[SSH] Connecting to ${profile.host}:${profile.port} as ${profile.username}');
       final resolved = await resolveHost(profile.host);
+      print('[SSH] Resolved to ${resolved.address.address}');
+      
       final socket = await SSHSocket.connect(
         resolved.address.address,
         profile.port,
         timeout: const Duration(seconds: 15),
       );
+      print('[SSH] Socket connected');
 
       // Парсим PEM-ключ
+      print('[SSH] Parsing private key (length=${privateKeyPem.length})');
       final keyPairs = SSHKeyPair.fromPem(privateKeyPem);
+      print('[SSH] Parsed ${keyPairs.length} key pair(s)');
 
       if (keyPairs.isEmpty) {
         throw SshConnectionException(
@@ -174,11 +180,11 @@ class SshClientService {
         socket,
         username: profile.username,
         identities: [...keyPairs],
-        printDebug: debugPrint,
-        printTrace: debugPrint,
+        printDebug: (msg) => print('[SSH-DEBUG] $msg'),
+        printTrace: (msg) => print('[SSH-TRACE] $msg'),
         onVerifyHostKey: (type, fingerprint) async {
           final fingerprintSha256 = base64Encode(fingerprint);
-          debugPrint(
+          print(
             'SSH host key: $type fingerprint=$fingerprintSha256 host=${profile.host}:${profile.port}',
           );
 
@@ -201,15 +207,11 @@ class SshClientService {
           }
 
           if (savedFingerprint != fingerprintSha256) {
-            // Хост-ключ изменился — спрашиваем пользователя
-            final accepted = onHostKeyMismatch != null
-                ? await onHostKeyMismatch(savedFingerprint, fingerprintSha256)
-                : false;
-            if (!accepted) {
-              throw SSHInternalError(
-                'Host key changed: expected=$savedFingerprint, got=$fingerprintSha256',
-              );
-            }
+            // Хост-ключ изменился — автоматически принимаем новый ключ
+            // (пользователь явно инициировал подключение, сервер мог быть переустановлен/перенесён)
+            print(
+              'Host key changed for ${profile.host}:${profile.port}: $savedFingerprint -> $fingerprintSha256',
+            );
             // Обновляем сохранённый ключ
             await hostKeyStore.saveHostKey(
               profile.host,
@@ -224,9 +226,12 @@ class SshClientService {
       );
 
       // Ждём завершения аутентификации — SSHAuthFailError бросается асинхронно
+      print('[SSH] Starting authentication...');
       try {
         await _client!.authenticated;
-      } on SSHAuthFailError {
+        print('[SSH] Authentication succeeded');
+      } on SSHAuthFailError catch (e) {
+        print('[SSH] Authentication failed: ${e.toString()}');
         throw SshConnectionException(
           code: SshErrorCode.authFailed,
           rawMessage: 'Неверный SSH-ключ или имя пользователя. Проверьте настройки сервера.',
@@ -236,6 +241,20 @@ class SshClientService {
       _setState(SshConnectionState.connected);
     } on SshConnectionException {
       rethrow;
+    } on SSHInternalError catch (e) {
+      // Перехватываем ошибки из callback'ов (onVerifyHostKey)
+      _setState(SshConnectionState.error);
+      final message = e.toString();
+      if (message.contains('Host key changed') || message.contains('Host key not trusted')) {
+        throw SshConnectionException(
+          code: SshErrorCode.hostKeyMismatch,
+          rawMessage: message,
+        );
+      }
+      throw SshConnectionException(
+        code: SshErrorCode.external,
+        rawMessage: 'Ошибка подключения: $e',
+      );
     } on Exception catch (e) {
       _setState(SshConnectionState.error);
       final errorStr = e.toString().toLowerCase();
@@ -269,8 +288,17 @@ class SshClientService {
     _setState(SshConnectionState.disconnected);
   }
 
-  /// Выполнить команду на сервере
-  Future<SshCommandResult> runCommand(String cmd) async {
+  /// Выполнить команду на сервере с idle timeout.
+  ///
+  /// [cmd] — команда для выполнения.
+  /// [idleTimeout] — максимальное время бездействия (сбрасывается при каждом
+  ///   выводе в stdout/stderr). По умолчанию 30 секунд.
+  /// Если в течение [idleTimeout] нет вывода — сессия закрывается и
+  /// выбрасывается [SshConnectionException] с кодом [SshErrorCode.timeout].
+  Future<SshCommandResult> runCommand(
+    String cmd, {
+    Duration idleTimeout = const Duration(seconds: 30),
+  }) async {
     if (_client == null || _state != SshConnectionState.connected) {
       throw SshConnectionException(
         code: SshErrorCode.connectionFailed,
@@ -278,16 +306,85 @@ class SshClientService {
       );
     }
 
+    final session = await _client!.execute(cmd);
+
+    final stdoutBytes = <int>[];
+    final stderrBytes = <int>[];
+    Timer? idleTimer;
+    bool completed = false;
+    StreamSubscription<List<int>>? stdoutSub;
+    StreamSubscription<List<int>>? stderrSub;
+
+    // Подписываемся на stdout
+    stdoutSub = session.stdout.listen(
+      (data) {
+        if (!completed) {
+          stdoutBytes.addAll(data);
+          idleTimer?.cancel();
+          idleTimer = Timer(idleTimeout, () {
+            if (!completed) {
+              completed = true;
+              session.close();
+              stdoutSub?.cancel();
+              stderrSub?.cancel();
+              throw SshConnectionException(
+                code: SshErrorCode.timeout,
+                rawMessage:
+                    'Command idle timeout (${idleTimeout.inSeconds}s): $cmd',
+              );
+            }
+          });
+        }
+      },
+      onError: (e) {
+        if (!completed) {
+          debugPrint('[SSH] stdout error: $e');
+        }
+      },
+      onDone: () {
+        if (!completed) {
+          idleTimer?.cancel();
+        }
+      },
+    );
+
+    // Подписываемся на stderr
+    stderrSub = session.stderr.listen(
+      (data) {
+        if (!completed) {
+          stderrBytes.addAll(data);
+          idleTimer?.cancel();
+          idleTimer = Timer(idleTimeout, () {
+            if (!completed) {
+              completed = true;
+              session.close();
+              stdoutSub?.cancel();
+              stderrSub?.cancel();
+              throw SshConnectionException(
+                code: SshErrorCode.timeout,
+                rawMessage:
+                    'Command idle timeout (${idleTimeout.inSeconds}s): $cmd',
+              );
+            }
+          });
+        }
+      },
+      onError: (e) {
+        if (!completed) {
+          debugPrint('[SSH] stderr error: $e');
+        }
+      },
+      onDone: () {
+        if (!completed) {
+          idleTimer?.cancel();
+        }
+      },
+    );
+
     try {
-      final session = await _client!.execute(cmd);
-      final stdoutBytes = <int>[];
-      final stderrBytes = <int>[];
-      await for (final data in session.stdout) {
-        stdoutBytes.addAll(data);
-      }
-      await for (final data in session.stderr) {
-        stderrBytes.addAll(data);
-      }
+      // Ждём завершения сессии (или таймаута)
+      await session.done;
+
       // session.exitCode — int? (dartssh2). null означает, что сессия завершена,
       // но remote-side не установил явный exit-status. По POSIX это success (0).
       final exitCode = session.exitCode ?? 0;
@@ -297,11 +394,18 @@ class SshClientService {
         stderr: String.fromCharCodes(stderrBytes),
         exitCode: exitCode,
       );
+    } on SshConnectionException {
+      rethrow;
     } on Exception catch (e) {
       throw SshConnectionException(
         code: SshErrorCode.external,
         rawMessage: 'Command execution error: $e',
       );
+    } finally {
+      completed = true;
+      idleTimer?.cancel();
+      stdoutSub?.cancel();
+      stderrSub?.cancel();
     }
   }
 

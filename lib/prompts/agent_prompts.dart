@@ -150,18 +150,36 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
   ///
   /// Используется когда команда шага установки упала с ошибкой.
   /// LLM возвращает JSON: {"action": "retry"|"skip"|"stop", "fixed_command": "...", "reason": "..."}
+  ///
+  /// [previousCommands] — список команд, которые уже были尝试ены (подряд).
+  /// Если LLM предлагает ту же команду — это тупик, нужно предложить другое решение.
   static String installerFixPrompt({
     required String command,
     required int? exitCode,
     required String output,
-  }) =>
-      '''A step command failed during installation. Your task: suggest a fix or decide to skip/stop.
+    List<String> previousCommands = const [],
+  }) {
+    String context = '';
+    if (previousCommands.isNotEmpty) {
+      context = '''
+<retry_history>
+The following commands were already tried and ALL failed with the SAME error:
+${previousCommands.map((c) => '- $c').join('\n')}
+DO NOT suggest any of these commands again. You MUST either:
+  - Propose a DIFFERENT approach (different command, different method)
+  - Use action "skip" if the step is not critical
+  - Use action "stop" if the error is environmental (containerd, disk space, permissions)
+</retry_history>
+
+''';
+    }
+    return '''A step command failed during installation. Your task: suggest a fix or decide to skip/stop.
 
 <command>$command</command>
 <exitCode>${exitCode ?? -1}</exitCode>
 <output>$output</output>
 
-<rules>
+$context<rules>
 1. Analyze the error output and suggest the best course of action.
 2. Return ONLY a JSON object — no other text, no markdown, no explanation.
 3. Format: {"action": "retry"|"skip"|"stop", "fixed_command": "<new command if retry>", "reason": "<short explanation>"}
@@ -170,10 +188,12 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 6. "stop": The error is critical and installation should halt. Set "fixed_command" to empty string "".
 7. Prefer "retry" when a simple fix exists (wrong path, missing sudo, wrong flag).
 8. Prefer "skip" when the step is optional or the error is non-critical.
-9. Prefer "stop" when the error indicates a fundamental problem (e.g., package not found, incompatible OS).
+9. Prefer "stop" when the error indicates a fundamental problem (e.g., package not found, incompatible OS, containerd overlayfs issue, disk space).
 10. "reason" must be a short explanation (1-2 sentences) in English.
 11. If the command fails because a required package is missing (e.g. mysql: command not found, git: command not found), suggest a retry that installs the missing package first (apt install -y <package>) and then runs the original command. Example: {"fixed_command": "apt install -y default-mysql-client && mysql -e "CREATE DATABASE ..."}
+12. **CRITICAL**: If the error is related to containerd/overlayfs/docker storage driver (permission denied on mount), this is an ENVIRONMENTAL issue. DO NOT retry — use action "stop" with reason explaining the containerd issue, OR "skip" if the step is not critical.
 </rules>''';
+  }
 
   /// Installer prompt — извлекает шаги установки из RAG-чанков в JSON.
   ///

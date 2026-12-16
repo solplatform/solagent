@@ -35,6 +35,12 @@ enum SshErrorCode {
 
   /// Внешняя ошибка (не SSH-модуля) — message показывается как есть
   external,
+
+  /// На Linux не установлен libsecret (GNOME Keyring / KWallet)
+  libsecretNotInstalled,
+
+  /// Команда не завершилась за отведённое время
+  timeout,
 }
 
 /// Базовый класс исключений SSH-модуля.
@@ -68,7 +74,9 @@ class SshConnectionException extends SshException {
   });
 }
 
-/// Ошибка хранилища SSH-ключей (secure storage, libsecret).
+/// Ошибка хранилища SSH-ключей (secure storage).
+///
+/// На Linux может возникать при отсутствии libsecret (GNOME Keyring / KWallet).
 class SshKeyStorageException extends SshException {
   const SshKeyStorageException({
     required super.code,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -23,21 +24,52 @@ class PrivateKeyReadResult {
 /// При чтении заголовок добавляется автоматически — вызывающий код
 /// всегда получает валидный PEM.
 ///
-/// На Linux libsecret/keyring не принимает PEM-строки с заголовком
-/// "PRIVATE KEY", поэтому ключ хранится как чистый base64.
+/// На Linux flutter_secure_storage требует libsecret (GNOME Keyring / KWallet).
+/// Если библиотека не установлена, бросается SshKeyStorageException
+/// с кодом SshErrorCode.libsecretNotInstalled.
 class SshKeyStorage {
   final FlutterSecureStorage _storage;
 
   SshKeyStorage({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 
+  /// Проверить, доступна ли libsecret на Linux.
+  ///
+  /// На Linux flutter_secure_storage использует D-Bus + libsecret.
+  /// Если libsecret не установлена, нативный код плагина падает и убивает
+  /// Dart isolate целиком — catch не сработает. Поэтому проверяем заранее.
+  static Future<bool> _isLibsecretAvailable() async {
+    if (!kIsWeb && Platform.isLinux) {
+      try {
+        final result = await Process.run('ldconfig', ['-p']);
+        if (result.exitCode == 0) {
+          return result.stdout.toString().contains('libsecret-1');
+        }
+      } catch (_) {}
+      return false;
+    }
+    return true; // На других платформах предполагаем доступность
+  }
+
+  /// Бросить понятную ошибку, если libsecret не установлена.
+  static Future<void> _ensureLibsecret() async {
+    if (!await _isLibsecretAvailable()) {
+      throw SshKeyStorageException(
+        code: SshErrorCode.libsecretNotInstalled,
+        rawMessage: null,
+      );
+    }
+  }
+
   /// Сохранить приватный ключ
   ///
   /// [id] — уникальный идентификатор ключа (например, UUID)
   /// [pem] — PEM-формат приватного ключа (заголовки будут обрезаны при сохранении)
   Future<void> savePrivateKey(String id, String pem) async {
+    print('[KeyStorage] savePrivateKey id=$id pemLength=${pem.length}');
     // Обрезаем PEM-заголовки — храним как чистый base64
     final raw = _stripPemHeaders(pem);
+    print('[KeyStorage] Stripped raw length=${raw.length} first40=${raw.substring(0, raw.length > 40 ? 40 : raw.length)}');
     // Проверяем roundtrip
     try {
       final roundtrip = base64Encode(base64Decode(raw));
@@ -50,10 +82,7 @@ class SshKeyStorage {
     try {
       await _storage.write(key: '$_privateKeyPrefix$id', value: raw);
     } on Exception catch (e) {
-      throw SshKeyStorageException(
-        code: SshErrorCode.external,
-        rawMessage: 'Failed to save private key to secure storage: $e',
-      );
+      throw _wrapStorageError(e, 'Failed to save private key to secure storage');
     }
 
     // Добавляем id в список
@@ -64,8 +93,10 @@ class SshKeyStorage {
   ///
   /// Возвращает валидный PEM с заголовками.
   Future<String?> readPrivateKey(String id) async {
+    print('[KeyStorage] readPrivateKey id=$id');
     try {
       final raw = await _storage.read(key: '$_privateKeyPrefix$id');
+      print('[KeyStorage] readPrivateKey raw=${raw == null ? 'null' : 'length=${raw.length} first40=${raw.substring(0, raw.length > 40 ? 40 : raw.length)}'}');
       if (raw == null || raw.isEmpty) return null;
       // Проверяем что raw — это валидный base64
       try {
@@ -78,10 +109,7 @@ class SshKeyStorage {
       final pem = _wrapPem(raw);
       return pem;
     } on Exception catch (e) {
-      throw SshKeyStorageException(
-        code: SshErrorCode.external,
-        rawMessage: 'Failed to read private key from secure storage: $e',
-      );
+      throw _wrapStorageError(e, 'Failed to read private key from secure storage');
     }
   }
 
@@ -90,10 +118,7 @@ class SshKeyStorage {
     try {
       await _storage.delete(key: '$_privateKeyPrefix$id');
     } on Exception catch (e) {
-      throw SshKeyStorageException(
-        code: SshErrorCode.external,
-        rawMessage: 'Failed to delete private key from secure storage: $e',
-      );
+      throw _wrapStorageError(e, 'Failed to delete private key from secure storage');
     }
 
     // Удаляем id из списка
@@ -108,10 +133,7 @@ class SshKeyStorage {
 
       return raw.split(',').where((id) => id.isNotEmpty).toList();
     } on Exception catch (e) {
-      throw SshKeyStorageException(
-        code: SshErrorCode.external,
-        rawMessage: 'Failed to list SSH key IDs: $e',
-      );
+      throw _wrapStorageError(e, 'Failed to list SSH key IDs');
     }
   }
 
@@ -138,10 +160,7 @@ class SshKeyStorage {
     try {
       await _storage.write(key: '$_privateKeyPrefix$id', value: raw);
     } on Exception catch (e) {
-      throw SshKeyStorageException(
-        code: SshErrorCode.external,
-        rawMessage: 'Failed to import private key to secure storage: $e',
-      );
+      throw _wrapStorageError(e, 'Failed to import private key to secure storage');
     }
 
     // Добавляем id в список
@@ -157,6 +176,28 @@ class SshKeyStorage {
     } on Exception catch (e) {
       debugPrint('Warning: failed to remove SSH key ID from list: $e');
     }
+  }
+
+  /// Обернуть ошибку secure storage в SshKeyStorageException.
+  ///
+  /// На Linux flutter_secure_storage использует libsecret. Если libsecret
+  /// не установлен, ошибка содержит строки "libsecret" / "Keyring" / "KWallet"
+  /// — в этом случае бросаем понятное исключение без технического мусора.
+  static SshKeyStorageException _wrapStorageError(Exception e, String context) {
+    final errorStr = e.toString().toLowerCase();
+    if (errorStr.contains('libsecret') ||
+        errorStr.contains('keyring') ||
+        errorStr.contains('kwallet') ||
+        errorStr.contains('all authentication methods failed')) {
+      return SshKeyStorageException(
+        code: SshErrorCode.libsecretNotInstalled,
+        rawMessage: '$context: $e',
+      );
+    }
+    return SshKeyStorageException(
+      code: SshErrorCode.external,
+      rawMessage: '$context: $e',
+    );
   }
 
   /// Обрезать PEM-заголовки, оставить чистый base64
