@@ -320,11 +320,6 @@ class SshClientService {
         'printf "\\n$exitMarker%s\\n" "\$__solagent_rc"';
 
     final session = await _client!.execute(wrappedCmd);
-    // Закрываем stdin (EOF), чтобы интерактивные команды (unzip без -o,
-    // read, запрос пароля и т.п.) не висели вечно в ожидании ввода.
-    try {
-      await session.stdin.close();
-    } catch (_) {}
 
     final stdoutBytes = <int>[];
     final stderrBytes = <int>[];
@@ -385,6 +380,11 @@ class SshClientService {
         if (!stderrDone.isCompleted) stderrDone.complete();
       },
     );
+
+    // Отправляем EOF в stdin, чтобы интерактивные команды (unzip без -o,
+    // read, запрос пароля и т.п.) не висели в ожидании ввода. ВАЖНО: не ждать
+    // завершения close() — у dartssh2 он может не завершаться до закрытия канала.
+    unawaited(session.stdin.close().catchError((_) {}));
 
     resetIdle();
     session.done.then((_) => finish(), onError: (_) => finish());

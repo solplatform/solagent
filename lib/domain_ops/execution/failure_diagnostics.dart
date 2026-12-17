@@ -56,7 +56,9 @@ class FailureDiagnostics {
     );
 
     try {
-      final result = await runner.run(script.toString());
+      final result = await runner
+          .run(script.toString())
+          .timeout(const Duration(seconds: 20));
       final text = '${result.stdout}${result.stderr}'.trim();
       return text.length > 2500 ? '${text.substring(0, 2500)}...' : text;
     } catch (e) {

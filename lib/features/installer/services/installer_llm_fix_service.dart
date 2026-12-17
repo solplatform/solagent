@@ -73,7 +73,7 @@ class InstallerLlmFixService {
       model: profile.model.isEmpty ? 'gpt-4o' : profile.model,
       baseUrl: preset.baseUrl,
       providerId: profile.providerId,
-    );
+    ).timeout(const Duration(seconds: 90));
     return _parser.parse(response.answer);
   }
 }
