@@ -91,6 +91,7 @@ class InstallerController extends ChangeNotifier {
       final persisted = await stateStore.load(profile.id);
       if (persisted != null && persisted.plan.steps.isNotEmpty) {
         _applyPersisted(persisted);
+        await _refreshPersistedPlanMetadata(persisted);
       } else if (requestedDomain == null) {
         _loadError = 'Домен не выбран. Выберите домен в чате и повторите.';
       } else {
@@ -124,6 +125,46 @@ class InstallerController extends ChangeNotifier {
       'Загружено сохранённое состояние установки. Осталось шагов: $pending.',
       InstallerNoticeKind.info,
     );
+  }
+
+  /// При возобновлении обновляет метаданные шагов (title/checkCommand) из
+  /// свежей документации, сохраняя статусы. Если checkCommand изменился,
+  /// старый skipped-статус сбрасывается в pending (иначе шаг нельзя повторить).
+  Future<void> _refreshPersistedPlanMetadata(
+    PersistedInstallerSession persisted,
+  ) async {
+    try {
+      final fresh = await planBuilder.build(persisted.plan.domain);
+      if (fresh.plan.steps.isEmpty) return;
+
+      final oldByStep = {
+        for (final s in persisted.plan.steps) s.step: s,
+      };
+      final oldProgress = Map<int, InstallerStepProgress>.from(_progress);
+      final mergedSteps = fresh.plan.steps.map((freshStep) {
+        return freshStep;
+      }).toList(growable: false);
+
+      final newProgress = <int, InstallerStepProgress>{};
+      for (final step in mergedSteps) {
+        final oldStep = oldByStep[step.step];
+        final oldState = oldProgress[step.step];
+        var status = oldState?.status ?? InstallerStepStatus.pending;
+        final checkChanged =
+            oldStep != null && oldStep.checkCommand != step.checkCommand;
+        if (checkChanged && status == InstallerStepStatus.skipped) {
+          status = InstallerStepStatus.pending;
+        }
+        newProgress[step.step] = InstallerStepProgress(status: status);
+      }
+
+      _plan = fresh.plan.copyWith(steps: mergedSteps);
+      _progress = newProgress;
+      await _saveState();
+      debugPrint('[Installer] refreshed plan metadata on resume');
+    } catch (e) {
+      debugPrint('[Installer] refresh persisted plan failed: $e');
+    }
   }
 
   Future<void> _buildNewPlan(Domain domain) async {
