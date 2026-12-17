@@ -106,3 +106,95 @@ ls -ld ~/.ssh                              # права 700
 - Введённый пароль не теряется в течение сеанса (in-memory `SshSessionPasswordCache`),
   кнопка «Повторить» реально повторяет попытку.
 - Android-сборка проверена на `moto g 9 play` (Android 11 / API 30).
+
+## 8. Подготовка сервера: пароль, sshd, known_hosts, копирование ключа (обезличенно)
+
+Команды ниже выполняются **на самой VM** (через консоль Yandex Cloud или уже
+существующий SSH-доступ). Замените `<user>` на своего пользователя,
+`<server-host>` / `<server-ip>` — на хост/IP сервера.
+
+### 8.1. Задать пароль пользователю
+
+```bash
+sudo passwd <user>
+```
+
+Нужно, если пароль ещё не задан или забыт — без него bootstrap по паролю в приложении
+не сможет подключиться.
+
+### 8.2. Включить вход по паролю / keyboard-interactive / ключу
+
+```bash
+sudo sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+sudo sed -i 's/^#*KbdInteractiveAuthentication.*/KbdInteractiveAuthentication yes/' /etc/ssh/sshd_config
+sudo sed -i 's/^#*PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config
+
+sudo systemctl restart ssh
+
+# Проверка, что значения сохранились (должно быть yes)
+sudo grep -E 'PasswordAuthentication|KbdInteractiveAuthentication|PubkeyAuthentication' /etc/ssh/sshd_config
+```
+
+> **Важно для Ubuntu / Yandex Cloud:** в `sshd_config` обычно есть
+> `Include /etc/ssh/sshd_config.d/*.conf`, и drop-in'ы читаются **раньше** основного
+> файла (побеждает первое встреченное значение). Cloud-init может положить туда
+> `50-cloud-init.conf` с `PasswordAuthentication no`, из-за чего правка
+> `/etc/ssh/sshd_config` не даст эффекта. Надёжнее создать свой drop-in и проверить
+> итоговую конфигурацию:
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/99-solagent.conf >/dev/null <<'EOF'
+PasswordAuthentication yes
+KbdInteractiveAuthentication yes
+PubkeyAuthentication yes
+EOF
+
+# Сначала проверить синтаксис, потом перезапускать (чтобы не остаться без SSH)
+sudo sshd -t && sudo systemctl restart ssh
+
+# Фактически действующие значения:
+sudo sshd -T | grep -E 'passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication'
+```
+
+> **Безопасность:** `PasswordAuthentication yes` открывает вход по паролю для перебора.
+> После установки ключей и настройки NOPASSWD лучше вернуть `PasswordAuthentication no`
+> (или ограничить доступ Security Group / fail2ban). Приложению для bootstrap
+> достаточно `keyboard-interactive` (PAM) — оно умеет и его.
+
+### 8.3. Убрать старый known_hosts (если VM переустановлена / сменился host key)
+
+```bash
+ssh-keygen -f "$HOME/.ssh/known_hosts" -R '<server-host>'
+```
+
+`$HOME` обязательно в двойных кавычках (в одинарных он не раскроется — см. «Грабли и уроки»
+в `docs/README.md`). Приложению это не нужно: оно проверяет host key через `HostKeyStore`.
+
+### 8.4. Скопировать публичный ключ с ноутбука (ручной путь)
+
+```bash
+ssh-copy-id <user>@<server-host>
+```
+
+Это ручной сценарий **с вашей машины**: `ssh-copy-id` берёт локальный `~/.ssh/id_*.pub`
+(это его штатное поведение). В самом приложении `ssh-copy-id` **не используется** —
+оно устанавливает сгенерированный им ключ через dartssh2 и удалённую команду,
+потому что `ssh-copy-id` не читает stdin и прислал бы не тот ключ.
+
+### 8.5. Проверка после настройки
+
+```bash
+# С ноутбука/телефона: доступен ли SSH
+nc -w 5 -v <server-ip> 22 </dev/null
+
+# С ноутбука: какие методы предлагает сервер (без ввода пароля)
+ssh -v -o BatchMode=yes -o PreferredAuthentications=none \
+  -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  <user>@<server-host> true 2>&1 | grep 'that can continue'
+
+# Вход по паролю с ноутбука (должен пустить)
+ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null <user>@<server-host> 'whoami'
+
+# Установленные ключи на сервере
+grep 'solagent@' ~/.ssh/authorized_keys
+```
