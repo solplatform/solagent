@@ -40,7 +40,17 @@ class InstallerRagRepository {
   Future<String> completionText(Domain domain) async {
     final docs = await _source.retrieve(
       domain: domain.value,
-      question: 'client app Android install how to connect domain admin login',
+      question:
+          'invitation client app Android install link how to connect domain admin login',
+      k: 1,
+    );
+    return _joinText(docs);
+  }
+
+  Future<String> verificationText(Domain domain) async {
+    final docs = await _source.retrieve(
+      domain: domain.value,
+      question: 'verify raised server health ports logs checklist',
       k: 1,
     );
     return _joinText(docs);

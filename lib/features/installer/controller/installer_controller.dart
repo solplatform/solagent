@@ -61,8 +61,7 @@ class InstallerController extends ChangeNotifier {
     required this.llmFixService,
     required this.confirmDangerous,
     InstallerCommandsExtractor? commandsExtractor,
-  }) : commandsExtractor =
-            commandsExtractor ?? InstallerCommandsExtractor();
+  }) : commandsExtractor = commandsExtractor ?? InstallerCommandsExtractor();
 
   InstallerPlan? get plan => _plan;
   Domain? get domain => _plan?.domain;
@@ -345,15 +344,40 @@ class InstallerController extends ChangeNotifier {
     if (!allDone) return;
     _completionShown = true;
     await stateStore.clear(profile.id);
+    final rag = InstallerRagRepository(sourceFactory(plan.backendUrl));
     try {
-      final rag = InstallerRagRepository(sourceFactory(plan.backendUrl));
       final text = await rag.completionText(plan.domain);
       if (text.isNotEmpty) {
-        _addNotice(parameters.substituteKnown(text), InstallerNoticeKind.info);
+        _addNotice(
+          _substituteCompletion(parameters, text),
+          InstallerNoticeKind.success,
+        );
       }
     } catch (e) {
       debugPrint('[Installer] completion RAG failed: $e');
     }
+    try {
+      final text = await rag.verificationText(plan.domain);
+      if (text.isNotEmpty) {
+        _addNotice(
+          'Проверка поднятого сервера:\n'
+          '${_substituteCompletion(parameters, text)}',
+          InstallerNoticeKind.info,
+        );
+      }
+    } catch (e) {
+      debugPrint('[Installer] verification RAG failed: $e');
+    }
+  }
+
+  /// Подставляет известные параметры, а неизвестные плейсхолдеры заменяет
+  /// прочерком (как приглашение в Android-клиенте, когда пароль неизвестен).
+  String _substituteCompletion(
+    InstallerParameterService parameters,
+    String text,
+  ) {
+    final substituted = parameters.substituteKnown(text);
+    return substituted.replaceAll(RegExp(r'<[a-zA-Z][a-zA-Z0-9_-]*>'), '—');
   }
 
   Future<void> _logStepToServer(int stepNumber) async {
