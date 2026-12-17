@@ -469,23 +469,31 @@ SSH-модуль не использует английские строки в 
 
 **Алгоритм:**
 
-1. Приложение подключается к серверу по паролю (через `onPasswordRequest` в dartssh2)
-2. Идемпотентно добавляет публичный ключ в `~/.ssh/authorized_keys`:
-   - Создаёт `~/.ssh` с правами `700` если не существует
-   - Проверяет, есть ли ключ уже в `authorized_keys` (чтение файла + поиск в Dart)
-   - Если ключа нет — дописывает строку через base64-кодирование (безопасно для любых символов)
-   - Ставит права `600` на `authorized_keys`
-   - Существующие строки не ломаются, дубликатов не создаётся
-3. Отключается от парольного клиента
-4. Создаёт новый SSH-клиент с сгенерированным Ed25519-ключом и пытается подключиться
-5. Если вход по ключу успешен — профиль сохраняется, bootstrap завершён
-6. Если вход по ключу не удался — ошибка `bootstrapVerifyFailed`, ключ из `authorized_keys` **не удаляется**, профиль **не сохраняется**
+1. `sshpass -e ssh` подключается к серверу по паролю и выполняет удалённую POSIX sh-команду
+   (`buildAuthorizedKeysCommand`) для установки публичного ключа в `~/.ssh/authorized_keys`:
+   - `umask 077`, создаёт `~/.ssh` с правами `700` и `authorized_keys` с правами `600`
+   - Удаляет старые ключи с тем же comment (`solagent@<deviceId>`) — при переустановке ключа
+     старый публичный ключ этого устройства не накапливается
+   - Если ключа ещё нет (`grep -qxF`) — дописывает строку (с корректным переводом строки,
+     даже если файл не заканчивался `\n`)
+   - Остальные ключи (других устройств/пользователей) не трогаются
+   - Замена `authorized_keys` атомарная: temp-файл в `~/.ssh` + `mv`
+2. Приложение подключается к серверу новым SSH-клиентом (dartssh2) с сгенерированным
+   Ed25519-ключом и проверяет вход по ключу
+3. Если вход по ключу успешен — bootstrap завершён
+4. Если вход по ключу не удался — ошибка `bootstrapVerifyFailed`, профиль **не сохраняется**
+
+> **Почему не `ssh-copy-id`:** `ssh-copy-id` не читает stdin и всегда устанавливает
+> локальный `~/.ssh/id*.pub` (или ключи из `ssh-agent`), игнорируя переданный ключ.
+> Поэтому ключ пишется напрямую через `ssh`, а `sshpass` только подаёт пароль на prompt.
 
 **Безопасность:**
 
 - Пароль хранится **только в памяти** на время выполнения метода `installKey()`
-- После завершения (успех или ошибка) пароль затирается best-effort (`_password = ''`)
+- Пароль передаётся `sshpass` через переменную окружения `SSHPASS` (`sshpass -e`),
+  а не через `-p` в командной строке — не виден в `ps`
 - Пароль **никогда не логируется** и не сохраняется в хранилище
+- Публичный ключ и остальные аргументы экранируются для POSIX shell (`quoteShellArg`)
 - Приватный ключ сохраняется в `flutter_secure_storage` как обычно
 
 **Результат и обработка ошибок:**
@@ -494,12 +502,53 @@ SSH-модуль не использует английские строки в 
 
 | `SshErrorCode` | Когда | UI-сообщение |
 |----------------|-------|--------------|
-| `bootstrapAuthFailed` | Неверный пароль | "Ошибка аутентификации. Проверьте пароль и попробуйте снова." |
-| `bootstrapVerifyFailed` | Вход по ключу не удался | "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно." |
+| `bootstrapAuthFailed` | Неверный пароль (`sshpass` exit 5 / `Permission denied`) | "Ошибка аутентификации. Проверьте пароль и попробуйте снова." |
+| `bootstrapVerifyFailed` | Вход по ключу не удался (`SSHAuthFailError` и др. `SSHError`) | "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно." |
 | `bootstrapServerNoPasswordAuth` | На сервере `PasswordAuthentication no` | "Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа." |
-| `bootstrapFailed` | Общая ошибка (таймаут, сеть и т.д.) | "Не удалось установить ключ" + rawMessage |
+| `bootstrapFailed` | Общая ошибка (таймаут, сеть, `sshpass` не установлен и т.д.) | "Не удалось установить ключ" + rawMessage |
+
+Важно: dartssh2 бросает объекты `SSHError` (например `SSHAuthFailError`), которые не являются
+`Exception` — поэтому в сервисе используется явный `on SSHAuthFailError` / `on SSHError` и общий `catch`.
 
 При ошибке приватный ключ удаляется из secure storage чтобы не мусорить. Профиль **не сохраняется** — пользователь может попробовать снова с другим паролем.
+
+**Требования к окружению:**
+
+- На машине должен быть установлен `sshpass` (`sudo apt install sshpass`) и `ssh` (OpenSSH client).
+- Это работает на desktop Linux/macOS. На Android/iOS/Windows/web `sshpass`/`Process.run` недоступны
+  — там bootstrap по паролю потребует другого механизма (парольный `SSHClient` dartssh2).
+
+**Грабли и уроки (на будущее):**
+
+1. **`ssh-copy-id` НЕ читает stdin.** Скрипт сам выбирает ключ:
+   `DEFAULT_PUB_ID_FILE=$(ls -t "$HOME"/.ssh/id*.pub | head -n 1)` (или `ssh-add -L`, если есть
+   `SSH_AUTH_SOCK`), а с `-f` просто делает `cat "$PUB_ID_FILE"`. Поэтому
+   `echo '<pubkey>' | sshpass -p ... ssh-copy-id -f user@host` завершается с `exitCode=0` и
+   `Number of key(s) added: 1`, но устанавливает **чужой локальный ключ** (`~/.ssh/id_*.pub`).
+   Симптом в логе: `stderr: INFO: Source of key(s) to be installed: "/home/<user>/.ssh/id_*.pub"`.
+   Вывод: никогда не использовать `ssh-copy-id` для передачи ключа через pipe — только `ssh` +
+   удалённая команда (см. `buildAuthorizedKeysCommand`).
+2. **dartssh2 бросает `SSHError`-объекты, а не `Exception`.** `SSHAuthFailError`, `SSHHostkeyError`
+   и др. реализуют `SSHError` (`abstract class SSHError {}`), но НЕ `Exception`. Поэтому
+   `on Exception catch (e)` их не ловит — ошибка вылетает наружу и в `ServerKeyService` попадает
+   в общий `catch (e)` → `SshErrorCode.external`. Нужны явные `on SSHAuthFailError` /
+   `on SSHError` и общий `catch (e)`; иначе Step verify всегда даёт `external` вместо
+   `bootstrapVerifyFailed`.
+3. **`$HOME` в одинарных кавычках не раскрывается.** `ssh-keygen -f '$HOME/.ssh/known_hosts'`
+   в bash ищет буквальный файл `$HOME/.ssh/known_hosts` и молча падает (особенно с
+   `2>/dev/null || true`). Если чистить `known_hosts` — только `"$HOME/..."`; в bootstrap это
+   не нужно, т.к. `ssh` идёт с `UserKnownHostsFile=/dev/null`, а проверка ключа — через `HostKeyStore`.
+4. **Пароль в `sshpass -p` виден в `ps`.** Использовать `sshpass -e` + переменную окружения
+   `SSHPASS` (`Process.run(..., environment: {'SSHPASS': password})`). Бонус: с `-e` sshpass не
+   читает stdin (вариант без опций читает пароль из stdin и может «съесть» данные для ssh).
+   Аргументы удалённой команды экранировать через `quoteShellArg` (`'` → `'\''`).
+5. **Android/iOS/Windows:** там нет `sshpass`/`ssh`/`sh`, а `Process.run` недоступен на web.
+   На Android bootstrap по паролю сейчас вернёт `bootstrapFailed` («sshpass не установлен»).
+   Для кросс-платформенного bootstrap нужен fallback через парольный `SSHClient` dartssh2
+   (`onPasswordRequest`), который выполняет ту же удалённую sh-команду.
+6. **Как диагностировать:** искать в `debug.log` строки `[Bootstrap] ...`, `exitCode=... stdout=...
+   stderr=...` и `[ServersScreen] _showBootstrapError START errorCode=...`; ключ, реально
+   попавший на сервер, проверять по комментарию `solagent@<deviceId>` в `~/.ssh/authorized_keys`.
 
 **UI (ServersScreen):**
 

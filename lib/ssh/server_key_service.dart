@@ -78,8 +78,8 @@ class ServerKeyService {
       return BootstrapResult.failure(errorCode: e.code, errorMessage: e.rawMessage);
     } on SshException catch (e) {
       return BootstrapResult.failure(
-        errorCode: SshErrorCode.bootstrapAuthFailed,
-        errorMessage: e.toString(),
+        errorCode: e.code,
+        errorMessage: e.rawMessage ?? e.toString(),
       );
     } catch (e) {
       return BootstrapResult.failure(
@@ -135,8 +135,8 @@ class ServerKeyService {
       return BootstrapResult.failure(errorCode: e.code, errorMessage: e.rawMessage);
     } on SshException catch (e) {
       return BootstrapResult.failure(
-        errorCode: SshErrorCode.bootstrapAuthFailed,
-        errorMessage: e.toString(),
+        errorCode: e.code,
+        errorMessage: e.rawMessage ?? e.toString(),
       );
     } catch (e) {
       return BootstrapResult.failure(
