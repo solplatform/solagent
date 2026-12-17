@@ -113,7 +113,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 7. Sort steps by step number (1, 2, 3…).
 8. If the plan lists 8 steps — you MUST return exactly 8 steps. Do NOT skip any step.
 9. Do NOT call any tools. Just extract steps to JSON.
-10. Keep placeholders like <domain>, <catalog> EXACTLY as written in checkCommand — the app asks the user and substitutes them before running checkCommand.
+10. Keep placeholders like <domain>, <public-ip> EXACTLY as written in checkCommand — the app asks the user and substitutes them before running checkCommand.
 </rules>
 
 <chunks>
@@ -141,7 +141,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 6. IMPORTANT: Commands must be valid JSON strings. Do NOT use unescaped double quotes inside command strings. If a command contains quotes, use single quotes instead.
 7. If no commands are found for this step — return: {"step": $stepNumber, "commands": []}.
 8. Do NOT call any tools. Just extract commands to JSON.
-9. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password>, <catalog>, <hash>, <project-number> EXACTLY as written in the chunks. The app asks the user for these values and substitutes them before execution — do NOT guess or replace them.
+9. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password>, <hash>, <project-number> EXACTLY as written in the chunks. The app asks the user for these values and substitutes them before execution — do NOT guess or replace them.
 </rules>
 
 <chunks>
@@ -231,7 +231,7 @@ $context<rules>
 9. Do NOT add the same key, repository, or package twice. The app's checkCommand prevents this — if it returns 0, the step is skipped automatically.
 10. If chunks do not contain steps — return [].
 11. Do NOT call any tools. Do NOT discuss documentation. Do NOT critique RAG. Just extract steps to JSON. The app will execute the steps, run pre-checks, and handle sudo automatically.
- 12. Sort steps by step number (1, 2, 3…). If chunks are from separate files 01-prepare.md … 08-catalog.md — preserve the order 01, 02, …, 08. Do NOT reorder steps based on your own logic — use the step number from the chunk title ("Шаг N") or the file name (01-…, 02-…).
+ 12. Sort steps by step number (1, 2, 3…). If chunks are from separate files 01-prepare.md … 08-verify.md — preserve the order 01, 02, …, 08. Do NOT reorder steps based on your own logic — use the step number from the chunk title ("Шаг N") or the file name (01-…, 02-…).
 13. **MANDATORY PARAMETER RULE**: If a step needs a parameter (domain, public IP, password, project number, etc.) — call `request_user_input` with prompt, kind, and field. Do NOT use placeholders like `<domain>` directly — ask the user. After receiving the value, use it in the commands (e.g. `sips:<domain>` → `sips:example.org`). For simple text parameters use `kind: "text"`. For choices use `kind: "single_choice"` with an `options` array.
 </rules>
 

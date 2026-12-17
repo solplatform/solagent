@@ -744,10 +744,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         return 'Придумайте пароль пользователя MySQL flexisip.';
       case 'admin-password':
         return 'Придумайте пароль главного администратора (логин admin).';
-      case 'catalog':
-        return 'Адрес каталога DNS (например, dns.example.com).';
       case 'hash':
-        return 'X-Access-Hash каталога (из register-env узла).';
+        return 'X-Access-Hash (из register-env узла).';
       case 'project-number':
         return 'Номер проекта Firebase (project_number).';
       case 'admin-url':
@@ -1012,14 +1010,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         return;
       }
 
-      // Спросить identity-домен (если он нужен в checkCommand) и подставить плейсхолдеры
-      for (final step in steps) {
-        final cc = step.checkCommand;
-        if (cc != null && cc.contains('<domain>')) {
-          await _askInstallerParam('domain');
-          break;
-        }
-      }
+      // Спросить identity-домен один раз в начале установки
+      await _askInstallerParam('domain');
+      // Подставить плейсхолдеры в checkCommand (если они есть)
       for (final step in steps) {
         final cc = step.checkCommand;
         if (cc != null && cc.contains('<')) {
@@ -2086,7 +2079,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(statusIcon, size: 14, color: statusColor),
       const SizedBox(width: 4),
-      Text(statusText, style: TextStyle(fontSize: 12, color: statusColor)),
+      Flexible(
+        child: Text(
+          statusText,
+          overflow: TextOverflow.ellipsis,
+          maxLines: 1,
+          style: TextStyle(fontSize: 12, color: statusColor),
+        ),
+      ),
     ]);
   }
 
@@ -2113,8 +2113,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildStatusChip(),
-                FutureBuilder<Domain?>(
+                Flexible(child: _buildStatusChip()),
+                Flexible(
+                  child: FutureBuilder<Domain?>(
                   future: _getActiveDomain(),
                   builder: (ctx, snapshot) {
                     final domain = snapshot.data;
@@ -2240,6 +2241,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                       ],
                     );
                   },
+                  ),
                 ),
               ],
             ),
