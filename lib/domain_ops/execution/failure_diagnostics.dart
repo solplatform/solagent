@@ -44,6 +44,16 @@ class FailureDiagnostics {
         'ls -ld "\$p" 2>&1 || true; done',
       );
     }
+    script.writeln(
+      'echo "--- failed_units"; '
+      'systemctl --failed --plain --no-legend --no-pager 2>/dev/null | head -5',
+    );
+    script.writeln(
+      'for u in \$(systemctl --failed --plain --no-legend --no-pager 2>/dev/null '
+      '| awk \'{print \$1}\' | head -5); do '
+      'echo "--- journal \$u"; '
+      'sudo -n journalctl -u "\$u" -n 15 --no-pager 2>&1 | tail -15; done',
+    );
 
     try {
       final result = await runner.run(script.toString());

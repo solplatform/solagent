@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain_ops/execution/command_preparer.dart';
 import '../../../domain_ops/execution/failure_diagnostics.dart';
 import '../../../domain_ops/execution/server_command_runner.dart';
+import '../../../domain_ops/models/command_result.dart';
 import '../../../models/domain.dart';
 import '../models/installer_notice.dart';
 import '../models/installer_step.dart';
@@ -121,6 +122,17 @@ class InstallerStepExecutor {
       if (outcome == _CommandOutcome.stepEnded) return;
     }
 
+    // Финальная проверка цели шага (checkCommand). Если она не проходит,
+    // отдаём проблему LLM-fix, а не помечаем шаг успешным.
+    if (!await _verifyGoal(
+      domain: domain,
+      step: step,
+      isRoot: isRoot,
+      hooks: hooks,
+    )) {
+      return;
+    }
+
     final hadFix = _fixedSteps.remove(step.step);
     hooks.onStatus(
       hadFix ? InstallerStepStatus.retried : InstallerStepStatus.completed,
@@ -131,6 +143,63 @@ class InstallerStepExecutor {
           : 'Шаг ${step.step}: ${step.title} — выполнен успешно.',
       InstallerNoticeKind.success,
     );
+  }
+
+  Future<bool> _verifyGoal({
+    required Domain domain,
+    required InstallerStep step,
+    required bool isRoot,
+    required InstallerStepExecutionHooks hooks,
+  }) async {
+    final checkCommand = step.checkCommand;
+    if (checkCommand == null || checkCommand.trim().isEmpty) return true;
+
+    String resolvedCheck;
+    try {
+      resolvedCheck = await parameters.resolve(checkCommand);
+    } catch (e) {
+      final message = _short(e.toString());
+      hooks.onError(message);
+      hooks.onStatus(InstallerStepStatus.failed);
+      hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
+      return false;
+    }
+
+    for (var attempt = 0; attempt < 4; attempt++) {
+      CommandResult result;
+      try {
+        result = await runner.run(resolvedCheck);
+      } catch (e) {
+        result = CommandResult(
+          stdout: '',
+          stderr: e.toString(),
+          exitCode: -1,
+        );
+      }
+      if (result.exitCode == 0) return true;
+
+      final rawOutput = '${result.stdout}${result.stderr}'.trim();
+      final output = rawOutput.isEmpty
+          ? 'Проверка шага не прошла (exitCode=${result.exitCode}): $resolvedCheck'
+          : rawOutput;
+      hooks.onLog(
+        'Verification failed: $resolvedCheck\n'
+        'exitCode: ${result.exitCode}\n$output',
+      );
+      hooks.onError(output);
+
+      final fixed = await _handleFailure(
+        domain: domain,
+        step: step,
+        command: checkCommand,
+        exitCode: result.exitCode,
+        output: output,
+        isRoot: isRoot,
+        hooks: hooks,
+      );
+      if (!fixed) return false;
+    }
+    return false;
   }
 
   /// Возвращает true, если шаг нужно выполнять дальше; false — шаг завершён

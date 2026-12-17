@@ -211,16 +211,12 @@ class InstallerController extends ChangeNotifier {
       final isRoot = await _resolveIsRoot(runner);
       final executor = _executorFor(runner, currentPlan);
       final hooks = _buildHooks(step);
-      // При повторе упавшего шага перечитываем команды из свежей документации
-      // (документация могла измениться после предыдущей попытки).
-      final stepToRun = progressFor(step.step).status ==
-              InstallerStepStatus.failed
-          ? step.copyWith(commands: const [])
-          : step;
-      final effectiveStep = stepToRun == step ? step : stepToRun;
+      // Всегда перечитываем команды шага из свежей документации при запуске
+      // (повтор/перезапуск подхватывает актуальные инструкции).
+      final stepToRun = step.copyWith(commands: const []);
       await executor.executeStep(
         domain: currentPlan.domain,
-        step: effectiveStep,
+        step: stepToRun,
         isRoot: isRoot,
         hooks: hooks,
       );

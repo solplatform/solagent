@@ -35,6 +35,9 @@ class InstallerStepCard extends StatelessWidget {
     final info = installerStepStatusInfo(status, theme, l10n);
     final showExecute = status == InstallerStepStatus.pending;
     final showFailedActions = status == InstallerStepStatus.failed;
+    final showRerun = status == InstallerStepStatus.completed ||
+        status == InstallerStepStatus.retried ||
+        status == InstallerStepStatus.skipped;
 
     final Color? cardColor;
     switch (status) {
@@ -106,6 +109,15 @@ class InstallerStepCard extends StatelessWidget {
                     icon: const Icon(Icons.play_arrow, size: 16),
                     label: Text(l10n.agentInstallExecuteStep),
                     style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                    ),
+                  ),
+                if (showRerun)
+                  TextButton.icon(
+                    onPressed: enabled ? onExecute : null,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: Text(l10n.agentInstallRetry),
+                    style: TextButton.styleFrom(
                       minimumSize: const Size(0, 32),
                     ),
                   ),
