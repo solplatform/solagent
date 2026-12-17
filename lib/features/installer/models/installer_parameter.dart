@@ -39,8 +39,6 @@ class InstallerParameterCatalog {
         return 'Придумайте пароль пользователя MySQL flexisip.';
       case 'admin-password':
         return 'Придумайте пароль главного администратора (логин admin).';
-      case 'hash':
-        return 'X-Access-Hash (из register-env узла).';
       case 'project-number':
         return 'Номер проекта Firebase (project_number).';
       case 'admin-url':
