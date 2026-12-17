@@ -39,8 +39,6 @@ class InstallerParameterCatalog {
         return 'Придумайте пароль пользователя MySQL flexisip.';
       case 'admin-password':
         return 'Придумайте пароль главного администратора (логин admin).';
-      case 'project-number':
-        return 'Номер проекта Firebase (project_number).';
       case 'admin-url':
         return 'URL xmobile-admin (например, https://<domain>:8092).';
       default:

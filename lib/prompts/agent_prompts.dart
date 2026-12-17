@@ -132,7 +132,7 @@ $historyBlock<rules>
 10. JSON strings must be valid: escape quotes inside fixed_command or use single quotes in shell. Prefer simple, robust shell.
 12. Commands run with stdin closed (EOF). NEVER use interactive commands; use non-interactive flags: unzip -o, apt-get -y, rm -f, curl -fsSL, wget -q -O.
 13. Diagnostics shows whoami and ls -ld for paths from the command. If a directory is owned by another user or not writable by whoami, run write/move/unzip operations into it with sudo (or sudo chown first). Do not assume sudo from one line applies to other lines.
-11. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password>, <project-number> EXACTLY as written — the app substitutes them at execution time.
+11. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password> EXACTLY as written — the app substitutes them at execution time.
 </rules>''';
   }
 
