@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/settings/settings_screen.dart';
 import '../../features/chat/chat_screen.dart';
+import '../../features/installer/presentation/installer_screen.dart';
 import '../../screens/chat/agent_chat_screen.dart';
 import '../../screens/help/help_screen.dart';
 import '../../screens/servers/servers_screen.dart';
@@ -59,6 +60,18 @@ abstract final class AppRouter {
           builder: (context, state) {
             final profile = state.extra as ServerProfile;
             return AgentChatScreen(
+              profile: profile,
+              keyStorage: _keyStorage,
+              hostKeyStore: _hostKeyStore,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/servers/install',
+          name: 'installer',
+          builder: (context, state) {
+            final profile = state.extra as ServerProfile;
+            return InstallerScreen(
               profile: profile,
               keyStorage: _keyStorage,
               hostKeyStore: _hostKeyStore,

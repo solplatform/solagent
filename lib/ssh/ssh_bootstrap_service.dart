@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -234,8 +235,20 @@ class SshBootstrapService {
     final session = await client.execute(wrappedCommand);
     final stdoutBytes = <int>[];
     final stderrBytes = <int>[];
-    final stdoutSub = session.stdout.listen(stdoutBytes.addAll);
-    final stderrSub = session.stderr.listen(stderrBytes.addAll);
+    final stdoutDone = Completer<void>();
+    final stderrDone = Completer<void>();
+    final stdoutSub = session.stdout.listen(
+      stdoutBytes.addAll,
+      onDone: () {
+        if (!stdoutDone.isCompleted) stdoutDone.complete();
+      },
+    );
+    final stderrSub = session.stderr.listen(
+      stderrBytes.addAll,
+      onDone: () {
+        if (!stderrDone.isCompleted) stderrDone.complete();
+      },
+    );
     try {
       await session.done.timeout(
         timeout,
@@ -247,6 +260,12 @@ class SshBootstrapService {
           );
         },
       );
+      // Дожидаемся доставки буферизованных data/EOF событий потокам
+      // (dartssh2 может завершить канал раньше, чем listener их получит).
+      try {
+        await Future.wait([stdoutDone.future, stderrDone.future])
+            .timeout(const Duration(seconds: 2));
+      } on TimeoutException catch (_) {}
       final rawStdout = utf8.decode(stdoutBytes, allowMalformed: true);
       int? markedExit;
       var cleanStdout = rawStdout;

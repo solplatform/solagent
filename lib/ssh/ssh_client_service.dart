@@ -323,6 +323,8 @@ class SshClientService {
 
     final stdoutBytes = <int>[];
     final stderrBytes = <int>[];
+    final stdoutDone = Completer<void>();
+    final stderrDone = Completer<void>();
     Timer? idleTimer;
     bool completed = false;
     StreamSubscription<List<int>>? stdoutSub;
@@ -358,6 +360,7 @@ class SshClientService {
         if (!completed) {
           idleTimer?.cancel();
         }
+        if (!stdoutDone.isCompleted) stdoutDone.complete();
       },
     );
 
@@ -391,12 +394,23 @@ class SshClientService {
         if (!completed) {
           idleTimer?.cancel();
         }
+        if (!stderrDone.isCompleted) stderrDone.complete();
       },
     );
 
     try {
       // Ждём завершения сессии (или таймаута)
       await session.done;
+
+      // dartssh2 может закрыть канал раньше, чем слушатели получат
+      // буферизованные data/EOF события. Дожидаемся завершения потоков,
+      // иначе маркер exit code ещё не в stdoutBytes.
+      try {
+        await Future.wait([stdoutDone.future, stderrDone.future])
+            .timeout(const Duration(seconds: 2));
+      } on TimeoutException catch (_) {
+        // Поток не закрылся — используем то, что успели получить.
+      }
 
       // Достаём exit code из маркера в stdout (см. wrappedCmd выше).
       final rawStdout = String.fromCharCodes(stdoutBytes);

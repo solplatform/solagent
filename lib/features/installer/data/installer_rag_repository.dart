@@ -1,0 +1,53 @@
+import '../../../domain_ops/data/rag_documents_source.dart';
+import '../../../models/domain.dart';
+import '../models/installer_step.dart';
+
+/// RAG-запросы, специфичные для установщика домена.
+class InstallerRagRepository {
+  final RagDocumentsSource _source;
+
+  InstallerRagRepository(this._source);
+
+  Future<String> aboutText(Domain domain) async {
+    final docs = await _source.retrieve(
+      domain: domain.value,
+      question: 'about overview what is ${domain.name} purpose links',
+      k: 1,
+    );
+    return _joinText(docs);
+  }
+
+  Future<String> planText(Domain domain) async {
+    final docs = await _source.retrieve(
+      domain: domain.value,
+      question: 'installation plan list of steps',
+      k: 1,
+    );
+    return _joinText(docs);
+  }
+
+  Future<List<RagDocument>> stepDocuments(
+    Domain domain,
+    InstallerStep step,
+  ) {
+    return _source.retrieve(
+      domain: domain.value,
+      question: 'commands for step ${step.step}: ${step.title}',
+      k: 4,
+    );
+  }
+
+  Future<String> completionText(Domain domain) async {
+    final docs = await _source.retrieve(
+      domain: domain.value,
+      question: 'client app Android install how to connect domain admin login',
+      k: 1,
+    );
+    return _joinText(docs);
+  }
+
+  String _joinText(List<RagDocument> docs) => docs
+      .map((d) => d.text.trim())
+      .where((t) => t.isNotEmpty)
+      .join('\n\n---\n\n');
+}
