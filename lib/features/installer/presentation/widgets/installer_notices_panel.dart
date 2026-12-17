@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain_ops/presentation/linkified_text.dart';
 import '../../models/installer_notice.dart';
 
 /// Панель сообщений установщика: about, ход шагов, LLM-fix, финальная справка.
@@ -46,7 +47,7 @@ class InstallerNoticesPanel extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: SelectableText(
+                    child: LinkifiedText(
                       notice.message,
                       style: TextStyle(
                         fontSize: 12,

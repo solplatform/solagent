@@ -53,6 +53,7 @@ dependencies:
   # поэтому версия должна совпадать.
   pinenacl: ^0.6.0
   pointycastle: ^3.9.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
    flutter_test:
