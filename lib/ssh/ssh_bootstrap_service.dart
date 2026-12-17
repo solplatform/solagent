@@ -233,6 +233,9 @@ class SshBootstrapService {
         '__solagent_rc=\$?\n'
         'printf "\\n$exitMarker%s\\n" "\$__solagent_rc"';
     final session = await client.execute(wrappedCommand);
+    try {
+      await session.stdin.close();
+    } catch (_) {}
     final stdoutBytes = <int>[];
     final stderrBytes = <int>[];
     final stdoutDone = Completer<void>();

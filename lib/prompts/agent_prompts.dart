@@ -130,6 +130,8 @@ $historyBlock<rules>
 8. Never repeat a command from retry_history. If you cannot make progress — choose "stop" and explain exactly what is blocking.
 9. Prefer "retry" when a concrete fix is visible from the diagnostics (permissions, missing package, wrong path, missing sudo, wrong flag, running service, etc.).
 10. JSON strings must be valid: escape quotes inside fixed_command or use single quotes in shell. Prefer simple, robust shell.
+12. Commands run with stdin closed (EOF). NEVER use interactive commands; use non-interactive flags: unzip -o, apt-get -y, rm -f, curl -fsSL, wget -q -O.
+13. Diagnostics shows whoami and ls -ld for paths from the command. If a directory is owned by another user or not writable by whoami, run write/move/unzip operations into it with sudo (or sudo chown first). Do not assume sudo from one line applies to other lines.
 11. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password>, <hash>, <project-number> EXACTLY as written — the app substitutes them at execution time.
 </rules>''';
   }

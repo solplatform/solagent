@@ -22,7 +22,6 @@ import '../models/installer_step.dart';
 import '../services/installer_llm_fix_service.dart';
 import '../services/installer_parameter_service.dart';
 import '../services/installer_plan_builder.dart';
-import 'dialogs/installer_dangerous_command_dialog.dart';
 import 'dialogs/installer_parameter_dialog.dart';
 import 'widgets/installer_connection_banner.dart';
 import 'widgets/installer_notices_panel.dart';
@@ -67,7 +66,10 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
       stateStore: InstallerStateStore(),
       planBuilder: InstallerPlanBuilder(sourceFactory: sourceFactory),
       sourceFactory: sourceFactory,
-      parameters: InstallerParameterService(requester: _requestParameter),
+      parameters: InstallerParameterService(
+        requester: _requestParameter,
+        profileId: widget.profile.id,
+      ),
       llmFixService: InstallerLlmFixService(
         llmStore: llmStore,
         chatService: ChatService(dio),
@@ -122,13 +124,9 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
     return showInstallerParameterDialog(context, request);
   }
 
-  Future<bool> _confirmDangerous(String command, InstallerStep step) {
-    if (!mounted) return Future.value(false);
-    return showInstallerDangerousCommandDialog(
-      context,
-      command: command,
-      step: step,
-    );
+  Future<bool> _confirmDangerous(String command, InstallerStep step) async {
+    // Без лишних подтверждений: команды шага выполняются сразу.
+    return true;
   }
 
   Future<void> _confirmRestart() async {

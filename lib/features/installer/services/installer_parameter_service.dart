@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../domain_ops/parsing/placeholder_resolver.dart';
 import '../models/installer_parameter.dart';
@@ -13,15 +17,53 @@ typedef InstallerParameterRequester = Future<String?> Function(
 class InstallerParameterService {
   final InstallerParameterRequester _requester;
   final PlaceholderResolver _resolver;
+  final String? profileId;
   final Map<String, String> _values = {};
+  bool _loaded = false;
 
   InstallerParameterService({
     required InstallerParameterRequester requester,
     PlaceholderResolver? resolver,
+    this.profileId,
   })  : _requester = requester,
         _resolver = resolver ?? PlaceholderResolver();
 
   Map<String, String> get values => Map.unmodifiable(_values);
+
+  String? get _storageKey =>
+      profileId == null ? null : 'installer_params_v1_$profileId';
+
+  /// Восстановить введённые ранее параметры (включая пароли) с диска.
+  Future<void> load() async {
+    if (_loaded || profileId == null) return;
+    _loaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey!);
+      if (raw == null || raw.isEmpty) return;
+      final data = jsonDecode(raw);
+      if (data is Map<String, dynamic>) {
+        for (final entry in data.entries) {
+          final value = entry.value;
+          if (value is String && value.isNotEmpty) {
+            _values.putIfAbsent(entry.key, () => value);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[Installer] load params failed: $e');
+    }
+  }
+
+  Future<void> _save() async {
+    if (profileId == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_storageKey!, jsonEncode(_values));
+    } catch (e) {
+      debugPrint('[Installer] save params failed: $e');
+    }
+  }
 
   Future<String> resolve(String text) =>
       _resolver.resolveAll(text, _ask);
@@ -33,7 +75,14 @@ class InstallerParameterService {
   String substituteKnown(String text) =>
       _resolver.substituteKnown(text, _values);
 
-  void clear() => _values.clear();
+  Future<void> clear() async {
+    _values.clear();
+    if (profileId == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_storageKey!);
+    } catch (_) {}
+  }
 
   Future<String> _ask(String rawName) async {
     final name = InstallerParameterCatalog.canonical(rawName);
@@ -55,6 +104,7 @@ class InstallerParameterService {
     debugPrint(
       '[Installer] param $name=${request.isPassword ? '***' : trimmed}',
     );
+    unawaited(_save());
     return trimmed;
   }
 }

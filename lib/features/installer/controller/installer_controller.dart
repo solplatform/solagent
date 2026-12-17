@@ -88,6 +88,7 @@ class InstallerController extends ChangeNotifier {
     _notify();
 
     try {
+      await parameters.load();
       final persisted = await stateStore.load(profile.id);
       if (persisted != null && persisted.plan.steps.isNotEmpty) {
         _applyPersisted(persisted);
@@ -327,7 +328,7 @@ class InstallerController extends ChangeNotifier {
     if (_isExecuting) return;
     final previousDomain = _plan?.domain;
     await stateStore.clear(profile.id);
-    parameters.clear();
+    await parameters.clear();
     _plan = null;
     _progress = {};
     _notices.clear();

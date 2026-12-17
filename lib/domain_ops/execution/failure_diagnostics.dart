@@ -33,6 +33,7 @@ class FailureDiagnostics {
       ..writeln('echo "whoami: \$(whoami)"')
       ..writeln('echo "id: \$(id)"')
       ..writeln('echo "pwd: \$(pwd)"')
+      ..writeln('echo "tools: \$(command -v curl 2>/dev/null) \$(command -v wget 2>/dev/null) \$(command -v unzip 2>/dev/null) \$(command -v tar 2>/dev/null)"')
       ..writeln(
         'sudo -n true 2>/dev/null && echo "sudo_nopasswd: yes" '
         '|| echo "sudo_nopasswd: no"',

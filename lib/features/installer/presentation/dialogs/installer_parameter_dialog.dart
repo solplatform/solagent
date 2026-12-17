@@ -27,7 +27,6 @@ class _InstallerParameterDialog extends StatefulWidget {
 class _InstallerParameterDialogState
     extends State<_InstallerParameterDialog> {
   late final TextEditingController _controller;
-  late bool _obscure;
 
   @override
   void initState() {
@@ -35,7 +34,6 @@ class _InstallerParameterDialogState
     _controller = TextEditingController(
       text: widget.request.initialValue ?? '',
     );
-    _obscure = widget.request.isPassword;
   }
 
   @override
@@ -62,19 +60,10 @@ class _InstallerParameterDialogState
           TextField(
             controller: _controller,
             autofocus: true,
-            obscureText: _obscure,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              suffixIcon: request.isPassword
-                  ? IconButton(
-                      icon: Icon(
-                        _obscure ? Icons.visibility : Icons.visibility_off,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    )
-                  : null,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
             ),
           ),
         ],

@@ -300,7 +300,7 @@ class SshClientService {
   /// выбрасывается [SshConnectionException] с кодом [SshErrorCode.timeout].
   Future<SshCommandResult> runCommand(
     String cmd, {
-    Duration idleTimeout = const Duration(seconds: 30),
+    Duration idleTimeout = const Duration(seconds: 60),
   }) async {
     if (_client == null || _state != SshConnectionState.connected) {
       throw SshConnectionException(
@@ -320,87 +320,83 @@ class SshClientService {
         'printf "\\n$exitMarker%s\\n" "\$__solagent_rc"';
 
     final session = await _client!.execute(wrappedCmd);
+    // Закрываем stdin (EOF), чтобы интерактивные команды (unzip без -o,
+    // read, запрос пароля и т.п.) не висели вечно в ожидании ввода.
+    try {
+      await session.stdin.close();
+    } catch (_) {}
 
     final stdoutBytes = <int>[];
     final stderrBytes = <int>[];
     final stdoutDone = Completer<void>();
     final stderrDone = Completer<void>();
+    final finished = Completer<void>();
     Timer? idleTimer;
     bool completed = false;
+    bool timedOut = false;
     StreamSubscription<List<int>>? stdoutSub;
     StreamSubscription<List<int>>? stderrSub;
 
-    // Подписываемся на stdout
+    void finish() {
+      if (!finished.isCompleted) finished.complete();
+    }
+
+    void onIdleTimeout() {
+      if (completed) return;
+      completed = true;
+      timedOut = true;
+      session.close();
+      stdoutSub?.cancel();
+      stderrSub?.cancel();
+      finish();
+    }
+
+    void resetIdle() {
+      idleTimer?.cancel();
+      idleTimer = Timer(idleTimeout, onIdleTimeout);
+    }
+
     stdoutSub = session.stdout.listen(
       (data) {
-        if (!completed) {
-          stdoutBytes.addAll(data);
-          idleTimer?.cancel();
-          idleTimer = Timer(idleTimeout, () {
-            if (!completed) {
-              completed = true;
-              session.close();
-              stdoutSub?.cancel();
-              stderrSub?.cancel();
-              throw SshConnectionException(
-                code: SshErrorCode.timeout,
-                rawMessage:
-                    'Command idle timeout (${idleTimeout.inSeconds}s): $cmd',
-              );
-            }
-          });
-        }
+        if (completed) return;
+        stdoutBytes.addAll(data);
+        resetIdle();
       },
       onError: (e) {
-        if (!completed) {
-          debugPrint('[SSH] stdout error: $e');
-        }
+        if (!completed) debugPrint('[SSH] stdout error: $e');
       },
       onDone: () {
-        if (!completed) {
-          idleTimer?.cancel();
-        }
+        idleTimer?.cancel();
         if (!stdoutDone.isCompleted) stdoutDone.complete();
       },
     );
 
-    // Подписываемся на stderr
     stderrSub = session.stderr.listen(
       (data) {
-        if (!completed) {
-          stderrBytes.addAll(data);
-          idleTimer?.cancel();
-          idleTimer = Timer(idleTimeout, () {
-            if (!completed) {
-              completed = true;
-              session.close();
-              stdoutSub?.cancel();
-              stderrSub?.cancel();
-              throw SshConnectionException(
-                code: SshErrorCode.timeout,
-                rawMessage:
-                    'Command idle timeout (${idleTimeout.inSeconds}s): $cmd',
-              );
-            }
-          });
-        }
+        if (completed) return;
+        stderrBytes.addAll(data);
+        resetIdle();
       },
       onError: (e) {
-        if (!completed) {
-          debugPrint('[SSH] stderr error: $e');
-        }
+        if (!completed) debugPrint('[SSH] stderr error: $e');
       },
       onDone: () {
-        if (!completed) {
-          idleTimer?.cancel();
-        }
+        idleTimer?.cancel();
         if (!stderrDone.isCompleted) stderrDone.complete();
       },
     );
 
+    resetIdle();
+    session.done.then((_) => finish(), onError: (_) => finish());
+
     try {
-      // Ждём завершения сессии (или таймаута)
-      await session.done;
+      await finished.future;
+      if (timedOut) {
+        throw SshConnectionException(
+          code: SshErrorCode.timeout,
+          rawMessage: 'Command idle timeout (${idleTimeout.inSeconds}s): $cmd',
+        );
+      }
 
       // dartssh2 может закрыть канал раньше, чем слушатели получат
       // буферизованные data/EOF события. Дожидаемся завершения потоков,

@@ -483,6 +483,10 @@ class InstallerStepExecutor {
   String _short(String text) =>
       text.length > 200 ? '${text.substring(0, 200)}...' : text;
 
-  String _normalize(String command) =>
-      command.trim().replaceAll(RegExp(r'\s+'), ' ');
+  String _normalize(String command) => command
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty && !line.startsWith('#'))
+      .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' '))
+      .join('\n');
 }
