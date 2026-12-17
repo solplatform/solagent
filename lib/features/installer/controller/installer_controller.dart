@@ -15,11 +15,11 @@ import '../models/installer_step.dart';
 import '../models/installer_step_progress.dart';
 import '../models/installer_step_status.dart';
 import '../parsing/installer_commands_extractor.dart';
-import '../services/installer_llm_fix_service.dart';
 import '../services/installer_parameter_service.dart';
 import '../services/installer_plan_builder.dart';
 import '../services/installer_step_command_provider.dart';
 import '../services/installer_step_executor.dart';
+import '../services/llm_fix_service.dart';
 
 /// Контроллер экрана установки домена.
 ///
@@ -31,7 +31,7 @@ class InstallerController extends ChangeNotifier {
   final InstallerPlanBuilder planBuilder;
   final RagDocumentsSource Function(String backendUrl) sourceFactory;
   final InstallerParameterService parameters;
-  final InstallerLlmFixService llmFixService;
+  final LlmFixService llmFixService;
   final InstallerCommandsExtractor commandsExtractor;
   final Future<bool> Function(String command, InstallerStep step)
       confirmDangerous;

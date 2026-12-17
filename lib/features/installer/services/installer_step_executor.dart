@@ -1,17 +1,18 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain_ops/execution/check_result.dart';
 import '../../../domain_ops/execution/command_preparer.dart';
+import '../../../domain_ops/execution/execution_context.dart';
 import '../../../domain_ops/execution/failure_diagnostics.dart';
 import '../../../domain_ops/execution/server_command_runner.dart';
-import '../../../domain_ops/models/command_result.dart';
 import '../../../models/domain.dart';
 import '../models/installer_notice.dart';
 import '../models/installer_step.dart';
 import '../models/installer_step_status.dart';
 import '../models/llm_fix_decision.dart';
-import 'installer_llm_fix_service.dart';
 import 'installer_parameter_service.dart';
 import 'installer_step_command_provider.dart';
+import 'llm_fix_service.dart';
 
 /// Колбэки, через которые исполнитель шага сообщает о ходе выполнения.
 class InstallerStepExecutionHooks {
@@ -43,7 +44,7 @@ class InstallerStepExecutor {
   final ServerCommandRunner runner;
   final InstallerStepCommandProvider commandProvider;
   final InstallerParameterService parameters;
-  final InstallerLlmFixService llmFixService;
+  final LlmFixService llmFixService;
   final CommandPreparer commandPreparer;
 
   final Map<int, Map<String, int>> _retryCounts = {};
@@ -105,7 +106,12 @@ class InstallerStepExecutor {
       return;
     }
 
-    if (!await _runPrecheck(domain: domain, step: step, hooks: hooks)) {
+    final context = ExecutionContext(
+      isRoot: isRoot,
+      preparer: commandPreparer,
+    );
+
+    if (!await _runPrecheck(step: step, context: context, hooks: hooks)) {
       return;
     }
 
@@ -116,20 +122,15 @@ class InstallerStepExecutor {
         domain: domain,
         step: step,
         rawCommand: rawCommand,
-        isRoot: isRoot,
+        context: context,
         hooks: hooks,
       );
       if (outcome == _CommandOutcome.stepEnded) return;
     }
 
-    // Финальная проверка цели шага (checkCommand). Если она не проходит,
-    // отдаём проблему LLM-fix, а не помечаем шаг успешным.
-    if (!await _verifyGoal(
-      domain: domain,
-      step: step,
-      isRoot: isRoot,
-      hooks: hooks,
-    )) {
+    // Финальная проверка цели шага (checkCommand) в том же privilege-контексте,
+    // что и install-команды. CheckError и NotAchieved не отдаются LLM.
+    if (!await _verifyGoal(step: step, context: context, hooks: hooks)) {
       return;
     }
 
@@ -145,103 +146,108 @@ class InstallerStepExecutor {
     );
   }
 
+  Future<CheckResult> _runCheck({
+    required String checkCommand,
+    required ExecutionContext context,
+  }) async {
+    String resolved;
+    try {
+      resolved = await parameters.resolve(checkCommand);
+    } catch (e) {
+      return CheckResult.fromException(e, command: checkCommand);
+    }
+    final effective = context.prepare(resolved);
+    debugPrint('[Installer] check command: $effective');
+    try {
+      final result = await runner.run(effective);
+      final check = CheckResult.evaluate(result, command: effective);
+      debugPrint(
+        '[Installer] check: exitCode=${result.exitCode}, '
+        'outcome=${check.outcome.name}, command=$effective',
+      );
+      return check;
+    } catch (e) {
+      debugPrint('[Installer] check exception: $e');
+      return CheckResult.fromException(e, command: effective);
+    }
+  }
+
   Future<bool> _verifyGoal({
-    required Domain domain,
     required InstallerStep step,
-    required bool isRoot,
+    required ExecutionContext context,
     required InstallerStepExecutionHooks hooks,
   }) async {
     final checkCommand = step.checkCommand;
     if (checkCommand == null || checkCommand.trim().isEmpty) return true;
 
-    String resolvedCheck;
-    try {
-      resolvedCheck = await parameters.resolve(checkCommand);
-    } catch (e) {
-      final message = _short(e.toString());
+    final result =
+        await _runCheck(checkCommand: checkCommand, context: context);
+    if (result.isAchieved) return true;
+
+    hooks.onLog(
+      'Verification ${result.isCheckError ? 'error' : 'failed'}: '
+      '${result.describe()}',
+    );
+
+    if (result.isCheckError) {
+      final message = 'Шаг ${step.step} «${step.title}»: проверка цели '
+          'невыполнима — ${result.describe()}. Установка не запускалась, '
+          'LLM не вызывался.';
+      debugPrint(
+        '[Installer] Step ${step.step} verify CheckError: ${result.describe()}',
+      );
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
       return false;
     }
 
-    for (var attempt = 0; attempt < 4; attempt++) {
-      CommandResult result;
-      try {
-        result = await runner.run(resolvedCheck);
-      } catch (e) {
-        result = CommandResult(
-          stdout: '',
-          stderr: e.toString(),
-          exitCode: -1,
-        );
-      }
-      if (result.exitCode == 0) return true;
-
-      final rawOutput = '${result.stdout}${result.stderr}'.trim();
-      final output = rawOutput.isEmpty
-          ? 'Проверка шага не прошла (exitCode=${result.exitCode}): $resolvedCheck'
-          : rawOutput;
-      hooks.onLog(
-        'Verification failed: $resolvedCheck\n'
-        'exitCode: ${result.exitCode}\n$output',
-      );
-      hooks.onError(output);
-
-      final fixed = await _handleFailure(
-        domain: domain,
-        step: step,
-        command: checkCommand,
-        exitCode: result.exitCode,
-        output: output,
-        isRoot: isRoot,
-        hooks: hooks,
-      );
-      if (!fixed) return false;
-    }
+    // NotAchieved после успешных install-команд: checkCommand — это предикат,
+    // а не действие; LLM его не «чинит».
+    final message = 'Шаг ${step.step} «${step.title}»: команды выполнены, '
+        'но проверка цели не прошла — ${result.describe()}.';
+    debugPrint(
+      '[Installer] Step ${step.step} goal not achieved: ${result.describe()}',
+    );
+    hooks.onError(message);
+    hooks.onStatus(InstallerStepStatus.failed);
+    hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
     return false;
   }
 
   /// Возвращает true, если шаг нужно выполнять дальше; false — шаг завершён
-  /// (уже установлен / checkCommand не выполнился из-за ошибки параметра).
+  /// (уже установлен / проверка невыполнима).
   Future<bool> _runPrecheck({
-    required Domain domain,
     required InstallerStep step,
+    required ExecutionContext context,
     required InstallerStepExecutionHooks hooks,
   }) async {
     final checkCommand = step.checkCommand;
     if (checkCommand == null || checkCommand.trim().isEmpty) return true;
 
-    String resolvedCheck;
-    try {
-      resolvedCheck = await parameters.resolve(checkCommand);
-    } catch (e) {
-      final message = _short(e.toString());
+    final result =
+        await _runCheck(checkCommand: checkCommand, context: context);
+    if (result.isAchieved) {
+      hooks.onStatus(InstallerStepStatus.skipped);
+      hooks.onNotice(
+        'Шаг ${step.step}: ${step.title} — уже установлено, пропущено.',
+        InstallerNoticeKind.info,
+      );
+      return false;
+    }
+    if (result.isCheckError) {
+      final message =
+          'Шаг ${step.step} «${step.title}»: проверка невыполнима — '
+          '${result.describe()}. Установка не запускалась, LLM не вызывался.';
+      debugPrint(
+        '[Installer] Step ${step.step} precheck CheckError: '
+        '${result.describe()}',
+      );
+      hooks.onLog('Precheck error: ${result.describe()}');
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
       return false;
-    }
-
-    debugPrint('[Installer] Step ${step.step} check: command=$resolvedCheck');
-    try {
-      final result = await runner.run(resolvedCheck);
-      final skip = result.exitCode == 0;
-      debugPrint(
-        '[Installer] Step ${step.step} check: exitCode=${result.exitCode}, skip=$skip',
-      );
-      if (skip) {
-        hooks.onStatus(InstallerStepStatus.skipped);
-        hooks.onNotice(
-          'Шаг ${step.step}: ${step.title} — уже установлено, пропущено.',
-          InstallerNoticeKind.info,
-        );
-        return false;
-      }
-    } catch (e) {
-      debugPrint(
-        '[Installer] Step ${step.step} check failed: $e — proceeding with commands',
-      );
     }
     return true;
   }
@@ -250,7 +256,7 @@ class InstallerStepExecutor {
     required Domain domain,
     required InstallerStep step,
     required String rawCommand,
-    required bool isRoot,
+    required ExecutionContext context,
     required InstallerStepExecutionHooks hooks,
   }) async {
     String command;
@@ -280,8 +286,7 @@ class InstallerStepExecutor {
       }
     }
 
-    final effectiveCommand =
-        commandPreparer.withSudoIfNeeded(command, isRoot: isRoot);
+    final effectiveCommand = context.prepare(command);
     try {
       final result = await runner.run(effectiveCommand);
       hooks.onLog(
@@ -290,7 +295,8 @@ class InstallerStepExecutor {
       );
       if (result.exitCode == 0) return _CommandOutcome.success;
 
-      final error = 'Command failed: $command\n${result.stdout}${result.stderr}';
+      final error =
+          'Command failed: $command\n${result.stdout}${result.stderr}';
       hooks.onError(error);
       final fixed = await _handleFailure(
         domain: domain,
@@ -298,7 +304,7 @@ class InstallerStepExecutor {
         command: rawCommand,
         exitCode: result.exitCode,
         output: '${result.stdout}${result.stderr}',
-        isRoot: isRoot,
+        context: context,
         hooks: hooks,
       );
       return fixed ? _CommandOutcome.success : _CommandOutcome.stepEnded;
@@ -312,7 +318,7 @@ class InstallerStepExecutor {
         command: rawCommand,
         exitCode: -1,
         output: error,
-        isRoot: isRoot,
+        context: context,
         hooks: hooks,
       );
       return fixed ? _CommandOutcome.success : _CommandOutcome.stepEnded;
@@ -325,7 +331,7 @@ class InstallerStepExecutor {
     required String command,
     required int? exitCode,
     required String output,
-    required bool isRoot,
+    required ExecutionContext context,
     required InstallerStepExecutionHooks hooks,
   }) async {
     final truncated = _short(output);
@@ -413,7 +419,7 @@ class InstallerStepExecutor {
           step: step,
           decision: decision,
           retryCounts: retryCounts,
-          isRoot: isRoot,
+          context: context,
           hooks: hooks,
           lastError: output,
         );
@@ -448,7 +454,7 @@ class InstallerStepExecutor {
     required InstallerStep step,
     required LlmFixDecision decision,
     required Map<String, int> retryCounts,
-    required bool isRoot,
+    required ExecutionContext context,
     required InstallerStepExecutionHooks hooks,
     required String lastError,
   }) async {
@@ -499,8 +505,7 @@ class InstallerStepExecutor {
     );
     hooks.onStatus(InstallerStepStatus.fixing);
 
-    final effective =
-        commandPreparer.withSudoIfNeeded(resolvedFixed, isRoot: isRoot);
+    final effective = context.prepare(resolvedFixed);
     try {
       final result = await runner.run(effective);
       hooks.onLog(
@@ -521,7 +526,8 @@ class InstallerStepExecutor {
         return true;
       }
 
-      final error = 'Retry failed: $effective\n${result.stdout}${result.stderr}';
+      final error =
+          'Retry failed: $effective\n${result.stdout}${result.stderr}';
       hooks.onError(error);
       return _handleFailure(
         domain: domain,
@@ -529,7 +535,7 @@ class InstallerStepExecutor {
         command: decision.fixedCommand,
         exitCode: result.exitCode,
         output: '${result.stdout}${result.stderr}',
-        isRoot: isRoot,
+        context: context,
         hooks: hooks,
       );
     } catch (e) {
@@ -543,7 +549,7 @@ class InstallerStepExecutor {
         command: decision.fixedCommand,
         exitCode: -1,
         output: error,
-        isRoot: isRoot,
+        context: context,
         hooks: hooks,
       );
     }

@@ -8,12 +8,13 @@ import '../../../models/llm_profile.dart';
 import '../../../prompts/agent_prompts.dart';
 import '../models/llm_fix_decision.dart';
 import '../parsing/llm_fix_response_parser.dart';
+import 'llm_fix_service.dart';
 
 /// LLM-подсказка при падении команды установки.
 ///
 /// Единственное место установщика, где используется LLM: план и команды
 /// берутся детерминированно из RAG-документации.
-class InstallerLlmFixService {
+class InstallerLlmFixService implements LlmFixService {
   final LlmProfileStore _llmStore;
   final ChatService _chatService;
   final LlmFixResponseParser _parser;
@@ -27,6 +28,7 @@ class InstallerLlmFixService {
         _parser = parser ?? LlmFixResponseParser();
 
   /// Вернуть решение LLM или `null`, если LLM-профиль/ключ недоступен.
+  @override
   Future<LlmFixDecision?> suggestFix({
     required Domain domain,
     required String command,
@@ -63,7 +65,8 @@ class InstallerLlmFixService {
       diagnostics: diagnostics,
     );
 
-    debugPrint('[Installer] Asking LLM for fix: command=$command, exitCode=$exitCode');
+    debugPrint(
+        '[Installer] Asking LLM for fix: command=$command, exitCode=$exitCode');
     final response = await _chatService.sendMessage(
       messages: [
         {'role': 'system', 'content': prompt},
