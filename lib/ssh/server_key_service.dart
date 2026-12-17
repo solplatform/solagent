@@ -5,6 +5,7 @@ import '../../ssh/key_storage.dart';
 import '../../ssh/ssh_bootstrap_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../ssh/device_id_manager.dart';
+import '../../ssh/ssh_session_password_cache.dart';
 import '../../models/server_profile.dart';
 
 /// Результат генерации и сохранения ключа
@@ -57,6 +58,12 @@ class ServerKeyService {
     if (password.isEmpty) {
       return const BootstrapResult.failure(errorCode: SshErrorCode.passwordRequired);
     }
+    SshSessionPasswordCache.put(
+      host: profile.host,
+      port: profile.port,
+      username: profile.username,
+      password: password,
+    );
     try {
       final deviceId = await DeviceIdManager.getDeviceId();
       final result = await SshBootstrapService().installKey(
@@ -96,6 +103,12 @@ class ServerKeyService {
     required void Function(ServerProfile) onUpdateProfile,
     required void Function(String) onDeleteOldKey,
   }) async {
+    SshSessionPasswordCache.put(
+      host: profile.host,
+      port: profile.port,
+      username: profile.username,
+      password: password,
+    );
     try {
       final deviceId = await DeviceIdManager.getDeviceId();
       final comment = 'solagent@$deviceId';

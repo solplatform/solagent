@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
@@ -14,9 +13,10 @@ import '../../models/server_profile.dart';
 /// Сервис bootstrap-установки SSH-ключа по паролю.
 ///
 /// Алгоритм:
-/// 1. `sshpass -e ssh ...` — идемпотентно добавляет публичный ключ
-///    в `~/.ssh/authorized_keys`. Пароль передаётся через env `SSHPASS`
-///    (не попадает в argv/ps и не читается из stdin).
+/// 1. Подключается по паролю через dartssh2 (`onPasswordRequest`) — pure Dart,
+///    без внешних бинарников, работает на Android/iOS/desktop. Выполняет
+///    удалённую sh-команду, идемпотентно добавляющую публичный ключ
+///    в `~/.ssh/authorized_keys`.
 /// 2. Подключается по установленному ключу (dartssh2) для проверки.
 ///
 /// **Пароль нигде не сохраняется.** Хранится только в памяти на время метода.
@@ -38,9 +38,9 @@ class SshBootstrapService {
     required String deviceId,
   }) async {
     try {
-      // Шаг 1: sshpass + ssh — идемпотентно пишем ключ в authorized_keys
-      debugPrint('[Bootstrap] Step 1: install public key via sshpass+ssh...');
-      final installResult = await _installKeyViaSshpass(
+      // Шаг 1: подключаемся по паролю (dartssh2) и идемпотентно пишем ключ
+      debugPrint('[Bootstrap] Step 1: install public key via password auth...');
+      final installResult = await _installKeyViaPassword(
         profile: profile,
         password: password,
         publicKey: publicKeyAuthorizedKeys,
@@ -98,18 +98,17 @@ class SshBootstrapService {
     }
   }
 
-  /// Установить публичный ключ через `sshpass -e ssh` (без ssh-copy-id).
-  ///
-  /// `ssh-copy-id` не читает stdin и всегда берёт локальный `~/.ssh/id*.pub`,
-  /// поэтому ключ пишется удалённой командой напрямую.
-  Future<SshBootstrapResult> _installKeyViaSshpass({
+  /// Установить публичный ключ: подключение по паролю через dartssh2
+  /// (pure Dart, работает на всех платформах, без `sshpass`) и удалённая
+  /// POSIX sh-команда, идемпотентно пишущая ключ в `authorized_keys`.
+  Future<SshBootstrapResult> _installKeyViaPassword({
     required ServerProfile profile,
     required String password,
     required String publicKey,
     required String deviceId,
   }) async {
     debugPrint(
-      '[Bootstrap] _installKeyViaSshpass START user=${profile.username} '
+      '[Bootstrap] _installKeyViaPassword START user=${profile.username} '
       'host=${profile.host} port=${profile.port}',
     );
 
@@ -122,87 +121,133 @@ class SshBootstrapService {
       );
     }
 
-    // Проверяем что sshpass установлен
-    try {
-      final which = await Process.run('which', ['sshpass']);
-      debugPrint('[Bootstrap] sshpass found: ${(which.stdout as String).trim()}');
-      if ((which.stdout as String).trim().isEmpty) {
-        return SshBootstrapResult.failure(
-          code: SshErrorCode.bootstrapFailed,
-          message: 'sshpass не установлен. Установите: sudo apt install sshpass',
-        );
-      }
-    } catch (e) {
-      debugPrint('[Bootstrap] sshpass check ERROR: $e');
-      return SshBootstrapResult.failure(
-        code: SshErrorCode.bootstrapFailed,
-        message: 'Ошибка проверки sshpass: $e',
-      );
-    }
-
-    final resolved = await resolveHost(profile.host);
-    debugPrint('[Bootstrap] Resolved to ${resolved.address.address}');
-
     final comment = _extractComment(trimmedKey, deviceId);
     final remoteCommand = buildAuthorizedKeysCommand(
       publicKey: trimmedKey,
       comment: comment,
     );
 
-    final target = '${profile.username}@${resolved.address.address}';
-    debugPrint(
-      '[Bootstrap] Running: sshpass -e ssh -p ${profile.port} $target <install key>',
-    );
+    SSHClient? client;
+    try {
+      client = await _connectWithPassword(profile, password);
+      debugPrint('[Bootstrap] password auth OK, installing key...');
 
-    final result = await Process.run(
-      'sshpass',
-      [
-        '-e', // пароль из SSHPASS (не в argv, stdin не читается)
-        'ssh',
-        '-T',
-        '-p',
-        '${profile.port}',
-        '-o',
-        'StrictHostKeyChecking=no',
-        '-o',
-        'UserKnownHostsFile=/dev/null',
-        '-o',
-        'LogLevel=ERROR',
-        '-o',
-        'ConnectTimeout=15',
-        '-o',
-        'PubkeyAuthentication=no',
-        '-o',
-        'PreferredAuthentications=password,keyboard-interactive',
-        '-o',
-        'NumberOfPasswordPrompts=1',
-        target,
-        remoteCommand,
-      ],
-      environment: {'SSHPASS': password},
-    );
+      final result = await _execCommand(client, remoteCommand);
+      final stdout = result.stdout.trim();
+      final stderr = result.stderr.trim();
+      final exitCode = result.exitCode ?? 0;
+      debugPrint(
+        '[Bootstrap] remote install exitCode=$exitCode '
+        'stdout=$stdout stderr=$stderr',
+      );
 
-    final stdout = (result.stdout as String).trim();
-    final stderr = (result.stderr as String).trim();
-    debugPrint(
-      '[Bootstrap] exitCode=${result.exitCode} stdout=$stdout stderr=$stderr',
-    );
+      if (exitCode != 0) {
+        return SshBootstrapResult.failure(
+          code: SshErrorCode.bootstrapFailed,
+          message: 'Не удалось записать authorized_keys (exitCode=$exitCode): '
+              '${_truncate(stderr.isNotEmpty ? stderr : stdout)}',
+        );
+      }
 
-    if (result.exitCode == 0) {
       debugPrint('[Bootstrap] key install SUCCESS');
       return SshBootstrapResult.success();
+    } catch (e) {
+      final failure = classifyBootstrapError(
+        e,
+        host: profile.host,
+        port: profile.port,
+      );
+      debugPrint(
+        '[Bootstrap] key install FAILED: code=${failure.errorCode} '
+        'message=${failure.errorMessage}',
+      );
+      return failure;
+    } finally {
+      try {
+        client?.close();
+      } catch (_) {}
     }
+  }
 
-    final failure = classifySshpassFailure(
-      exitCode: result.exitCode,
-      stdout: stdout,
-      stderr: stderr,
+  /// Подключиться к серверу по паролю через dartssh2 (pure Dart, без sshpass).
+  Future<SSHClient> _connectWithPassword(
+    ServerProfile profile,
+    String password,
+  ) async {
+    final resolved = await resolveHost(profile.host);
+    debugPrint('[Bootstrap] Resolved to ${resolved.address.address}');
+    final socket = await SSHSocket.connect(
+      resolved.address.address,
+      profile.port,
+      timeout: const Duration(seconds: 15),
     );
-    debugPrint(
-      '[Bootstrap] key install FAILED: code=${failure.errorCode} '
-      'message=${failure.errorMessage}',
+    final client = SSHClient(
+      socket,
+      username: profile.username,
+      identities: const [],
+      onPasswordRequest: () => password,
+      // Некоторые sshd (например OpenSSH 10.x с PasswordAuthentication no)
+      // предлагают только keyboard-interactive (PAM-запрос пароля) —
+      // отвечаем паролем на каждый промпт.
+      onUserInfoRequest: (request) =>
+          List.filled(request.prompts.length, password),
+      onVerifyHostKey: (type, fingerprint) async {
+        final hostKeyStore = HostKeyStore();
+        final savedFingerprint =
+            await hostKeyStore.readHostKey(profile.host, profile.port);
+        final fp = base64Encode(fingerprint);
+        if (savedFingerprint != null && savedFingerprint != fp) {
+          debugPrint(
+            'Host key changed for ${profile.host}:${profile.port}: '
+            '$savedFingerprint -> $fp',
+          );
+        }
+        await hostKeyStore.saveHostKey(profile.host, profile.port, fp);
+        return true;
+      },
     );
-    return failure;
+    try {
+      await client.authenticated;
+      return client;
+    } catch (_) {
+      try {
+        client.close();
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  /// Выполнить команду на сервере и дождаться завершения (stdout/stderr/exitCode).
+  Future<_RemoteExecResult> _execCommand(
+    SSHClient client,
+    String command, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final session = await client.execute(command);
+    final stdoutBytes = <int>[];
+    final stderrBytes = <int>[];
+    final stdoutSub = session.stdout.listen(stdoutBytes.addAll);
+    final stderrSub = session.stderr.listen(stderrBytes.addAll);
+    try {
+      await session.done.timeout(
+        timeout,
+        onTimeout: () {
+          session.close();
+          throw const SshBootstrapException(
+            code: SshErrorCode.timeout,
+            rawMessage: 'authorized_keys command timeout',
+          );
+        },
+      );
+      return _RemoteExecResult(
+        stdout: utf8.decode(stdoutBytes, allowMalformed: true),
+        stderr: utf8.decode(stderrBytes, allowMalformed: true),
+        exitCode: session.exitCode,
+      );
+    } finally {
+      await stdoutSub.cancel();
+      await stderrSub.cancel();
+    }
   }
 
   /// Подключиться по ключу и проверить, что вход по ключу работает.
@@ -353,74 +398,75 @@ String buildAuthorizedKeysCommand({
   ].join(' && ');
 }
 
-/// Классифицировать ошибку `sshpass + ssh` по коду возврата и выводу.
+/// Классифицировать ошибку подключения по паролю / установки ключа.
 ///
-/// Коды sshpass: 1 — неверный аргумент, 2 — конфликт аргументов,
-/// 3 — runtime error, 4 — parse error, 5 — неверный пароль,
-/// 6 — неизвестный host key, 7 — изменённый host key.
-/// Ошибки самого ssh (в т.ч. auth) возвращаются как 255.
+/// dartssh2 бросает `SSHError`-объекты (`SSHAuthFailError`, `SSHHandshakeError`,
+/// `SSHSocketError` и др.), которые не являются `Exception`, поэтому функция
+/// принимает `Object` и проверяет типы явно.
 @visibleForTesting
-SshBootstrapResult classifySshpassFailure({
-  required int exitCode,
-  required String stdout,
-  required String stderr,
+SshBootstrapResult classifyBootstrapError(
+  Object error, {
+  required String host,
+  required int port,
 }) {
-  final combined = '$stdout\n$stderr'.toLowerCase();
-  final raw = _truncate(stderr.isNotEmpty ? stderr : stdout);
-
-  // sshpass: 5 = invalid/incorrect password
-  if (exitCode == 5) {
+  if (error is SSHAuthFailError) {
     return SshBootstrapResult.failure(
       code: SshErrorCode.bootstrapAuthFailed,
-      message: 'Неверный пароль или запрещена аутентификация по паролю',
+      message: 'Неверный пароль или запрещена аутентификация по паролю '
+          '(${error.toString()})',
     );
   }
-
-  // Сервер не принимает парольную аутентификацию
-  if (combined.contains('permission denied (publickey).') ||
-      combined.contains('passwordauthentication no') ||
-      combined.contains('no supported authentication methods')) {
+  if (error is SshException) {
     return SshBootstrapResult.failure(
-      code: SshErrorCode.bootstrapServerNoPasswordAuth,
-      message: raw,
+      code: error.code,
+      message: error.rawMessage ?? error.toString(),
     );
   }
-
-  // Неверный пароль / ssh-аутентификация не прошла
-  if (combined.contains('permission denied') ||
-      combined.contains('authentication failed') ||
-      combined.contains('too many authentication failures')) {
-    return SshBootstrapResult.failure(
-      code: SshErrorCode.bootstrapAuthFailed,
-      message: raw,
-    );
-  }
-
-  // Сетевые ошибки
-  if (combined.contains('connection refused') ||
-      combined.contains('timed out') ||
-      combined.contains('could not resolve hostname') ||
-      combined.contains('name or service not known') ||
-      combined.contains('no route to host') ||
-      combined.contains('network is unreachable')) {
+  final es = error.toString().toLowerCase();
+  if (es.contains('no address associated') ||
+      es.contains('host lookup') ||
+      es.contains('name or service not known') ||
+      es.contains('failed host lookup')) {
     return SshBootstrapResult.failure(
       code: SshErrorCode.bootstrapFailed,
-      message: 'Не удалось подключиться: $raw',
+      message:
+          'Не удалось разрешить hostname: $host. Проверьте подключение к интернету.',
     );
   }
-
-  // sshpass: 6/7 — проблемы с host key
-  if (exitCode == 6 || exitCode == 7) {
+  if (es.contains('connection refused') ||
+      es.contains('timed out') ||
+      es.contains('no route to host') ||
+      es.contains('network is unreachable')) {
     return SshBootstrapResult.failure(
       code: SshErrorCode.bootstrapFailed,
-      message: 'Ошибка проверки ключа хоста: $raw',
+      message: 'Не удалось подключиться к $host:$port: '
+          '${_truncate(_sanitizeSocketError(error))}',
     );
   }
-
   return SshBootstrapResult.failure(
     code: SshErrorCode.bootstrapFailed,
-    message: 'Установка ключа не удалась (exitCode=$exitCode): $raw',
+    message: _truncate(_sanitizeSocketError(error)),
   );
+}
+
+/// Убрать из текста SocketException вводящий в заблуждение `port = N`:
+/// Dart VM при ошибках сокета пишет туда локальный эфемерный порт
+/// (socket_patch.dart: reportError -> localPort), а не целевой порт.
+String _sanitizeSocketError(Object error) {
+  return error.toString().replaceAll(RegExp(r', port = \d+'), '');
+}
+
+/// Результат выполнения удалённой команды через dartssh2.
+class _RemoteExecResult {
+  final String stdout;
+  final String stderr;
+  final int? exitCode;
+
+  const _RemoteExecResult({
+    required this.stdout,
+    required this.stderr,
+    required this.exitCode,
+  });
 }
 
 /// Обрезать длинный вывод для показа в UI.

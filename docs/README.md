@@ -469,31 +469,39 @@ SSH-модуль не использует английские строки в 
 
 **Алгоритм:**
 
-1. `sshpass -e ssh` подключается к серверу по паролю и выполняет удалённую POSIX sh-команду
-   (`buildAuthorizedKeysCommand`) для установки публичного ключа в `~/.ssh/authorized_keys`:
-   - `umask 077`, создаёт `~/.ssh` с правами `700` и `authorized_keys` с правами `600`
+1. Приложение подключается к серверу по паролю через `SSHClient` dartssh2:
+   `onPasswordRequest: () => password` и `onUserInfoRequest: (r) => List.filled(r.prompts.length, password)`
+   (второй нужен для серверов, предлагающих только `keyboard-interactive`/PAM вместо `password`)
+   — **pure Dart, без внешних бинарников**, поэтому работает одинаково на Android/iOS/Linux/macOS.
+2. По этому соединению выполняется удалённая POSIX sh-команда
+   (`buildAuthorizedKeysCommand`), идемпотентно ставящая публичный ключ в `~/.ssh/authorized_keys`:
+   - `umask 077`, создаёт `~/.ssh` (700) и `authorized_keys` (600)
    - Удаляет старые ключи с тем же comment (`solagent@<deviceId>`) — при переустановке ключа
      старый публичный ключ этого устройства не накапливается
-   - Если ключа ещё нет (`grep -qxF`) — дописывает строку (с корректным переводом строки,
-     даже если файл не заканчивался `\n`)
+   - Если ключа ещё нет (`grep -qxF`) — дописывает строку с корректным переводом строки,
+     даже если файл не заканчивался `\n`
    - Остальные ключи (других устройств/пользователей) не трогаются
    - Замена `authorized_keys` атомарная: temp-файл в `~/.ssh` + `mv`
-2. Приложение подключается к серверу новым SSH-клиентом (dartssh2) с сгенерированным
-   Ed25519-ключом и проверяет вход по ключу
-3. Если вход по ключу успешен — bootstrap завершён
-4. Если вход по ключу не удался — ошибка `bootstrapVerifyFailed`, профиль **не сохраняется**
+3. Парольный клиент закрывается; приложение подключается новым `SSHClient` (dartssh2)
+   с сгенерированным Ed25519-ключом и проверяет вход по ключу
+4. Если вход по ключу успешен — bootstrap завершён
+5. Если вход по ключу не удался — ошибка `bootstrapVerifyFailed`, профиль **не сохраняется**
 
 > **Почему не `ssh-copy-id`:** `ssh-copy-id` не читает stdin и всегда устанавливает
 > локальный `~/.ssh/id*.pub` (или ключи из `ssh-agent`), игнорируя переданный ключ.
-> Поэтому ключ пишется напрямую через `ssh`, а `sshpass` только подаёт пароль на prompt.
+> Поэтому ключ ставится только удалённой командой через `SSHClient.execute()`.
 
 **Безопасность:**
 
-- Пароль хранится **только в памяти** на время выполнения метода `installKey()`
-- Пароль передаётся `sshpass` через переменную окружения `SSHPASS` (`sshpass -e`),
-  а не через `-p` в командной строке — не виден в `ps`
-- Пароль **никогда не логируется** и не сохраняется в хранилище
-- Публичный ключ и остальные аргументы экранируются для POSIX shell (`quoteShellArg`)
+- Пароль **не пишется на диск** и не сохраняется в хранилище; он живёт только в памяти
+  процесса на время сеанса: `SshSessionPasswordCache` (`lib/ssh/ssh_session_password_cache.dart`)
+  помнит пароль для повторных попыток (ошибка сети / сервер был выключен), а
+  `SshSessionAddServerDraft` — черновик последнего диалога «Добавить сервер» (включая пароль),
+  чтобы после ошибки не вводить всё заново. Перезапуск приложения всё очищает.
+- В `onPasswordRequest` dartssh2 пароль передаётся только на время подключения и не логируется
+- Публичный ключ и остальные аргументы удалённой команды экранируются (`quoteShellArg`)
+- Host key проверяется/сохраняется через `HostKeyStore` (при изменении — обновляется,
+  как в `SshClientService.connect`)
 - Приватный ключ сохраняется в `flutter_secure_storage` как обычно
 
 **Результат и обработка ошибок:**
@@ -502,10 +510,9 @@ SSH-модуль не использует английские строки в 
 
 | `SshErrorCode` | Когда | UI-сообщение |
 |----------------|-------|--------------|
-| `bootstrapAuthFailed` | Неверный пароль (`sshpass` exit 5 / `Permission denied`) | "Ошибка аутентификации. Проверьте пароль и попробуйте снова." |
-| `bootstrapVerifyFailed` | Вход по ключу не удался (`SSHAuthFailError` и др. `SSHError`) | "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно." |
-| `bootstrapServerNoPasswordAuth` | На сервере `PasswordAuthentication no` | "Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа." |
-| `bootstrapFailed` | Общая ошибка (таймаут, сеть, `sshpass` не установлен и т.д.) | "Не удалось установить ключ" + rawMessage |
+| `bootstrapAuthFailed` | Неверный пароль или сервер не принимает пароль (`SSHAuthFailError`) | "Ошибка аутентификации. Проверьте пароль и попробуйте снова." |
+| `bootstrapVerifyFailed` | Вход по ключу не удался (`SSHAuthFailError`/`SSHError` на шаге проверки) | "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно." |
+| `bootstrapFailed` | Сеть/DNS/таймаут/ошибка записи `authorized_keys` (`exitCode != 0`) | "Не удалось установить ключ" + rawMessage |
 
 Важно: dartssh2 бросает объекты `SSHError` (например `SSHAuthFailError`), которые не являются
 `Exception` — поэтому в сервисе используется явный `on SSHAuthFailError` / `on SSHError` и общий `catch`.
@@ -514,9 +521,8 @@ SSH-модуль не использует английские строки в 
 
 **Требования к окружению:**
 
-- На машине должен быть установлен `sshpass` (`sudo apt install sshpass`) и `ssh` (OpenSSH client).
-- Это работает на desktop Linux/macOS. На Android/iOS/Windows/web `sshpass`/`Process.run` недоступны
-  — там bootstrap по паролю потребует другого механизма (парольный `SSHClient` dartssh2).
+- Внешние бинарники (`sshpass`, `ssh`) **не требуются** — всё на dartssh2 (pure Dart).
+- Работает на Android, iOS, Linux/macOS desktop.
 
 **Грабли и уроки (на будущее):**
 
@@ -538,17 +544,37 @@ SSH-модуль не использует английские строки в 
    в bash ищет буквальный файл `$HOME/.ssh/known_hosts` и молча падает (особенно с
    `2>/dev/null || true`). Если чистить `known_hosts` — только `"$HOME/..."`; в bootstrap это
    не нужно, т.к. `ssh` идёт с `UserKnownHostsFile=/dev/null`, а проверка ключа — через `HostKeyStore`.
-4. **Пароль в `sshpass -p` виден в `ps`.** Использовать `sshpass -e` + переменную окружения
-   `SSHPASS` (`Process.run(..., environment: {'SSHPASS': password})`). Бонус: с `-e` sshpass не
-   читает stdin (вариант без опций читает пароль из stdin и может «съесть» данные для ssh).
-   Аргументы удалённой команды экранировать через `quoteShellArg` (`'` → `'\''`).
-5. **Android/iOS/Windows:** там нет `sshpass`/`ssh`/`sh`, а `Process.run` недоступен на web.
-   На Android bootstrap по паролю сейчас вернёт `bootstrapFailed` («sshpass не установлен»).
-   Для кросс-платформенного bootstrap нужен fallback через парольный `SSHClient` dartssh2
-   (`onPasswordRequest`), который выполняет ту же удалённую sh-команду.
-6. **Как диагностировать:** искать в `debug.log` строки `[Bootstrap] ...`, `exitCode=... stdout=...
-   stderr=...` и `[ServersScreen] _showBootstrapError START errorCode=...`; ключ, реально
-   попавший на сервер, проверять по комментарию `solagent@<deviceId>` в `~/.ssh/authorized_keys`.
+4. **Не использовать `sshpass`/`Process.run` для bootstrap.** Была попытка (коммит 6bce7da)
+   гонять `sshpass -e ssh`: на desktop это работало, но на Android нет `sshpass`, `ssh` и `sh`,
+   а `Process.run` недоступен на web — на телефоне установка ключа падала с «sshpass не установлен».
+   Поэтому bootstrap снова на dartssh2 (`onPasswordRequest`) + удалённая sh-команда.
+   Если когда-нибудь понадобится sshpass на desktop — только как fallback с проверкой
+   `Platform.isLinux`/наличия бинарника, и с `-e` (`SSHPASS`), а не `-p` (пароль виден в `ps`).
+5. **dartssh2 2.11: сервер может не поддерживать метод `password`.** Например OpenSSH 10.2
+   (Ubuntu) с `PasswordAuthentication no` предлагает `publickey,keyboard-interactive`
+   (PAM-запрос пароля). С одним `onPasswordRequest` dartssh2 пробует `password`, получает отказ
+   и падает с `SSHAuthFailError(All authentication methods failed)`. Нужно передавать оба
+   колбэка: `onPasswordRequest` И `onUserInfoRequest` (отвечает паролем на промпты
+   keyboard-interactive). Проверить методы сервера без пароля:
+   `ssh -v -o BatchMode=yes -o PreferredAuthentications=none user@host true 2>&1 | grep 'that can continue'`.
+   Также dartssh2 игнорирует список разрешённых методов из `SSH_Message_Userauth_Failure`
+   и при неудаче всегда отдаёт `SSHAuthFailError('All authentication methods failed')`,
+   поэтому неверный пароль и запрет парольной аутентификации не отличить — оба дают
+   `bootstrapAuthFailed`; `bootstrapServerNoPasswordAuth` на практике не выставляется.
+   В `SshClientService.connectWithPassword` (нужен для NOPASSWD) оба колбэка тоже заданы.
+6. **Кнопка «Повторить» в диалоге ошибки bootstrap реально повторяет попытку** —
+   пароль берётся из in-memory кэша сеанса `SshSessionPasswordCache` (для add-flow —
+   из результата диалога/кэша), для reinstall — повторный вызов `_runReinstall`.
+7. **`SocketException` печатает локальный (эфемерный) порт, а не целевой.** В Dart VM
+   (`sdk/lib/_internal/vm/bin/socket_patch.dart`, `reportError` → `localPort`) при таймауте
+   подключения в сообщении появляется что-то вроде `port = 45462` при реальном целевом порте 22.
+   Не пугаться: `classifyBootstrapError` показывает в сообщении явный `host:port` профиля и
+   вырезает `, port = N` из текста `SocketException` (`_sanitizeSocketError`).
+8. **Как диагностировать:** искать в `debug.log` строки `[Bootstrap] _installKeyViaPassword`,
+   `password auth OK`, `remote install exitCode=... stdout=... stderr=...`,
+   `key install FAILED: code=...` и `[ServersScreen] _showBootstrapError START errorCode=...`;
+   ключ, реально попавший на сервер, проверять по комментарию `solagent@<deviceId>`
+   в `~/.ssh/authorized_keys`.
 
 **UI (ServersScreen):**
 
@@ -559,7 +585,7 @@ SSH-модуль не использует английские строки в 
 
 **Когда bootstrap невозможен:**
 
-- Сервер с `PasswordAuthentication no` в `sshd_config` — используйте ручной путь
+- Сервер, где отключены и `PasswordAuthentication`, и `keyboard-interactive`/PAM (частый случай — `AuthenticationMethods publickey`) — используйте ручной путь
 - Сервер с аутентификацией по ключу без пароля root — используйте ручной путь
 - Сервер за NAT/firewall без проброса порта — проверьте сеть
 

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../l10n/l10n.dart';
 import '../../ssh/key_generator.dart';
 import '../../ssh/key_storage.dart';
+import '../../ssh/ssh_session_password_cache.dart';
 import '../../models/server_profile.dart';
 
 /// Результат заполнения диалога добавления сервера
@@ -57,6 +58,26 @@ class _AddServerDialogState extends State<AddServerDialog> {
   bool _passwordVisible = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (SshSessionAddServerDraft.label != null) {
+      _labelCtrl.text = SshSessionAddServerDraft.label!;
+    }
+    if (SshSessionAddServerDraft.host != null) {
+      _hostCtrl.text = SshSessionAddServerDraft.host!;
+    }
+    if (SshSessionAddServerDraft.port != null) {
+      _portCtrl.text = SshSessionAddServerDraft.port!;
+    }
+    if (SshSessionAddServerDraft.username != null) {
+      _userCtrl.text = SshSessionAddServerDraft.username!;
+    }
+    if (SshSessionAddServerDraft.password != null) {
+      _passwordCtrl.text = SshSessionAddServerDraft.password!;
+    }
+  }
+
+  @override
   void dispose() {
     _labelCtrl.dispose();
     _hostCtrl.dispose();
@@ -81,12 +102,21 @@ class _AddServerDialogState extends State<AddServerDialog> {
       return;
     }
 
+    final label = _labelCtrl.text.trim().isEmpty
+        ? 'Сервер ${widget.existingProfileCount + 1}'
+        : _labelCtrl.text.trim();
+    SshSessionAddServerDraft.save(
+      label: label,
+      host: host,
+      port: _portCtrl.text.trim(),
+      username: username,
+      password: _passwordCtrl.text,
+    );
+
     final result = AddServerResult(
       profile: ServerProfile(
         id: widget.keyId,
-        label: _labelCtrl.text.trim().isEmpty
-            ? 'Сервер ${widget.existingProfileCount + 1}'
-            : _labelCtrl.text.trim(),
+        label: label,
         host: host,
         port: int.tryParse(_portCtrl.text.trim()) ?? 22,
         username: username,

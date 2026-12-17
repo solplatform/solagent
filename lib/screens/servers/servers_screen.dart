@@ -7,6 +7,7 @@ import '../../ssh/key_storage.dart';
 import '../../ssh/server_key_service.dart';
 import '../../ssh/server_nopasswd_service.dart';
 import '../../ssh/ssh_errors.dart';
+import '../../ssh/ssh_session_password_cache.dart';
 import '../../ssh/ssh_client_service.dart';
 import '../../models/server_profile.dart';
 import 'add_server_dialog.dart';
@@ -144,7 +145,10 @@ class _ServersScreenState extends State<ServersScreen> {
 
       if (!mounted) return;
       if (!bootstrapResult.success) {
-        _showBootstrapError(bootstrapResult);
+        _showBootstrapError(
+          bootstrapResult,
+          onRetry: () => _retryInstallKeyForAdd(result),
+        );
         return;
       }
     }
@@ -165,6 +169,7 @@ class _ServersScreenState extends State<ServersScreen> {
     }
 
     if (mounted && result.installKey) {
+      SshSessionAddServerDraft.clear();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context).bootstrapSuccess),
@@ -174,8 +179,62 @@ class _ServersScreenState extends State<ServersScreen> {
     }
   }
 
-  /// Показать ошибку bootstrap
-  void _showBootstrapError(BootstrapResult result) {
+  /// Повторная попытка установки ключа для сценария «Добавить сервер»
+  /// (пароль берётся из in-memory кэша сеанса).
+  Future<void> _retryInstallKeyForAdd(AddServerResult result) async {
+    if (!mounted) return;
+    final password = SshSessionPasswordCache.get(
+          host: result.profile.host,
+          port: result.profile.port,
+          username: result.profile.username,
+        ) ??
+        '';
+    if (password.isEmpty) {
+      _showBootstrapError(
+        const BootstrapResult.failure(errorCode: SshErrorCode.passwordRequired),
+      );
+      return;
+    }
+    final bootstrapResult = await _keyService.installKeyOnServer(
+      profile: result.profile,
+      password: password,
+      publicKey: result.sshKey.publicKeyAuthorizedKeys,
+      keyId: result.keyId,
+    );
+    if (!mounted) return;
+    if (!bootstrapResult.success) {
+      _showBootstrapError(
+        bootstrapResult,
+        onRetry: () => _retryInstallKeyForAdd(result),
+      );
+      return;
+    }
+    if (result.configureNopasswd) {
+      final nopasswdResult = await ServerNopasswdService(
+        sshService: SshClientService(),
+      ).configure(profile: result.profile, password: password);
+      if (!mounted) return;
+      _showNopasswdResult(nopasswdResult);
+    }
+    if (mounted) {
+      SshSessionAddServerDraft.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).bootstrapSuccess),
+          backgroundColor: Colors.green.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Показать ошибку bootstrap.
+  ///
+  /// [onRetry] — если задан, кнопка «Повторить» закрывает диалог и запускает
+  /// повторную попытку.
+  void _showBootstrapError(
+    BootstrapResult result, {
+    Future<void> Function()? onRetry,
+  }) {
     debugPrint('[ServersScreen] _showBootstrapError START errorCode=${result.errorCode}');
     try {
       final l10n = AppLocalizations.of(context);
@@ -219,7 +278,15 @@ class _ServersScreenState extends State<ServersScreen> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.cancel)),
-            FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.bootstrapRetryButton)),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                if (onRetry != null) {
+                  onRetry();
+                }
+              },
+              child: Text(l10n.bootstrapRetryButton),
+            ),
           ],
         ),
       );
@@ -289,7 +356,13 @@ class _ServersScreenState extends State<ServersScreen> {
   Future<void> _showReinstallKeyDialog(ServerProfile profile) async {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    String? password;
+    final cachedPassword = SshSessionPasswordCache.get(
+      host: profile.host,
+      port: profile.port,
+      username: profile.username,
+    );
+    final passwordCtrl = TextEditingController(text: cachedPassword ?? '');
+    String? password = cachedPassword;
     bool pwVisible = false;
 
     final confirmed = await showDialog<bool>(
@@ -303,6 +376,7 @@ class _ServersScreenState extends State<ServersScreen> {
               Text(profile.label, style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               TextField(
+                controller: passwordCtrl,
                 obscureText: !pwVisible,
                 decoration: InputDecoration(
                   labelText: l10n.bootstrapPasswordLabel, hintText: l10n.bootstrapPasswordHint,
@@ -324,13 +398,21 @@ class _ServersScreenState extends State<ServersScreen> {
         ),
       ),
     ) ?? false;
+    passwordCtrl.dispose();
 
     if (!confirmed || password == null || password!.isEmpty) return;
+    await _runReinstall(profile, password!);
+  }
+
+  /// Выполнить переустановку ключа (с возможностью повтора из диалога ошибки).
+  Future<void> _runReinstall(ServerProfile profile, String password) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     setState(() => _isBootstrapLoading = true);
     try {
       final result = await _keyService.reinstallKey(
         profile: profile,
-        password: password!,
+        password: password,
         onUpdateProfile: (updated) {
           if (!mounted) return;
           _profileStore.save(updated).then((_) {
@@ -347,10 +429,10 @@ class _ServersScreenState extends State<ServersScreen> {
           SnackBar(content: Text(l10n.bootstrapSuccess), backgroundColor: Colors.green.shade700));
         if (profile.configureNopasswd) {
           final updated = profile.copyWith(keyId: _profiles.firstWhere((p) => p.id == profile.id).keyId);
-          await _configureNopasswdWithPassword(profile: updated, password: password!);
+          await _configureNopasswdWithPassword(profile: updated, password: password);
         }
       } else {
-        _showBootstrapError(result);
+        _showBootstrapError(result, onRetry: () => _runReinstall(profile, password));
       }
     } on SshKeyStorageException catch (e) {
       if (mounted) _showStorageErrorDialog(e);

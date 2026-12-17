@@ -86,6 +86,9 @@ class SshClientService {
         username: profile.username,
         identities: [],
         onPasswordRequest: () => password,
+        // Поддержка серверов, предлагающих только keyboard-interactive (PAM).
+        onUserInfoRequest: (request) =>
+            List.filled(request.prompts.length, password),
         printDebug: debugPrint,
         printTrace: debugPrint,
         onVerifyHostKey: (type, fingerprint) async {

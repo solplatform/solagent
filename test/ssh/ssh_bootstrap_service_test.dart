@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sol_agent/ssh/ssh_bootstrap_service.dart';
 import 'package:sol_agent/ssh/ssh_errors.dart';
@@ -140,53 +141,73 @@ void main() {
     });
   });
 
-  group('classifySshpassFailure', () {
-    test('exit 5 -> bootstrapAuthFailed', () {
-      final r = classifySshpassFailure(exitCode: 5, stdout: '', stderr: '');
+  group('classifyBootstrapError', () {
+    test('SSHAuthFailError -> bootstrapAuthFailed', () {
+      final r = classifyBootstrapError(
+        SSHAuthFailError('All authentication methods failed'),
+        host: 'example.com',
+        port: 22,
+      );
       expect(r.success, isFalse);
       expect(r.errorCode, SshErrorCode.bootstrapAuthFailed);
     });
 
-    test('Permission denied (publickey). -> bootstrapServerNoPasswordAuth', () {
-      final r = classifySshpassFailure(
-        exitCode: 255,
-        stdout: '',
-        stderr: 'serj@example.com: Permission denied (publickey).',
-      );
-      expect(r.errorCode, SshErrorCode.bootstrapServerNoPasswordAuth);
-    });
-
-    test('Permission denied (publickey,password). -> bootstrapAuthFailed', () {
-      final r = classifySshpassFailure(
-        exitCode: 255,
-        stdout: '',
-        stderr: 'serj@example.com: Permission denied (publickey,password).',
-      );
-      expect(r.errorCode, SshErrorCode.bootstrapAuthFailed);
-    });
-
-    test('Connection refused -> bootstrapFailed', () {
-      final r = classifySshpassFailure(
-        exitCode: 255,
-        stdout: '',
-        stderr: 'ssh: connect to host example.com port 22: Connection refused',
+    test('host lookup error -> bootstrapFailed with hostname hint', () {
+      final r = classifyBootstrapError(
+        const SocketException('Failed host lookup: example.com'),
+        host: 'example.com',
+        port: 22,
       );
       expect(r.errorCode, SshErrorCode.bootstrapFailed);
-      expect(r.errorMessage, contains('Не удалось подключиться'));
+      expect(r.errorMessage, contains('example.com'));
+      expect(r.errorMessage, contains('hostname'));
     });
 
-    test('unknown exit code -> bootstrapFailed', () {
-      final r = classifySshpassFailure(exitCode: 1, stdout: '', stderr: 'boom');
-      expect(r.errorCode, SshErrorCode.bootstrapFailed);
-      expect(r.errorMessage, contains('exitCode=1'));
-    });
-
-    test('truncates long stderr', () {
-      final r = classifySshpassFailure(
-        exitCode: 1,
-        stdout: '',
-        stderr: 'x' * 1000,
+    test('connection refused -> bootstrapFailed with host:port', () {
+      final r = classifyBootstrapError(
+        Exception('Connection refused'),
+        host: 'example.com',
+        port: 22,
       );
+      expect(r.errorCode, SshErrorCode.bootstrapFailed);
+      expect(r.errorMessage, contains('Не удалось подключиться к example.com:22'));
+    });
+
+    test('SocketException local port is stripped from message', () {
+      final r = classifyBootstrapError(
+        SocketException(
+          'Connection timed out (OS Error: Connection timed out, errno = 110)',
+          address: InternetAddress('153.51.177.106'),
+          port: 45462,
+        ),
+        host: 'sip.solplatform.pro',
+        port: 22,
+      );
+      expect(r.errorCode, SshErrorCode.bootstrapFailed);
+      expect(r.errorMessage, contains('sip.solplatform.pro:22'));
+      expect(r.errorMessage, isNot(contains('45462')));
+    });
+
+    test('SshException preserves error code', () {
+      final r = classifyBootstrapError(
+        const SshBootstrapException(
+          code: SshErrorCode.timeout,
+          rawMessage: 'authorized_keys command timeout',
+        ),
+        host: 'example.com',
+        port: 22,
+      );
+      expect(r.errorCode, SshErrorCode.timeout);
+      expect(r.errorMessage, contains('timeout'));
+    });
+
+    test('unknown error -> bootstrapFailed and truncates long message', () {
+      final r = classifyBootstrapError(
+        Exception('x' * 1000),
+        host: 'example.com',
+        port: 22,
+      );
+      expect(r.errorCode, SshErrorCode.bootstrapFailed);
       expect(r.errorMessage!.length, lessThan(600));
     });
   });
