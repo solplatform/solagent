@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
+import 'package:flutter/foundation.dart';
 
 import 'host_key_store.dart';
 import 'key_storage.dart';
@@ -12,22 +14,13 @@ import '../../models/server_profile.dart';
 /// Сервис bootstrap-установки SSH-ключа по паролю.
 ///
 /// Алгоритм:
-/// 1. Подключается по паролю через `onPasswordRequest`.
-/// 2. Идемпотентно добавляет публичный ключ в `~/.ssh/authorized_keys`.
-/// 3. Отключается, подключается по ключу для проверки.
-/// 4. При успехе — возвращает `SshBootstrapResult.success()`.
-/// 5. При ошибке — возвращает результат с кодом ошибки.
+/// 1. Удаляет старый known_hosts для хоста.
+/// 2. `sshpass -p 'password' ssh-copy-id -o StrictHostKeyChecking=no user@host`
+/// 3. Проверяет подключение по ключу.
 ///
 /// **Пароль нигде не сохраняется.** Хранится только в памяти на время метода.
 class SshBootstrapService {
   /// Установить публичный ключ на сервер по паролю.
-  ///
-  /// [profile] — параметры подключения (host, port, username)
-  /// [password] — пароль для аутентификации (не сохраняется!)
-  /// [publicKeyAuthorizedKeys] — строка публичного ключа для authorized_keys
-  /// [keyStorage] — хранилище приватных ключей
-  /// [newKeyId] — id нового ключа, уже сохранённого в keyStorage
-  /// [deviceId] — уникальный идентификатор устройства (для идентификации ключей)
   Future<SshBootstrapResult> installKey({
     required ServerProfile profile,
     required String password,
@@ -36,86 +29,26 @@ class SshBootstrapService {
     required String newKeyId,
     required String deviceId,
   }) async {
-    var pwd = password;
-
-    SSHClient? passwordClient;
-
-    final resolved = await resolveHost(profile.host);
-
     try {
-      // ===== Шаг 1: подключение по паролю =====
-      try {
-        final socket = await SSHSocket.connect(
-          resolved.address.address,
-          profile.port,
-          timeout: const Duration(seconds: 15),
-        );
+      // Шаг 1: удаляем старый known_hosts для хоста
+      await _cleanKnownHosts(profile);
 
-        passwordClient = SSHClient(
-          socket,
-          username: profile.username,
-          identities: [],
-          onPasswordRequest: () => pwd,
-          onVerifyHostKey: (type, fingerprint) async => true,
-        );
-      } on SshException {
-        rethrow;
-      } on Exception catch (e) {
-        final errorStr = e.toString().toLowerCase();
-        if (errorStr.contains('no address associated') ||
-            errorStr.contains('host lookup') ||
-            errorStr.contains('name or service not known')) {
-          return SshBootstrapResult.failure(
-            code: SshErrorCode.bootstrapFailed,
-            message: 'Не удалось разрешить hostname: ${profile.host}. Проверьте подключение к интернету.',
-          );
-        }
-        if (errorStr.contains('passwordauthentication') ||
-            errorStr.contains('password auth') ||
-            errorStr.contains('unsupported auth method') ||
-            errorStr.contains('no more auth methods')) {
-          return SshBootstrapResult.failure(
-            code: SshErrorCode.bootstrapServerNoPasswordAuth,
-            message: e.toString(),
-          );
-        }
-        if (errorStr.contains('auth') ||
-            errorStr.contains('password') ||
-            errorStr.contains('denied') ||
-            errorStr.contains('refused')) {
-          return SshBootstrapResult.failure(
-            code: SshErrorCode.bootstrapAuthFailed,
-            message: e.toString(),
-          );
-        }
-        return SshBootstrapResult.failure(
-          code: SshErrorCode.bootstrapFailed,
-          message: e.toString(),
-        );
+      // Шаг 2: sshpass + ssh-copy-id
+      debugPrint('[Bootstrap] Step 2: ssh-copy-id...');
+      final copyResult = await _copyKeyViaSshpass(
+        profile: profile,
+        password: password,
+        publicKey: publicKeyAuthorizedKeys,
+      );
+
+      if (!copyResult.success) {
+        debugPrint('[Bootstrap] Step 2 FAILED: ${copyResult.errorMessage}');
+        return copyResult;
       }
 
-      // ===== Шаг 2: идемпотентная установка ключа =====
-      try {
-        await _installAuthorizedKey(
-          passwordClient,
-          publicKeyAuthorizedKeys,
-          deviceId,
-        );
-      } on Exception catch (e) {
-        passwordClient.close();
-        passwordClient = null;
-        return SshBootstrapResult.failure(
-          code: SshErrorCode.bootstrapFailed,
-          message: e.toString(),
-        );
-      }
-
-      // ===== Шаг 3: проверка входа по ключу =====
-      passwordClient.close();
-      passwordClient = null;
-
+      // Шаг 3: проверяем подключение по ключу
+      debugPrint('[Bootstrap] Step 3: verify key auth...');
       await Future.delayed(const Duration(milliseconds: 500));
-
       final keyPem = await keyStorage.readPrivateKey(newKeyId);
       if (keyPem == null || keyPem.isEmpty) {
         return SshBootstrapResult.failure(
@@ -125,7 +58,6 @@ class SshBootstrapService {
       }
 
       final keyPairs = SSHKeyPair.fromPem(keyPem);
-
       if (keyPairs.isEmpty) {
         return SshBootstrapResult.failure(
           code: SshErrorCode.bootstrapFailed,
@@ -133,111 +65,140 @@ class SshBootstrapService {
         );
       }
 
-      SSHClient? keyClient;
-      try {
-        final socket = await SSHSocket.connect(
-          resolved.address.address,
-          profile.port,
-          timeout: const Duration(seconds: 15),
-        );
-
-        keyClient = SSHClient(
-          socket,
-          username: profile.username,
-          identities: [...keyPairs],
-          onVerifyHostKey: (type, fingerprint) async {
-            final hostKeyStore = HostKeyStore();
-            final savedFingerprint =
-                await hostKeyStore.readHostKey(profile.host, profile.port);
-
-            if (savedFingerprint == null) {
-              final fingerprintSha256 = base64Encode(fingerprint);
-              await hostKeyStore.saveHostKey(
-                profile.host,
-                profile.port,
-                fingerprintSha256,
-              );
-              return true;
-            }
-
-            final fingerprintSha256 = base64Encode(fingerprint);
-            if (savedFingerprint != fingerprintSha256) {
-              return false;
-            }
-            return true;
-          },
-        );
-      } on Exception catch (e) {
-        final errorStr = e.toString().toLowerCase();
-        if (errorStr.contains('auth') ||
-            errorStr.contains('password') ||
-            errorStr.contains('publickey')) {
-          return SshBootstrapResult.failure(
-            code: SshErrorCode.bootstrapVerifyFailed,
-            message: e.toString(),
-          );
-        }
-        return SshBootstrapResult.failure(
-          code: SshErrorCode.bootstrapFailed,
-          message: e.toString(),
-        );
-      }
-
-      keyClient.close();
+      await _connectWithKey(profile, keyPairs);
       return SshBootstrapResult.success();
-    } finally {
-      try {
-        passwordClient?.close();
-      } catch (_) {}
-      pwd = '';
+    } on SshException {
+      rethrow;
+    } on Exception catch (e) {
+      return _classifyException(e);
     }
   }
 
-  /// Добавить публичный ключ в authorized_keys.
-  ///
-  /// Удаляет только ключи этого устройства (по deviceId),
-  /// ключи других устройств остаются.
-  Future<void> _installAuthorizedKey(
-    SSHClient client,
-    String publicKeyAuthorizedKeys,
-    String deviceId,
-  ) async {
-    await client.execute('mkdir -p ~/.ssh && chmod 700 ~/.ssh');
+  /// Удалить старый known_hosts для хоста
+  Future<void> _cleanKnownHosts(ServerProfile profile) async {
+    try {
+      final resolved = await resolveHost(profile.host);
+      final cmd = "ssh-keygen -f '\$HOME/.ssh/known_hosts' -R '${resolved.address.address}' 2>/dev/null || true";
+      await Process.run('bash', ['-c', cmd]);
+    } catch (_) {}
+  }
 
-    final checkResult = await client.execute(
-      'cat ~/.ssh/authorized_keys 2>/dev/null || echo "__EMPTY__"',
-    );
+  /// Копируем ключ через sshpass + ssh-copy-id (stdin, без файлов)
+  Future<SshBootstrapResult> _copyKeyViaSshpass({
+    required ServerProfile profile,
+    required String password,
+    required String publicKey,
+  }) async {
+    debugPrint('[Bootstrap] _copyKeyViaSshpass START user=${profile.username} host=${profile.host} port=${profile.port}');
 
-    final stdoutBytes = <int>[];
-    await for (final data in checkResult.stdout) {
-      stdoutBytes.addAll(data);
+    // Проверяем что sshpass установлен
+    try {
+      final which = await Process.run('which', ['sshpass']);
+      debugPrint('[Bootstrap] sshpass found: ${which.stdout}');
+      if ((which.stdout as String).trim().isEmpty) {
+        return SshBootstrapResult.failure(
+          code: SshErrorCode.bootstrapFailed,
+          message: 'sshpass не установлен. Установите: sudo apt install sshpass',
+        );
+      }
+    } catch (e) {
+      debugPrint('[Bootstrap] sshpass check ERROR: $e');
+      return SshBootstrapResult.failure(
+        code: SshErrorCode.bootstrapFailed,
+        message: 'Ошибка проверки sshpass: $e',
+      );
     }
-    final existingKeys = String.fromCharCodes(stdoutBytes).trim();
 
-    // Извлекаем comment из нового ключа: "ssh-ed25519 <base64> solagent@<deviceId>"
-    final parts = publicKeyAuthorizedKeys.split(' ');
-    final newKeyComment = parts.length >= 3 ? parts[2] : '';
+    final resolved = await resolveHost(profile.host);
+    debugPrint('[Bootstrap] Resolved to ${resolved.address.address}');
 
-    // Удаляем только ключи с этим же comment (это же устройство)
-    // Ключи других устройств (другие deviceId, serj@, server@) остаются
-    final filteredLines = existingKeys
-        .split('\n')
-        .where((line) {
-          if (line.isEmpty) return false;
-          final lineParts = line.split(' ');
-          if (lineParts.length < 3) return true;
-          // Если comment совпадает с новым — удаляем (это это же устройство)
-          return lineParts[2] != newKeyComment;
-        })
-        .where((line) => line.isNotEmpty)
-        .toList();
+    // Экранируем пароль от $ для bash
+    final escapedPassword = password.replaceAll(r'$', r'\$');
 
-    final content = filteredLines.isEmpty
-        ? publicKeyAuthorizedKeys
-        : '${filteredLines.join('\n')}\n$publicKeyAuthorizedKeys';
-    final keyB64 = base64Encode(utf8.encode(content));
-    await client.execute('echo "$keyB64" | base64 -d > ~/.ssh/authorized_keys');
+    // Передаём ключ через stdin — без файлов, без гонок
+    // echo "<pubkey>" | sshpass -p 'password' ssh-copy-id -f user@host
+    final cmd = '''
+      echo '${publicKey.replaceAll("'", r"'\''")}' | \\
+      sshpass -p '$escapedPassword' \\
+        ssh-copy-id \\
+        -f \\
+        -o StrictHostKeyChecking=no \\
+        -o UserKnownHostsFile=/dev/null \\
+        -p ${profile.port} \\
+        '${profile.username}@${resolved.address.address}'
+    ''';
 
-    await client.execute('chmod 600 ~/.ssh/authorized_keys');
+    debugPrint('[Bootstrap] Running: echo <pubkey> | sshpass ... ssh-copy-id -f ${profile.username}@${resolved.address.address}');
+    final result = await Process.run('bash', ['-c', cmd]);
+    final stdout = (result.stdout as String).trim();
+    final stderr = (result.stderr as String).trim();
+    debugPrint('[Bootstrap] exitCode=${result.exitCode} stdout=$stdout stderr=$stderr');
+
+    if (result.exitCode != 0) {
+      final combined = '$stdout\n$stderr'.toLowerCase();
+      debugPrint('[Bootstrap] ssh-copy-id failed: $combined');
+      if (combined.contains('permission denied') ||
+          combined.contains('auth') ||
+          combined.contains('password')) {
+        return SshBootstrapResult.failure(
+          code: SshErrorCode.bootstrapAuthFailed,
+          message: 'Неверный пароль или запрещена аутентификация по паролю',
+        );
+      }
+      return SshBootstrapResult.failure(
+        code: SshErrorCode.bootstrapFailed,
+        message: 'ssh-copy-id failed: $combined',
+      );
+    }
+
+    debugPrint('[Bootstrap] ssh-copy-id SUCCESS');
+    return SshBootstrapResult.success();
+  }
+
+  /// Подключиться по ключу
+  Future<void> _connectWithKey(ServerProfile profile, List<SSHKeyPair> keyPairs) async {
+    final resolved = await resolveHost(profile.host);
+    final socket = await SSHSocket.connect(
+      resolved.address.address, profile.port,
+      timeout: const Duration(seconds: 15),
+    );
+    final keyClient = SSHClient(
+      socket, username: profile.username, identities: [...keyPairs],
+      onVerifyHostKey: (type, fingerprint) async {
+        final hostKeyStore = HostKeyStore();
+        final savedFingerprint = await hostKeyStore.readHostKey(profile.host, profile.port);
+        if (savedFingerprint == null) {
+          final fp = base64Encode(fingerprint);
+          await hostKeyStore.saveHostKey(profile.host, profile.port, fp);
+          return true;
+        }
+        return savedFingerprint == base64Encode(fingerprint);
+      },
+    );
+    await keyClient.authenticated;
+    keyClient.close();
+  }
+
+  /// Классифицировать ошибку по строке
+  SshBootstrapResult _classifyException(Exception e) {
+    final es = e.toString().toLowerCase();
+    if (es.contains('no address associated') ||
+        es.contains('host lookup') ||
+        es.contains('name or service not known')) {
+      return SshBootstrapResult.failure(
+        code: SshErrorCode.bootstrapFailed,
+        message: 'Не удалось разрешить hostname: ${e.toString()}',
+      );
+    }
+    if (es.contains('denied') || es.contains('refused')) {
+      return SshBootstrapResult.failure(
+        code: SshErrorCode.bootstrapAuthFailed,
+        message: e.toString(),
+      );
+    }
+    return SshBootstrapResult.failure(
+      code: SshErrorCode.bootstrapFailed,
+      message: e.toString(),
+    );
   }
 }

@@ -53,12 +53,19 @@ class SshKeyStorage {
     }
     try {
       await _storage.write(key: '$_privateKeyPrefix$id', value: raw);
+      debugPrint('[KeyStorage] savePrivateKey OK id=$id');
     } on Exception catch (e) {
+      debugPrint('[KeyStorage] savePrivateKey ERROR id=$id error=$e');
       throw _wrapStorageError(e, 'Failed to save private key to secure storage');
     }
 
     // Добавляем id в список
-    await _addKeyId(id);
+    try {
+      await _addKeyId(id);
+      debugPrint('[KeyStorage] savePrivateKey keyId added id=$id');
+    } catch (e) {
+      debugPrint('[KeyStorage] savePrivateKey keyId add ERROR id=$id error=$e');
+    }
   }
 
   /// Прочитать приватный ключ по id
@@ -69,7 +76,10 @@ class SshKeyStorage {
     try {
       final raw = await _storage.read(key: '$_privateKeyPrefix$id');
       debugPrint('[KeyStorage] readPrivateKey raw=${raw == null ? 'null' : 'length=${raw.length} first40=${raw.substring(0, raw.length > 40 ? 40 : raw.length)}'}');
-      if (raw == null || raw.isEmpty) return null;
+      if (raw == null || raw.isEmpty) {
+        debugPrint('[KeyStorage] readPrivateKey EMPTY id=$id');
+        return null;
+      }
       // Проверяем что raw — это валидный base64
       try {
         final decoded = base64Decode(raw);
@@ -79,32 +89,47 @@ class SshKeyStorage {
         debugPrint('raw first 80 chars: ${raw.substring(0, raw.length > 80 ? 80 : raw.length)}');
       }
       final pem = _wrapPem(raw);
+      debugPrint('[KeyStorage] readPrivateKey OK id=$id pemLength=${pem.length}');
       return pem;
     } on Exception catch (e) {
+      debugPrint('[KeyStorage] readPrivateKey ERROR id=$id error=$e');
       throw _wrapStorageError(e, 'Failed to read private key from secure storage');
     }
   }
 
   /// Удалить приватный ключ по id
   Future<void> deletePrivateKey(String id) async {
+    debugPrint('[KeyStorage] deletePrivateKey id=$id');
     try {
       await _storage.delete(key: '$_privateKeyPrefix$id');
+      debugPrint('[KeyStorage] deletePrivateKey OK id=$id');
     } on Exception catch (e) {
+      debugPrint('[KeyStorage] deletePrivateKey ERROR id=$id error=$e');
       throw _wrapStorageError(e, 'Failed to delete private key from secure storage');
     }
 
     // Удаляем id из списка
-    await _removeKeyId(id);
+    try {
+      await _removeKeyId(id);
+      debugPrint('[KeyStorage] deletePrivateKey keyId removed id=$id');
+    } catch (e) {
+      debugPrint('[KeyStorage] deletePrivateKey keyId remove ERROR id=$id error=$e');
+    }
   }
 
   /// Получить список id сохранённых ключей
   Future<List<String>> listKeyIds() async {
+    debugPrint('[KeyStorage] listKeyIds');
     try {
       final raw = await _storage.read(key: _keyIdsListKey);
+      debugPrint('[KeyStorage] listKeyIds raw=$raw');
       if (raw == null || raw.isEmpty) return [];
 
-      return raw.split(',').where((id) => id.isNotEmpty).toList();
+      final ids = raw.split(',').where((id) => id.isNotEmpty).toList();
+      debugPrint('[KeyStorage] listKeyIds count=${ids.length} ids=$ids');
+      return ids;
     } on Exception catch (e) {
+      debugPrint('[KeyStorage] listKeyIds ERROR error=$e');
       throw _wrapStorageError(e, 'Failed to list SSH key IDs');
     }
   }
@@ -127,16 +152,24 @@ class SshKeyStorage {
   /// [id] — уникальный идентификатор ключа (например, UUID)
   /// [pem] — PEM-формат приватного ключа
   Future<void> importPrivateKey(String id, String pem) async {
+    debugPrint('[KeyStorage] importPrivateKey id=$id pemLength=${pem.length}');
     // Обрезаем PEM-заголовки — храним как чистый base64
     final raw = _stripPemHeaders(pem);
     try {
       await _storage.write(key: '$_privateKeyPrefix$id', value: raw);
+      debugPrint('[KeyStorage] importPrivateKey OK id=$id');
     } on Exception catch (e) {
+      debugPrint('[KeyStorage] importPrivateKey ERROR id=$id error=$e');
       throw _wrapStorageError(e, 'Failed to import private key to secure storage');
     }
 
     // Добавляем id в список
-    await _addKeyId(id);
+    try {
+      await _addKeyId(id);
+      debugPrint('[KeyStorage] importPrivateKey keyId added id=$id');
+    } catch (e) {
+      debugPrint('[KeyStorage] importPrivateKey keyId add ERROR id=$id error=$e');
+    }
   }
 
   /// Удалить id из списка
