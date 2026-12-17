@@ -309,7 +309,17 @@ class SshClientService {
       );
     }
 
-    final session = await _client!.execute(cmd);
+    // dartssh2 2.11: SSHClient.execute() создаёт SSHSession (и навешивает
+    // обработчик channel requests) только ПОСЛЕ ответа на exec. Для быстрых
+    // команд (например `mysql --version`, `false`) запрос `exit-status` может
+    // прийти раньше и потеряться → session.exitCode == null. Поэтому печатаем
+    // в stdout маркер с реальным $? последней строкой и парсим его.
+    const exitMarker = '__SOLAGENT_EXIT_CODE__=';
+    final wrappedCmd = '$cmd\n'
+        '__solagent_rc=\$?\n'
+        'printf "\\n$exitMarker%s\\n" "\$__solagent_rc"';
+
+    final session = await _client!.execute(wrappedCmd);
 
     final stdoutBytes = <int>[];
     final stderrBytes = <int>[];
@@ -388,12 +398,29 @@ class SshClientService {
       // Ждём завершения сессии (или таймаута)
       await session.done;
 
-      // session.exitCode — int? (dartssh2). null означает, что сессия завершена,
-      // но remote-side не установил явный exit-status. По POSIX это success (0).
-      final exitCode = session.exitCode ?? 0;
+      // Достаём exit code из маркера в stdout (см. wrappedCmd выше).
+      final rawStdout = String.fromCharCodes(stdoutBytes);
+      int? markedExit;
+      var cleanStdout = rawStdout;
+      final markerIdx = rawStdout.lastIndexOf(exitMarker);
+      if (markerIdx != -1) {
+        var cut = markerIdx;
+        if (cut > 0 && rawStdout[cut - 1] == '\n') cut -= 1;
+        cleanStdout = rawStdout.substring(0, cut);
+        final afterMarker = rawStdout.substring(markerIdx + exitMarker.length);
+        final lineEnd = afterMarker.indexOf('\n');
+        final codeStr = (lineEnd == -1
+                ? afterMarker
+                : afterMarker.substring(0, lineEnd))
+            .trim();
+        markedExit = int.tryParse(codeStr);
+      }
+
+      // Fallback на SSH exit-status (может быть null из-за гонки dartssh2).
+      final exitCode = markedExit ?? session.exitCode ?? 0;
 
       return SshCommandResult(
-        stdout: String.fromCharCodes(stdoutBytes),
+        stdout: cleanStdout,
         stderr: String.fromCharCodes(stderrBytes),
         exitCode: exitCode,
       );

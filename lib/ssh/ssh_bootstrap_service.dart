@@ -223,7 +223,15 @@ class SshBootstrapService {
     String command, {
     Duration timeout = const Duration(seconds: 30),
   }) async {
-    final session = await client.execute(command);
+    // dartssh2 2.11: SSHClient.execute() навешивает обработчик channel requests
+    // после ответа на exec — у быстрых команд `exit-status` может потеряться.
+    // Поэтому печатаем маркер с $? последней строкой stdout (см. также
+    // ssh_client_service.dart runCommand).
+    const exitMarker = '__SOLAGENT_EXIT_CODE__=';
+    final wrappedCommand = '$command\n'
+        '__solagent_rc=\$?\n'
+        'printf "\\n$exitMarker%s\\n" "\$__solagent_rc"';
+    final session = await client.execute(wrappedCommand);
     final stdoutBytes = <int>[];
     final stderrBytes = <int>[];
     final stdoutSub = session.stdout.listen(stdoutBytes.addAll);
@@ -239,10 +247,26 @@ class SshBootstrapService {
           );
         },
       );
+      final rawStdout = utf8.decode(stdoutBytes, allowMalformed: true);
+      int? markedExit;
+      var cleanStdout = rawStdout;
+      final markerIdx = rawStdout.lastIndexOf(exitMarker);
+      if (markerIdx != -1) {
+        var cut = markerIdx;
+        if (cut > 0 && rawStdout[cut - 1] == '\n') cut -= 1;
+        cleanStdout = rawStdout.substring(0, cut);
+        final afterMarker = rawStdout.substring(markerIdx + exitMarker.length);
+        final lineEnd = afterMarker.indexOf('\n');
+        final codeStr = (lineEnd == -1
+                ? afterMarker
+                : afterMarker.substring(0, lineEnd))
+            .trim();
+        markedExit = int.tryParse(codeStr);
+      }
       return _RemoteExecResult(
-        stdout: utf8.decode(stdoutBytes, allowMalformed: true),
+        stdout: cleanStdout,
         stderr: utf8.decode(stderrBytes, allowMalformed: true),
-        exitCode: session.exitCode,
+        exitCode: markedExit ?? session.exitCode,
       );
     } finally {
       await stdoutSub.cancel();
