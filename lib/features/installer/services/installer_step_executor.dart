@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../domain_ops/execution/command_preparer.dart';
+import '../../../domain_ops/execution/failure_diagnostics.dart';
 import '../../../domain_ops/execution/server_command_runner.dart';
 import '../../../models/domain.dart';
 import '../models/installer_notice.dart';
@@ -45,6 +46,8 @@ class InstallerStepExecutor {
   final CommandPreparer commandPreparer;
 
   final Map<int, Map<String, int>> _retryCounts = {};
+  final Map<int, Set<String>> _triedCommands = {};
+  final Set<int> _fixedSteps = {};
 
   InstallerStepExecutor({
     required this.runner,
@@ -62,6 +65,9 @@ class InstallerStepExecutor {
     required bool isRoot,
     required InstallerStepExecutionHooks hooks,
   }) async {
+    _retryCounts.remove(step.step);
+    _triedCommands.remove(step.step);
+    _fixedSteps.remove(step.step);
     var commands = step.commands;
 
     if (commands.isEmpty) {
@@ -115,9 +121,14 @@ class InstallerStepExecutor {
       if (outcome == _CommandOutcome.stepEnded) return;
     }
 
-    hooks.onStatus(InstallerStepStatus.completed);
+    final hadFix = _fixedSteps.remove(step.step);
+    hooks.onStatus(
+      hadFix ? InstallerStepStatus.retried : InstallerStepStatus.completed,
+    );
     hooks.onNotice(
-      'Шаг ${step.step}: ${step.title} — выполнен успешно.',
+      hadFix
+          ? 'Шаг ${step.step}: ${step.title} — выполнен успешно (исправлено LLM).'
+          : 'Шаг ${step.step}: ${step.title} — выполнен успешно.',
       InstallerNoticeKind.success,
     );
   }
@@ -184,6 +195,10 @@ class InstallerStepExecutor {
       return _CommandOutcome.stepEnded;
     }
 
+    _triedCommands.putIfAbsent(step.step, () => <String>{}).add(
+          _normalize(rawCommand),
+        );
+
     if (commandPreparer.isDangerous(command)) {
       final approved = await hooks.confirmDangerous(command, step);
       if (!approved) {
@@ -208,7 +223,7 @@ class InstallerStepExecutor {
 
       final error = 'Command failed: $command\n${result.stdout}${result.stderr}';
       hooks.onError(error);
-      await _handleFailure(
+      final fixed = await _handleFailure(
         domain: domain,
         step: step,
         command: rawCommand,
@@ -217,12 +232,12 @@ class InstallerStepExecutor {
         isRoot: isRoot,
         hooks: hooks,
       );
-      return _CommandOutcome.stepEnded;
+      return fixed ? _CommandOutcome.success : _CommandOutcome.stepEnded;
     } catch (e) {
       final error = e.toString();
       hooks.onLog('Exception: $error');
       hooks.onError(error);
-      await _handleFailure(
+      final fixed = await _handleFailure(
         domain: domain,
         step: step,
         command: rawCommand,
@@ -231,11 +246,11 @@ class InstallerStepExecutor {
         isRoot: isRoot,
         hooks: hooks,
       );
-      return _CommandOutcome.stepEnded;
+      return fixed ? _CommandOutcome.success : _CommandOutcome.stepEnded;
     }
   }
 
-  Future<void> _handleFailure({
+  Future<bool> _handleFailure({
     required Domain domain,
     required InstallerStep step,
     required String command,
@@ -253,40 +268,35 @@ class InstallerStepExecutor {
     hooks.onStatus(InstallerStepStatus.fixing);
 
     final retryCounts = _retryCounts.putIfAbsent(step.step, () => {});
-    const sameCommandLimit = 2;
-    for (final entry in retryCounts.entries) {
-      if (entry.value >= sameCommandLimit) {
-        final message =
-            'LLM fix loop: команда "${entry.key}" повторена $sameCommandLimit '
-            'раз без успеха. Исправьте вручную.';
-        debugPrint('[Installer] Step ${step.step} same-command limit reached');
-        hooks.onFixInfo(
-          'action=stop, reason=LLM fix loop (same command x$sameCommandLimit)',
-        );
-        hooks.onError(message);
-        hooks.onStatus(InstallerStepStatus.failed);
-        hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-        return;
-      }
-    }
-
     final totalRetries =
         retryCounts.values.fold<int>(0, (sum, count) => sum + count);
     if (totalRetries >= 3) {
-      const message =
-          'LLM fix loop: исчерпаны 3 попытки исправления. Исправьте вручную.';
+      final message = 'LLM fix: исчерпан лимит 3 попыток исправления. '
+          'Последняя ошибка: ${_short(output)}. '
+          'Исправьте вручную или нажмите «Повтор».';
       debugPrint('[Installer] Step ${step.step} total retry limit reached (3)');
       hooks.onFixInfo('action=stop, reason=3 total retries exhausted');
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-      return;
+      return false;
     }
 
-    final previousCommands = retryCounts.entries
-        .where((e) => e.value > 0)
-        .map((e) => e.key)
-        .toList();
+    // Диагностика окружения (кто мы, sudo, права на пути из команды) —
+    // чтобы LLM видел реальную причину, а не только текст ошибки.
+    final diagnostics = await FailureDiagnostics(runner).collect(
+      command: command,
+      output: output,
+    );
+    debugPrint('[Installer] diagnostics:\n$diagnostics');
+    if (diagnostics.isNotEmpty) {
+      hooks.onLog('Diagnostics:\n$diagnostics');
+    }
+
+    final previousCommands = <String>{
+      command,
+      ...retryCounts.keys,
+    }.toList(growable: false);
 
     LlmFixDecision? decision;
     try {
@@ -296,22 +306,26 @@ class InstallerStepExecutor {
         exitCode: exitCode,
         output: output,
         previousCommands: previousCommands,
+        stepTitle: step.title,
+        diagnostics: diagnostics,
       );
     } catch (e) {
-      final message = 'LLM fix недоступен: ${_short(e.toString())}';
+      final message = 'LLM fix недоступен: ${_short(e.toString())}. '
+          'Последняя ошибка: ${_short(output)}';
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-      return;
+      return false;
     }
 
     if (decision == null) {
-      const message =
-          'LLM fix недоступен (не настроен LLM-профиль или API-ключ домена).';
+      final message =
+          'LLM fix недоступен (не настроен LLM-профиль или API-ключ домена). '
+          'Последняя ошибка: ${_short(output)}';
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-      return;
+      return false;
     }
 
     hooks.onFixInfo(
@@ -325,15 +339,15 @@ class InstallerStepExecutor {
 
     switch (decision.action) {
       case LlmFixAction.retry:
-        await _runRetryDecision(
+        return _runRetryDecision(
           domain: domain,
           step: step,
           decision: decision,
           retryCounts: retryCounts,
           isRoot: isRoot,
           hooks: hooks,
+          lastError: output,
         );
-        return;
       case LlmFixAction.skip:
         hooks.onStatus(InstallerStepStatus.skipped);
         hooks.onFixInfo('action=skip, reason=${decision.reason}');
@@ -341,32 +355,33 @@ class InstallerStepExecutor {
           'Шаг ${step.step}: пропущено — ${decision.reason}',
           InstallerNoticeKind.warning,
         );
-        return;
+        return false;
       case LlmFixAction.stop:
+        final message = 'Шаг остановлен LLM: ${decision.reason}\n'
+            'Последняя ошибка: ${_short(output)}';
         hooks.onStatus(InstallerStepStatus.failed);
         hooks.onFixInfo('action=stop, reason=${decision.reason}');
-        hooks.onNotice(
-          'Шаг ${step.step}: остановлено — ${decision.reason}',
-          InstallerNoticeKind.error,
-        );
-        return;
+        hooks.onError(message);
+        hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
+        return false;
       case LlmFixAction.unknown:
         hooks.onStatus(InstallerStepStatus.failed);
         hooks.onNotice(
           'LLM вернул неизвестное действие: ${decision.action.name}',
           InstallerNoticeKind.error,
         );
-        return;
+        return false;
     }
   }
 
-  Future<void> _runRetryDecision({
+  Future<bool> _runRetryDecision({
     required Domain domain,
     required InstallerStep step,
     required LlmFixDecision decision,
     required Map<String, int> retryCounts,
     required bool isRoot,
     required InstallerStepExecutionHooks hooks,
+    required String lastError,
   }) async {
     if (decision.fixedCommand.isEmpty) {
       hooks.onStatus(InstallerStepStatus.skipped);
@@ -377,19 +392,26 @@ class InstallerStepExecutor {
         'Шаг ${step.step}: ${decision.reason} (пропущено, команда не предложена)',
         InstallerNoticeKind.warning,
       );
-      return;
+      return false;
     }
 
-    final isNewCommand = !retryCounts.containsKey(decision.fixedCommand) ||
-        retryCounts[decision.fixedCommand] == 0;
-    if (isNewCommand) {
-      for (final key in retryCounts.keys) {
-        retryCounts[key] = 0;
-      }
-      debugPrint('[Installer] Step ${step.step} LLM proposed NEW command');
+    final fixedNormalized = _normalize(decision.fixedCommand);
+    final tried = _triedCommands.putIfAbsent(step.step, () => <String>{});
+    if (tried.contains(fixedNormalized)) {
+      final message =
+          'LLM предложил уже выполнявшуюся команду — остановлено, чтобы '
+          'не зацикливаться. Причина от LLM: ${decision.reason}\n'
+          'Последняя ошибка: ${_short(lastError)}';
+      hooks.onStatus(InstallerStepStatus.failed);
+      hooks.onFixInfo('action=stop, reason=LLM proposed duplicate command');
+      hooks.onError(message);
+      hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
+      return false;
     }
+    tried.add(fixedNormalized);
     retryCounts[decision.fixedCommand] =
         (retryCounts[decision.fixedCommand] ?? 0) + 1;
+    debugPrint('[Installer] Step ${step.step} LLM proposed NEW command');
 
     String resolvedFixed;
     try {
@@ -399,7 +421,7 @@ class InstallerStepExecutor {
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-      return;
+      return false;
     }
 
     hooks.onNotice(
@@ -417,7 +439,8 @@ class InstallerStepExecutor {
         '${result.stdout}${result.stderr}',
       );
       if (result.exitCode == 0) {
-        hooks.onStatus(InstallerStepStatus.retried);
+        _fixedSteps.add(step.step);
+        hooks.onStatus(InstallerStepStatus.running);
         hooks.onFixInfo(
           'action=retry, fixed_command=${decision.fixedCommand}, '
           'reason=${decision.reason}',
@@ -426,12 +449,12 @@ class InstallerStepExecutor {
           'Шаг ${step.step}: ${step.title} — исправлено LLM: $effective',
           InstallerNoticeKind.success,
         );
-        return;
+        return true;
       }
 
       final error = 'Retry failed: $effective\n${result.stdout}${result.stderr}';
       hooks.onError(error);
-      await _handleFailure(
+      return _handleFailure(
         domain: domain,
         step: step,
         command: decision.fixedCommand,
@@ -445,7 +468,7 @@ class InstallerStepExecutor {
       hooks.onLog(error);
       hooks.onError(error);
       hooks.onFixInfo('action=retry, exception=$e');
-      await _handleFailure(
+      return _handleFailure(
         domain: domain,
         step: step,
         command: decision.fixedCommand,
@@ -459,4 +482,7 @@ class InstallerStepExecutor {
 
   String _short(String text) =>
       text.length > 200 ? '${text.substring(0, 200)}...' : text;
+
+  String _normalize(String command) =>
+      command.trim().replaceAll(RegExp(r'\s+'), ' ');
 }

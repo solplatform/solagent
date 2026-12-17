@@ -33,6 +33,8 @@ class InstallerLlmFixService {
     required int? exitCode,
     required String output,
     List<String> previousCommands = const [],
+    String? stepTitle,
+    String diagnostics = '',
   }) async {
     final profileId = domain.llmProfileId;
     if (profileId == null) return null;
@@ -57,6 +59,8 @@ class InstallerLlmFixService {
       exitCode: exitCode,
       output: output,
       previousCommands: previousCommands,
+      stepTitle: stepTitle,
+      diagnostics: diagnostics,
     );
 
     debugPrint('[Installer] Asking LLM for fix: command=$command, exitCode=$exitCode');
