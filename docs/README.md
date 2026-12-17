@@ -575,6 +575,11 @@ SSH-модуль не использует английские строки в 
    `key install FAILED: code=...` и `[ServersScreen] _showBootstrapError START errorCode=...`;
    ключ, реально попавший на сервер, проверять по комментарию `solagent@<deviceId>`
    в `~/.ssh/authorized_keys`.
+9. **Yandex Cloud:** VM может быть остановлена (дешёвый тариф/авто-стоп) → порт 22 таймаутится
+   и с ноутбука, и с телефона (а в `SocketException` светится локальный порт телефона);
+   на свежей Ubuntu OpenSSH 10.2 предлагает `publickey,keyboard-interactive` вместо `password`;
+   IP может смениться после stop/start, если не зарезервирован; нужна Security Group с ingress TCP 22.
+   Подробный чеклист и команды проверки — в [YANDEX_CLOUD.md](YANDEX_CLOUD.md).
 
 **UI (ServersScreen):**
 
@@ -691,16 +696,16 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^2.6.1
-  go_router: ^14.6.1
+  go_router: ^14.8.1
   dio: ^5.7.0
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.3
   flex_color_scheme: ^8.1.1
-  # SSH & crypto
-  dartssh2: ^4.2.0
+  # SSH & crypto (dartssh2 ^2.2.0 в pubspec.lock резолвится в 2.11.0)
+  dartssh2: ^2.2.0
   xterm: ^4.0.0
-  pointycastle: ^4.0.0
-  basic_utils: ^5.8.2
+  pointycastle: ^3.9.1
+  basic_utils: ^5.7.0
   pinenacl: ^0.6.0
   path_provider: ^2.1.5
 ```
@@ -708,6 +713,7 @@ dependencies:
 ## Документация
 
 - [TESTING.md](TESTING.md) — система тестирования, mock-стратегия, запуск
+- [YANDEX_CLOUD.md](YANDEX_CLOUD.md) — SSH-сервер в Yandex Cloud: грабли, диагностика, bootstrap по паролю
 
 ## Статус
 
@@ -733,5 +739,7 @@ dependencies:
 - [x] SSH-модуль: персистентность профилей (shared_preferences)
 - [x] SSH-модуль: локализация ошибок (SshErrorCode enum)
 - [x] iOS: NSLocalNetworkUsageDescription
+- [x] SSH-модуль: bootstrap ключа по паролю (dartssh2, password + keyboard-interactive, без sshpass)
+- [x] SSH-модуль: in-memory кэш пароля на сеанс + рабочая кнопка «Повторить»
+- [x] Android-сборка (APK собран и проверен на moto g 9 play, API 30)
 - [ ] Отображение ответов от LLM
-- [ ] Android-сборка
