@@ -82,6 +82,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   Map<int, bool> _stepOutputCollapsed = {}; // collapsed state per step
   final Map<int, Map<String, int>> _stepRetryCounts = {}; // step → (fixed_command → retry count)
 
+  /// Значения параметров установки (`<domain>`, `<public-ip>`, пароли и т.д.),
+  /// введённые пользователем за сессию (в память, не на диск).
+  final Map<String, String> _installerParams = {};
+  bool _installerCompletionShown = false;
+
   /// Resume banner state
   bool _hasPendingInstaller = false;
 
@@ -173,13 +178,18 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     }
     _installerStateStore.save(_chatId, _installerSteps);
 
-    // Если все шаги завершены — очищаем persisted state
+    // Если все шаги завершены — очищаем persisted state и показываем финальную справку (клиент XMobile)
     final allDone = _installerSteps.isNotEmpty && _installerSteps.every(
       (s) => s.status == InstallerStepStatus.completed ||
-          s.status == InstallerStepStatus.skipped,
+          s.status == InstallerStepStatus.skipped ||
+          s.status == InstallerStepStatus.retried,
     );
     if (allDone) {
       _installerStateStore.clear(_chatId);
+      if (!_installerCompletionShown) {
+        _installerCompletionShown = true;
+        _showInstallerCompletionInfo();
+      }
     }
   }
 
@@ -626,9 +636,12 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     required String kind,
     required List<String> options,
     required String field,
+    String? initialValue,
   }) async {
     String? selectedValue;
-    String? customValue = '';
+    String? customValue = initialValue ?? '';
+    final textCtrl = TextEditingController(text: initialValue ?? '');
+    final isPassword = kind == 'password';
 
     final result = await showDialog<String>(
       context: context,
@@ -672,11 +685,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                       Navigator.of(ctx).pop(finalVal);
                     },
                   ),
-                ] else if (kind == 'text') ...[
+                ] else ...[
                   TextField(
+                    controller: textCtrl,
                     autofocus: true,
+                    obscureText: isPassword,
                     decoration: InputDecoration(
-                      hintText: prompt,
+                      hintText: isPassword ? 'Пароль (без одинарных кавычек)' : prompt,
                       border: const OutlineInputBorder(),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -705,8 +720,127 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         ),
       ),
     );
+    textCtrl.dispose();
 
     return result ?? '';
+  }
+
+  static const Map<String, String> _installerParamAliases = {
+    'identity-domain': 'domain',
+    'password': 'admin-password',
+  };
+
+  String _installerParamPrompt(String name) {
+    switch (name) {
+      case 'domain':
+        return 'Identity-домен сервера (например, sip.example.com) — на него настраивается обменник.';
+      case 'public-ip':
+        return 'Публичный IP-адрес сервера (A-запись identity-домена).';
+      case 'private-ip':
+        return 'Приватный IP сервера (для lab за NAT; Enter — как public-ip).';
+      case 'app-password':
+        return 'Придумайте пароль пользователя MySQL xmobile_sip (Admin/приложение).';
+      case 'flexisip-password':
+        return 'Придумайте пароль пользователя MySQL flexisip.';
+      case 'admin-password':
+        return 'Придумайте пароль главного администратора (логин admin).';
+      case 'catalog':
+        return 'Адрес каталога DNS (например, dns.example.com).';
+      case 'hash':
+        return 'X-Access-Hash каталога (из register-env узла).';
+      case 'project-number':
+        return 'Номер проекта Firebase (project_number).';
+      case 'admin-url':
+        return 'URL xmobile-admin (например, https://<domain>:8092).';
+      default:
+        return 'Значение параметра <$name>.';
+    }
+  }
+
+  /// Спросить у пользователя параметр установки (или взять из кэша сессии).
+  Future<String> _askInstallerParam(String rawName) async {
+    final name = _installerParamAliases[rawName] ?? rawName;
+    final cached = _installerParams[name];
+    if (cached != null && cached.isNotEmpty) return cached;
+
+    String? initial;
+    if (name == 'admin-url') {
+      final d = _installerParams['domain'];
+      if (d != null && d.isNotEmpty) initial = 'https://$d:8092';
+    } else if (name == 'private-ip') {
+      initial = _installerParams['public-ip'];
+    }
+
+    final isPassword = name.contains('password');
+    final value = await _showUserInputDialogWidget(
+      prompt: _installerParamPrompt(name),
+      kind: isPassword ? 'password' : 'text',
+      options: const [],
+      field: name,
+      initialValue: initial,
+    );
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      throw Exception('Параметр <$rawName> не задан');
+    }
+    _installerParams[name] = trimmed;
+    debugPrint('[Installer] param $name=${isPassword ? '***' : trimmed}');
+    return trimmed;
+  }
+
+  /// Подставить значения плейсхолдеров `<name>` в строку (спрашивая пользователя).
+  Future<String> _resolveInstallerPlaceholders(String text) async {
+    final matches = RegExp(r'<([a-zA-Z][a-zA-Z0-9_-]*)>').allMatches(text).toList();
+    if (matches.isEmpty) return text;
+    var result = text;
+    final names = matches.map((m) => m.group(1)!).toSet();
+    for (final rawName in names) {
+      final value = await _askInstallerParam(rawName);
+      result = result.replaceAll('<$rawName>', value);
+    }
+    return result;
+  }
+
+  /// Заменить в тексте только уже известные параметры (без вопросов пользователю).
+  String _substituteKnownInstallerParams(String text) {
+    var result = text;
+    for (final entry in _installerParams.entries) {
+      result = result.replaceAll('<${entry.key}>', entry.value);
+    }
+    return result;
+  }
+
+  /// Показать в конце установки справку из RAG (клиент XMobile, вход admin).
+  Future<void> _showInstallerCompletionInfo() async {
+    final backendUrl = _installerBackendUrl;
+    if (backendUrl == null) return;
+    try {
+      final activeStore = ref.read(activeDomainStoreProvider);
+      final domainStore = ref.read(domainStoreProvider);
+      final activeDomainId = await activeStore.getActiveDomainId();
+      Domain? activeDomain;
+      if (activeDomainId != null) {
+        try {
+          activeDomain = await domainStore.getById(activeDomainId);
+        } catch (_) {}
+      }
+      final ragDomain = activeDomain?.value ?? 'flexisip';
+      final service = BackendService(backendUrl);
+      final res = await service.retrieve(
+        domain: ragDomain,
+        question: 'client app Android install how to connect domain admin login',
+        k: 1,
+      );
+      final text = res.chunks
+          .map((c) => (c['text'] as String? ?? '').trim())
+          .where((t) => t.isNotEmpty)
+          .join('\n\n---\n\n');
+      if (text.isNotEmpty && mounted) {
+        _addFinalAnswer(_substituteKnownInstallerParams(text));
+      }
+    } catch (e) {
+      debugPrint('[Installer] completion RAG failed: $e');
+    }
   }
 
   /// Запустить установщик: RAG → LLM извлекает JSON-шаги → UI → SSH execution.
@@ -760,6 +894,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       _installerErrorMessages = [];
       _isInstalling = false;
       _isRoot = false;
+      _installerParams.clear();
+      _installerCompletionShown = false;
     });
 
     // Определяем, root ли пользователь
@@ -777,6 +913,24 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
       _installerBackendUrl = backendUrl;
       final backendService = BackendService(backendUrl);
+
+      // === STEP 0: Справочные данные о домене из RAG (about/welcome) ===
+      try {
+        final aboutResult = await backendService.retrieve(
+          domain: domain.value,
+          question: 'about overview what is ${domain.name} purpose links',
+          k: 1,
+        );
+        final aboutText = aboutResult.chunks
+            .map((c) => (c['text'] as String? ?? '').trim())
+            .where((t) => t.isNotEmpty)
+            .join('\n\n---\n\n');
+        if (aboutText.isNotEmpty) {
+          _addFinalAnswer(aboutText);
+        }
+      } catch (e) {
+        debugPrint('[Installer] about RAG failed: $e');
+      }
 
       final retrieveResult = await backendService.retrieve(
         domain: domain.value,
@@ -856,6 +1010,21 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         _addErrorMessage('No installation steps found in knowledge base for "${domain.name}".');
         setState(() { _isProcessing = false; });
         return;
+      }
+
+      // Спросить identity-домен (если он нужен в checkCommand) и подставить плейсхолдеры
+      for (final step in steps) {
+        final cc = step.checkCommand;
+        if (cc != null && cc.contains('<domain>')) {
+          await _askInstallerParam('domain');
+          break;
+        }
+      }
+      for (final step in steps) {
+        final cc = step.checkCommand;
+        if (cc != null && cc.contains('<')) {
+          step.checkCommand = await _resolveInstallerPlaceholders(cc);
+        }
       }
 
       // Initialize statuses
@@ -1025,7 +1194,20 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
     // === Pre-check: checkCommand ===
     if (step.checkCommand != null && step.checkCommand!.isNotEmpty) {
-      final checkCmd = step.checkCommand!;
+      String checkCmd;
+      try {
+        checkCmd = await _resolveInstallerPlaceholders(step.checkCommand!);
+      } on Exception catch (e) {
+        if (mounted) {
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+            _installerError = e.toString().replaceFirst('Exception: ', '');
+          });
+          _saveInstallerState();
+          _addErrorMessage('Step ${step.step}: ${e.toString().replaceFirst('Exception: ', '')}');
+        }
+        return;
+      }
       debugPrint('[Installer] Step ${step.step} check: command=$checkCmd');
 
       setState(() {
@@ -1074,8 +1256,25 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       {'title': step.title, 'commands': step.commands},
     );
 
-    for (final command in step.commands) {
+    for (final rawCommand in step.commands) {
       if (!mounted) return;
+
+      // Подставляем параметры пользователя (<domain>, <password>, ...)
+      // rawCommand в step.commands остаётся с плейсхолдерами (не сохраняем пароли в prefs).
+      String command;
+      try {
+        command = await _resolveInstallerPlaceholders(rawCommand);
+      } on Exception catch (e) {
+        if (mounted) {
+          setState(() {
+            _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+            _installerError = e.toString().replaceFirst('Exception: ', '');
+          });
+          _saveInstallerState();
+          _addErrorMessage('Step ${step.step}: ${e.toString().replaceFirst('Exception: ', '')}');
+        }
+        return;
+      }
 
       // Проверяем, опасная ли команда
       final isDangerous = _isDangerousCommand(command);
@@ -1128,10 +1327,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             _installerError = 'Command failed: $command\n${result.stdout}${result.stderr}';
           });
           _saveInstallerState();
-          // Запрашиваем LLM для исправления
+          // Запрашиваем LLM для исправления (передаём raw-команду с плейсхолдерами)
           await _handleInstallerStepFailure(
             step: step,
-            command: effectiveCommand,
+            command: rawCommand,
             exitCode: result.exitCode,
             output: '${result.stdout}${result.stderr}',
           );
@@ -1149,10 +1348,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             _installerError = e.toString();
           });
           _saveInstallerState();
-          // Запрашиваем LLM для исправления
+          // Запрашиваем LLM для исправления (передаём raw-команду с плейсхолдерами)
           await _handleInstallerStepFailure(
             step: step,
-            command: effectiveCommand,
+            command: rawCommand,
             exitCode: -1,
             output: e.toString(),
           );
@@ -1543,6 +1742,20 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         final currentRetryCount = (prevCommands[fixedCommand] ?? 0) + 1;
         prevCommands[fixedCommand] = currentRetryCount;
 
+        String effectiveFixedCommand;
+        try {
+          effectiveFixedCommand = await _resolveInstallerPlaceholders(fixedCommand);
+        } on Exception catch (e) {
+          if (mounted) {
+            setState(() {
+              _installerStepStatuses[step.step] = InstallerStepStatus.failed;
+              _installerError = e.toString().replaceFirst('Exception: ', '');
+            });
+            _saveInstallerState();
+            _addErrorMessage('Step ${step.step}: ${e.toString().replaceFirst('Exception: ', '')}');
+          }
+          return;
+        }
         debugPrint('[Installer] Retrying with fixed command: $fixedCommand');
         _addFinalAnswer('LLM suggests retry with fixed command:\n```\n$fixedCommand\n```');
 
@@ -1554,12 +1767,12 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
 
         // Выполняем исправленную команду
         try {
-          final result = await _sshService!.runCommand(fixedCommand);
+          final result = await _sshService!.runCommand(effectiveFixedCommand);
           final success = result.exitCode == 0;
 
           // Накапливаем вывод retry в лог
           final logEntry =
-              'LLM retry: $fixedCommand\nexitCode: ${result.exitCode}\n${result.stdout}${result.stderr}';
+              'LLM retry: $effectiveFixedCommand\nexitCode: ${result.exitCode}\n${result.stdout}${result.stderr}';
           setState(() {
             _stepOutputLogs[step.step] = '${_stepOutputLogs[step.step]!}\n$logEntry';
           });
@@ -1570,7 +1783,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             );
             setState(() {
               _installerStepStatuses[step.step] = InstallerStepStatus.failed;
-              _installerError = 'Retry failed: $fixedCommand\n${result.stdout}${result.stderr}';
+              _installerError = 'Retry failed: $effectiveFixedCommand\n${result.stdout}${result.stderr}';
             });
             _saveInstallerState();
             // Re-ask LLM for another fix attempt (retry limit check is inside _handleInstallerStepFailure)
@@ -1595,7 +1808,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
             _addFinalAnswer(
               l10n.agentInstallStepSkippedAlreadyInstalled(
                 step.step,
-                '${l10n.agentInstallStatusRetried}: $fixedCommand',
+                '${l10n.agentInstallStatusRetried}: $effectiveFixedCommand',
               ),
             );
           }

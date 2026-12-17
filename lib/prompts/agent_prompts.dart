@@ -113,6 +113,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 7. Sort steps by step number (1, 2, 3…).
 8. If the plan lists 8 steps — you MUST return exactly 8 steps. Do NOT skip any step.
 9. Do NOT call any tools. Just extract steps to JSON.
+10. Keep placeholders like <domain>, <catalog> EXACTLY as written in checkCommand — the app asks the user and substitutes them before running checkCommand.
 </rules>
 
 <chunks>
@@ -140,6 +141,7 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 6. IMPORTANT: Commands must be valid JSON strings. Do NOT use unescaped double quotes inside command strings. If a command contains quotes, use single quotes instead.
 7. If no commands are found for this step — return: {"step": $stepNumber, "commands": []}.
 8. Do NOT call any tools. Just extract commands to JSON.
+9. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password>, <catalog>, <hash>, <project-number> EXACTLY as written in the chunks. The app asks the user for these values and substitutes them before execution — do NOT guess or replace them.
 </rules>
 
 <chunks>

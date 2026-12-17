@@ -6,7 +6,7 @@ class InstallerStep {
   final String title;
   List<String> commands;
   final bool requiresRoot;
-  final String? checkCommand;
+  String? checkCommand;
   InstallerStepStatus status;
 
   InstallerStep({
