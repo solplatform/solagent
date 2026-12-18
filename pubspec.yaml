@@ -64,6 +64,7 @@ dev_dependencies:
    mocktail: ^1.0.4
    integration_test:
      sdk: flutter
+   flutter_launcher_icons: ^0.14.0
 
 flutter:
   generate: true

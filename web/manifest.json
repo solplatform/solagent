@@ -1,11 +1,11 @@
 {
-    "name": "sol_agent",
-    "short_name": "sol_agent",
+    "name": "SolAgent",
+    "short_name": "SolAgent",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0a0e27",
+    "theme_color": "#1a237e",
+    "description": "SolAgent — Universal RAG agent with your LLM keys.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
