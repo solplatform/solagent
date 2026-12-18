@@ -47,6 +47,9 @@ class InstallerStepExecutor {
   final LlmFixService llmFixService;
   final CommandPreparer commandPreparer;
 
+  /// Загрузчик сохранённого контекста исследования среды (ServerResearchStore).
+  final Future<String> Function()? researchContextLoader;
+
   final Map<int, Map<String, int>> _retryCounts = {};
   final Map<int, Set<String>> _triedCommands = {};
   final Set<int> _fixedSteps = {};
@@ -57,6 +60,7 @@ class InstallerStepExecutor {
     required this.parameters,
     required this.llmFixService,
     CommandPreparer? commandPreparer,
+    this.researchContextLoader,
   }) : commandPreparer = commandPreparer ?? CommandPreparer();
 
   void resetRetryCounts() => _retryCounts.clear();
@@ -357,12 +361,27 @@ class InstallerStepExecutor {
       return false;
     }
 
-    // Диагностика окружения (кто мы, sudo, права на пути из команды) —
-    // чтобы LLM видел реальную причину, а не только текст ошибки.
-    final diagnostics = await FailureDiagnostics(runner).collect(
+    // Диагностика окружения (кто мы, sudo, права на пути из команды) +
+    // сохранённый результат исследования среды (ServerResearchStore) —
+    // чтобы LLM видел реальную картину сервера, а не только текст ошибки.
+    final baseDiagnostics = await FailureDiagnostics(runner).collect(
       command: command,
       output: output,
     );
+    var diagnostics = baseDiagnostics;
+    if (researchContextLoader != null) {
+      try {
+        final stored = (await researchContextLoader!()).trim();
+        if (stored.isNotEmpty) {
+          diagnostics = '$baseDiagnostics\n\n$stored';
+        }
+      } catch (e) {
+        debugPrint('[Installer] research context load failed: $e');
+      }
+    }
+    if (diagnostics.length > 16000) {
+      diagnostics = '${diagnostics.substring(0, 16000)}\n... [truncated]';
+    }
     debugPrint('[Installer] diagnostics:\n$diagnostics');
     if (diagnostics.isNotEmpty) {
       hooks.onLog('Diagnostics:\n$diagnostics');

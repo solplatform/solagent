@@ -60,7 +60,7 @@ class FailureDiagnostics {
           .run(script.toString())
           .timeout(const Duration(seconds: 20));
       final text = '${result.stdout}${result.stderr}'.trim();
-      return text.length > 2500 ? '${text.substring(0, 2500)}...' : text;
+      return text.length > 6000 ? '${text.substring(0, 6000)}...' : text;
     } catch (e) {
       return 'diagnostics error: $e';
     }

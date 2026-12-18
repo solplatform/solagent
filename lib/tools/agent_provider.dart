@@ -22,6 +22,7 @@ import '../../ssh/ssh_client_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../prompts/agent_prompts.dart';
 import 'agent_event.dart';
+import 'agent_mode.dart';
 import 'hitl_manager.dart';
 import 'tool.dart';
 import 'tool_executor.dart';
@@ -98,7 +99,14 @@ class AgentProvider {
   final TrajectoryLogger _trajectoryLogger;
   final HitlConfirmCallback? _hitlCallback;
   final UserInputCallback? _userInputCallback;
-  final int maxIterations;
+
+  /// Режим работы агента (consultant / research / diagnostics).
+  final AgentMode mode;
+  final int? _maxIterationsOverride;
+
+  /// Максимальное число итераций агентного цикла (по умолчанию — по режиму).
+  int get maxIterations => _maxIterationsOverride ?? mode.defaultMaxIterations;
+
   final bool _ragEnabled;
 
   AgentProvider({
@@ -110,7 +118,8 @@ class AgentProvider {
     TrajectoryLogger? trajectoryLogger,
     HitlConfirmCallback? hitlCallback,
     UserInputCallback? userInputCallback,
-    this.maxIterations = 5,
+    this.mode = AgentMode.consultant,
+    int? maxIterations,
     bool ragEnabled = true,
   })  : _chatService = chatService,
         _sshService = sshService,
@@ -120,6 +129,7 @@ class AgentProvider {
         _trajectoryLogger = trajectoryLogger ?? TrajectoryLogger(),
         _hitlCallback = hitlCallback,
         _userInputCallback = userInputCallback,
+        _maxIterationsOverride = maxIterations,
         _ragEnabled = ragEnabled;
 
   /// Главная точка входа: обработать вопрос пользователя (headless-путь).
@@ -162,6 +172,8 @@ class AgentProvider {
     String? attachmentId,
     String? mimeType,
     String? systemPromptOverride,
+    List<Map<String, dynamic>>? history,
+    String? environmentContext,
   }) async {
     return _processQuestionInternal(
       question,
@@ -175,6 +187,8 @@ class AgentProvider {
       attachmentId: attachmentId,
       mimeType: mimeType,
       systemPromptOverride: systemPromptOverride,
+      history: history,
+      environmentContext: environmentContext,
     );
   }
 
@@ -191,19 +205,41 @@ class AgentProvider {
     String? attachmentId,
     String? mimeType,
     String? systemPromptOverride,
+    List<Map<String, dynamic>>? history,
+    String? environmentContext,
   }) async {
     final stopwatch = Stopwatch()..start();
     final domainValue = domain ?? '';
 
-    // System prompt for agent — выбираем в зависимости от RAG или используем override
-    final systemPrompt = systemPromptOverride ?? (_ragEnabled
-        ? AgentPrompts.systemPrompt
-        : AgentPrompts.systemPromptNoRag);
+    // System prompt: override -> промпт по режиму; факты среды (если есть) идут
+    // отдельным блоком, чтобы модель сразу видела базовую разведку.
+    final basePrompt = systemPromptOverride ?? _systemPromptForMode();
+    var envBlock = (environmentContext ?? '').trim();
+    if (envBlock.contains('stale="true"')) {
+      envBlock = '$envBlock\n\n'
+          'NOTE: environment facts or reports above are marked stale="true" — '
+          'they may be outdated. Re-verify the relevant facts with tools '
+          '(run_command, systemctl_status, get_logs, check_ports, ...) before '
+          'relying on them.';
+    }
+    final systemPrompt =
+        envBlock.isEmpty ? basePrompt : '$basePrompt\n\n$envBlock';
 
-    // История сообщений: system + user
+    // История сообщений: system + предыдущие ходы + текущий user
     final messages = <Map<String, dynamic>>[
       {'role': 'system', 'content': systemPrompt},
     ];
+    if (history != null) {
+      for (final msg in history) {
+        final role = msg['role'] as String?;
+        final content = msg['content'] as String?;
+        if ((role == 'user' || role == 'assistant') &&
+            content != null &&
+            content.trim().isNotEmpty) {
+          messages.add({'role': role, 'content': content});
+        }
+      }
+    }
 
     // Используем MessageBuilder для формирования user message с attachment
     final providerId = _profile.providerId;
@@ -216,15 +252,13 @@ class AgentProvider {
     int iteration = 0;
     bool sshConnected = false;
 
-    // Loop breaker: любые 2 ошибки инструментов подряд → принудительная остановка.
-    // Не зависит от имени tool или аргументов — если два tool call вернули ошибку
-    // (success == false) — цикл прерывается без вызова LLM.
+    // Loop breaker: считаем только инфраструктурные ошибки (SSH/транспорт,
+    // exitCode == null). Non-zero exit команды — это факт, а не сбой сервиса.
     int consecutiveErrorCount = 0;
-    const maxConsecutiveErrors = 2;
+    const maxConsecutiveErrors = 3;
 
-    // Loop breaker: отслеживание повторяющихся tool calls (успешных).
-    // Если LLM вызывает тот же tool с теми же аргументами повторно — это loop.
-    final Set<String> calledTools = {};
+    // Счётчик одинаковых tool call (защита от зацикливания без жёсткого стопа).
+    final Map<String, int> toolCallCounts = {};
 
     // Если есть SSH-сервис — подключаемся при первом tool call
     SshClientService? effectiveSshService;
@@ -252,8 +286,12 @@ class AgentProvider {
     while (iteration < maxIterations) {
       iteration++;
 
-      // На первой итерации — принудительный RAG для вопросов о знаниях
-      if (_ragEnabled && iteration == 1 && isKnowledgeQuestion(question)) {
+      // На первой итерации — принудительный RAG только в обычном чате.
+      // В режимах research/diagnostics модель сама решает, когда звать RAG.
+      if (_ragEnabled &&
+          mode == AgentMode.consultant &&
+          iteration == 1 &&
+          isKnowledgeQuestion(question)) {
         // Берём домен из ActiveDomainStore, а не из аргумента (который может быть "")
         String? activeDomainId;
         try {
@@ -291,9 +329,7 @@ class AgentProvider {
           debugPrint(
             '[Agent] Forced retrieve_knowledge skipped: no active domain',
           );
-          continue;
-        }
-
+        } else {
         String activeDomainValue = '';
         try {
           final domain = await DomainStore().getById(activeDomainId);
@@ -330,8 +366,7 @@ class AgentProvider {
         debugPrint(
           '[Agent] Forced retrieve_knowledge on iteration 1: domain="$activeDomainValue" success=${ragResult.success}',
         );
-        // Продолжаем цикл — LLM увидит chunks
-        continue;
+        }
       }
 
       debugPrint('\n========== ITERATION $iteration / $maxIterations ==========');
@@ -383,25 +418,32 @@ class AgentProvider {
         for (final toolCall in response.toolCalls) {
           debugPrint('  [Agent] Tool call: ${toolCall.name}(${toolCall.arguments})');
 
-          // Loop breaker: повторяющийся tool call с теми же аргументами
+          // Повторный вызов с теми же аргументами не запрещаем (состояние
+          // могло измениться). После 3 повторов возвращаем модели пояснение,
+          // не выполняя команду, чтобы не зацикливаться.
           final callKey = '${toolCall.name}::${_argsHash(toolCall.arguments)}';
-          if (calledTools.contains(callKey)) {
-            debugPrint(
-              '[Agent] LOOP BREAKER TRIGGERED: repeated tool call ${toolCall.name}(${toolCall.arguments})',
-            );
-            final localizedError =
-                'Инструмент `${toolCall.name}` уже вызывался с такими аргументами. Сервис временно недоступен, попробуйте позже.';
-            if (onEvent != null) {
-              onEvent(ErrorEvent(message: localizedError));
-            }
-            return AgentResult(
-              finalAnswer: localizedError,
-              toolCallResults: toolCallResults,
-              iterations: iteration,
-              duration: stopwatch.elapsed,
-            );
+          final callCount = (toolCallCounts[callKey] ?? 0) + 1;
+          toolCallCounts[callKey] = callCount;
+          if (callCount > 3) {
+            final repeatedError =
+                'Identical call ${toolCall.name}(${toolCall.arguments}) was already executed ${callCount - 1} times. Change the approach or conclude.';
+            debugPrint('[Agent] Repeat limit hit: $repeatedError');
+            final toolCallId = _ensureToolCallId(toolCall.id);
+            messages.add({
+              'role': 'assistant',
+              'function_call': {
+                'id': toolCallId,
+                'name': toolCall.name,
+                'arguments': toolCall.arguments,
+              },
+            });
+            messages.add({
+              'role': 'function',
+              'name': toolCall.name,
+              'content': jsonEncode({'error': repeatedError}),
+            });
+            continue;
           }
-          calledTools.add(callKey);
 
           // Отправляем событие вызова tool
           if (onEvent != null) {
@@ -413,35 +455,39 @@ class AgentProvider {
 
           // Подключаем SSH при первом tool call если нужно
           if (effectiveSshService != null && !sshConnected) {
-            try {
-              await effectiveSshService.connect(
-                profile!,
-                privateKeyPem!,
-                onUnknownHostKey: onUnknownHostKey!,
-                onHostKeyMismatch: onHostKeyMismatch,
-              );
+            if (effectiveSshService.state == SshConnectionState.connected) {
               sshConnected = true;
-            } on SshConnectionException catch (e) {
-              if (onEvent != null) {
-                onEvent(ErrorEvent(message: e.rawMessage ?? 'SSH connection failed'));
+            } else {
+              try {
+                await effectiveSshService.connect(
+                  profile!,
+                  privateKeyPem!,
+                  onUnknownHostKey: onUnknownHostKey!,
+                  onHostKeyMismatch: onHostKeyMismatch,
+                );
+                sshConnected = true;
+              } on SshConnectionException catch (e) {
+                if (onEvent != null) {
+                  onEvent(ErrorEvent(message: e.rawMessage ?? 'SSH connection failed'));
+                }
+                // Не продолжаем цикл при ошибке подключения
+                return AgentResult(
+                  finalAnswer: 'Ошибка подключения SSH: ${e.rawMessage}',
+                  toolCallResults: toolCallResults,
+                  iterations: iteration,
+                  duration: stopwatch.elapsed,
+                );
+              } on Exception catch (e) {
+                if (onEvent != null) {
+                  onEvent(ErrorEvent(message: 'SSH connection failed: $e'));
+                }
+                return AgentResult(
+                  finalAnswer: 'Ошибка подключения SSH: $e',
+                  toolCallResults: toolCallResults,
+                  iterations: iteration,
+                  duration: stopwatch.elapsed,
+                );
               }
-              // Не продолжаем цикл при ошибке подключения
-              return AgentResult(
-                finalAnswer: 'Ошибка подключения SSH: ${e.rawMessage}',
-                toolCallResults: toolCallResults,
-                iterations: iteration,
-                duration: stopwatch.elapsed,
-              );
-            } on Exception catch (e) {
-              if (onEvent != null) {
-                onEvent(ErrorEvent(message: 'SSH connection failed: $e'));
-              }
-              return AgentResult(
-                finalAnswer: 'Ошибка подключения SSH: $e',
-                toolCallResults: toolCallResults,
-                iterations: iteration,
-                duration: stopwatch.elapsed,
-              );
             }
           }
 
@@ -453,26 +499,16 @@ class AgentProvider {
             );
             toolCallResults.add(ragResult);
 
-            // retrieve_knowledge error — стоп НЕМЕДЛЕННО, не даём LLM вызывать другие tools
+            // Ошибка RAG не фатальна: возвращаем её модели как результат
+            // инструмента, чтобы она могла продолжить по фактам с сервера.
             if (!ragResult.success) {
               debugPrint(
-                '[Agent] RAG error — immediate stop: ${ragResult.error ?? ragResult.output}',
+                '[Agent] RAG error (continuing with server facts): '
+                '${ragResult.error ?? ragResult.output}',
               );
-              final localizedError =
-                  'База знаний (RAG) временно недоступна (ошибка: ${ragResult.error ?? ragResult.output}). Попробуйте позже или проверьте бэкенд.';
-              debugPrint('[Agent] Returning RAG error answer: $localizedError');
-              if (onEvent != null) {
-                onEvent(ErrorEvent(message: localizedError));
-              }
-              return AgentResult(
-                finalAnswer: localizedError,
-                toolCallResults: toolCallResults,
-                iterations: iteration,
-                duration: stopwatch.elapsed,
-              );
+            } else {
+              consecutiveErrorCount = 0;
             }
-            // Успешный RAG — сбрасываем счётчик ошибок
-            consecutiveErrorCount = 0;
 
             // Добавляем результат в историю
             // GigaChat-3 требует: assistant message с function_call, потом function result
@@ -490,9 +526,9 @@ class AgentProvider {
               'role': 'function',
               'name': toolCall.name,
               'content': jsonEncode({
-                'result': ragResult.success
-                    ? ragResult.output
-                    : 'Error: ${ragResult.error ?? "unknown"}',
+                'result': ragResult.success ? ragResult.output : '',
+                if (!ragResult.success)
+                  'error': ragResult.error ?? ragResult.output,
               }),
             });
             continue;
@@ -511,28 +547,8 @@ class AgentProvider {
             );
             toolCallResults.add(errResult);
 
-            // Loop breaker для неизвестного tool
-            if (errResult.error != null) {
-              consecutiveErrorCount++;
-              if (consecutiveErrorCount >= maxConsecutiveErrors) {
-                debugPrint(
-                  '[Agent] LOOP BREAKER TRIGGERED: $maxConsecutiveErrors consecutive tool errors',
-                );
-                final localizedError =
-                    'Сервис временно недоступен (ошибка: ${errResult.error}). Попробуйте позже.';
-                if (onEvent != null) {
-                  onEvent(ErrorEvent(message: localizedError));
-                }
-                return AgentResult(
-                  finalAnswer: localizedError,
-                  toolCallResults: toolCallResults,
-                  iterations: iteration,
-                  duration: stopwatch.elapsed,
-                );
-              }
-            } else {
-              consecutiveErrorCount = 0;
-            }
+            // Неизвестный инструмент — возвращаем ошибку модели, не рушим цикл.
+            debugPrint('[Agent] Unknown tool requested: ${toolCall.name}');
             // GigaChat-3 требует: assistant message с function_call, потом function result
             final toolCallId = _ensureToolCallId(toolCall.id);
             messages.add({
@@ -635,18 +651,19 @@ class AgentProvider {
           );
           toolCallResults.add(result);
 
-          // Loop breaker: любые 2 ошибки подряд → стоп
-          if (!result.success) {
+          // Loop breaker: считаем только инфраструктурные ошибки (exitCode == null).
+          // Non-zero exit команды — это факт (файла/юнита нет), а не сбой сервиса.
+          if (!result.success && result.exitCode == null) {
             consecutiveErrorCount++;
             debugPrint(
-              '[Agent] Loop breaker: consecutive errors=$consecutiveErrorCount (max=$maxConsecutiveErrors)',
+              '[Agent] Loop breaker: consecutive infra errors=$consecutiveErrorCount (max=$maxConsecutiveErrors)',
             );
             if (consecutiveErrorCount >= maxConsecutiveErrors) {
               debugPrint(
-                '[Agent] LOOP BREAKER TRIGGERED: $maxConsecutiveErrors consecutive tool errors',
+                '[Agent] LOOP BREAKER TRIGGERED: $maxConsecutiveErrors consecutive infra errors',
               );
               final localizedError =
-                  'Сервис временно недоступен (ошибка: ${result.error ?? result.output}). Попробуйте позже.';
+                  'SSH/транспорт недоступен (ошибка: ${result.error ?? result.output}). Попробуйте позже.';
               debugPrint('[Agent] Returning loop breaker answer: $localizedError');
               if (onEvent != null) {
                 onEvent(ErrorEvent(message: localizedError));
@@ -685,11 +702,18 @@ class AgentProvider {
               'arguments': toolCall.arguments,
             },
           });
-          // Добавляем результат в историю (GigaChat-3 требует JSON-строку)
+          // Добавляем результат в историю (GigaChat-3 требует JSON-строку).
+          // ВАЖНО: передаём exitCode и stderr — без них модель не видит,
+          // что команда упала, и не может строить гипотезы.
           messages.add({
             'role': 'function',
             'name': toolCall.name,
-            'content': jsonEncode({'result': toolExecResult.output}),
+            'content': jsonEncode({
+              'result': _truncateToolOutput(toolExecResult.output),
+              'stderr': _truncateToolOutput(toolExecResult.error ?? ''),
+              'exitCode': toolExecResult.exitCode,
+              'success': toolExecResult.success,
+            }),
           });
         }
 
@@ -769,6 +793,30 @@ class AgentProvider {
   }
 
 
+
+  /// Выбрать системный промпт по режиму (если не передан override).
+  String _systemPromptForMode() {
+    switch (mode) {
+      case AgentMode.research:
+        return AgentPrompts.researchPrompt;
+      case AgentMode.diagnostics:
+        return AgentPrompts.diagnosticsPrompt;
+      case AgentMode.consultant:
+        return _ragEnabled
+            ? AgentPrompts.systemPrompt
+            : AgentPrompts.systemPromptNoRag;
+    }
+  }
+
+  /// Обрезать длинный вывод инструмента (голова + хвост), чтобы не раздувать контекст.
+  static String _truncateToolOutput(String value, {int maxLength = 40000}) {
+    if (value.length <= maxLength) return value;
+    final head = maxLength ~/ 2;
+    final tail = maxLength - head;
+    final omitted = value.length - maxLength;
+    return '${value.substring(0, head)}\n... [$omitted chars omitted] ...\n'
+        '${value.substring(value.length - tail)}';
+  }
 
   /// Формируем tools для function-calling (OpenAI-совместимый формат)
   ///

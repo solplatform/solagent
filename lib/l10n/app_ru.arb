@@ -471,7 +471,7 @@
   "@bootstrapPasswordLabel": {
     "description": "Метка поля пароля для bootstrap"
   },
-  "bootstrapPasswordHint": "Пароль для SSH-аутентификации",
+  "bootstrapPasswordHint": "Пароль для SSH-аутентификации (пусто — использовать локальный SSH-ключ ~/.ssh/id_*)",
   "@bootstrapPasswordHint": {
     "description": "Подсказка поля пароля для bootstrap"
   },
@@ -503,7 +503,7 @@
   "@bootstrapVerifyFailedMessage": {
     "description": "Сообщение об ошибке проверки ключа для bootstrap"
   },
-  "bootstrapPasswordRequired": "Введите пароль сервера для продолжения",
+  "bootstrapPasswordRequired": "Введите пароль сервера или добавьте локальный SSH-ключ (~/.ssh/id_*)",
   "@bootstrapPasswordRequired": {
     "description": "Ошибка когда пароль пуст для bootstrap"
   },
@@ -514,6 +514,26 @@
   "bootstrapServerNoPasswordAuth": "Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа.",
   "@bootstrapServerNoPasswordAuth": {
     "description": "Сообщение когда на сервере PasswordAuthentication no"
+  },
+  "bootstrapHelpTooltip": "Почему не удаётся установить ключ",
+  "@bootstrapHelpTooltip": {
+    "description": "Подсказка для иконки (i) со справкой по установке ключа"
+  },
+  "bootstrapHelpTitle": "Установка ключа: почему не проходит",
+  "@bootstrapHelpTitle": {
+    "description": "Заголовок диалога-справки по установке ключа"
+  },
+  "bootstrapHelpClose": "Понятно",
+  "@bootstrapHelpClose": {
+    "description": "Кнопка закрытия диалога-справки"
+  },
+  "bootstrapAuthFailedHint": "Частая причина — пароль пользователя заблокирован после переустановки сервера. Подробнее — по значку ⓘ.",
+  "@bootstrapAuthFailedHint": {
+    "description": "Короткая подсказка при ошибке аутентификации bootstrap"
+  },
+  "bootstrapHelpBody": "Пароль нужен только для первого входа, чтобы дописать ключ приложения в ~/.ssh/authorized_keys.\n\nСамая частая причина ошибки пароля (SSHAuthFailError / All authentication methods failed):\n• Пароль пользователя заблокирован после переустановки сервера/VM — на сервере команда passwd -S <user> покажет статус L. Разблокировать: sudo passwd -u <user> (пароль остаётся прежним).\n• Пароль не задан: sudo passwd <user>.\n• Неверный логин: проверьте имя пользователя (на свежей VM Yandex Cloud это часто ubuntu или yc-user, а не serj).\n• Вход по паролю/PAM запрещён: на сервере нужно KbdInteractiveAuthentication yes или PasswordAuthentication yes (drop-in /etc/ssh/sshd_config.d/99-solagent.conf), затем sudo sshd -t && sudo systemctl restart ssh.\n\nСервер с OpenSSH 10.2 обычно не предлагает метод password — приложение само использует keyboard-interactive (PAM). Это нормально.\n\nЕсли пароля нет, но с компьютера вы заходите по SSH-ключу (desktop Linux/macOS/Windows): оставьте поле пароля пустым — приложение попробует локальные ключи ~/.ssh/id_*.\n\nAndroid/iOS: локальных ~/.ssh нет. Если пароля нет — задайте пароль (sudo passwd <user>) или добавьте публичный ключ приложения в ~/.ssh/authorized_keys (меню профиля → «Публичный ключ»).\n\nПроверка с компьютера:\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive <user>@<host> true",
+  "@bootstrapHelpBody": {
+    "description": "Текст справки: причины ошибок bootstrap и как исправить"
   },
   "reinstallKeyMenuItem": "Переустановить ключ",
   "@reinstallKeyMenuItem": {

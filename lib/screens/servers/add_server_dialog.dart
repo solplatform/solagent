@@ -6,6 +6,7 @@ import '../../ssh/key_generator.dart';
 import '../../ssh/key_storage.dart';
 import '../../ssh/ssh_session_password_cache.dart';
 import '../../models/server_profile.dart';
+import 'bootstrap_help_dialog.dart';
 
 /// Результат заполнения диалога добавления сервера
 class AddServerResult {
@@ -180,9 +181,19 @@ class _AddServerDialogState extends State<AddServerDialog> {
             _textField(
               controller: _passwordCtrl, labelText: l10n.bootstrapPasswordLabel,
               hintText: l10n.bootstrapPasswordHint, obscure: !_passwordVisible,
-              suffixIcon: IconButton(
-                icon: Icon(_passwordVisible ? Icons.visibility : Icons.visibility_off, size: 20),
-                onPressed: () => setState(() => _passwordVisible = !_passwordVisible),
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.bootstrapHelpTooltip,
+                    icon: const Icon(Icons.info_outline, size: 20),
+                    onPressed: () => showBootstrapHelpDialog(context),
+                  ),
+                  IconButton(
+                    icon: Icon(_passwordVisible ? Icons.visibility : Icons.visibility_off, size: 20),
+                    onPressed: () => setState(() => _passwordVisible = !_passwordVisible),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),

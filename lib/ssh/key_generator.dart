@@ -44,6 +44,23 @@ class SshKeyGenerator {
     );
   }
 
+  /// Собрать строку формата `authorized_keys` из приватного ключа в PEM.
+  ///
+  /// Нужно, чтобы показать/скопировать публичный ключ существующего профиля
+  /// (например, чтобы вручную добавить его в `~/.ssh/authorized_keys`).
+  static String publicKeyAuthorizedKeysFromPem(
+    String pem, {
+    String comment = 'solagent@local',
+  }) {
+    final pairs = SSHKeyPair.fromPem(pem);
+    if (pairs.isEmpty) {
+      throw const FormatException('SSHKeyPair.fromPem returned no keys');
+    }
+    final pair = pairs.first;
+    final blob = pair.toPublicKey().encode();
+    return '${pair.type} ${base64Encode(blob)} $comment';
+  }
+
   static String _formatSshPublicKey(Uint8List publicKey, String comment) {
     final typeBytes = _encodeString('ssh-ed25519');
     final keyLenBytes = _encodeLength(publicKey.length);

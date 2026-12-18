@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'host_key_store.dart';
 import 'key_storage.dart';
+import 'local_ssh_keys_loader.dart';
 import 'ssh_dns_resolver.dart';
 import 'ssh_bootstrap_result.dart';
 import 'ssh_errors.dart';
@@ -39,21 +40,72 @@ class SshBootstrapService {
     required String deviceId,
   }) async {
     try {
-      // Шаг 1: подключаемся по паролю (dartssh2) и идемпотентно пишем ключ
-      debugPrint('[Bootstrap] Step 1: install public key via password auth...');
-      final installResult = await _installKeyViaPassword(
-        profile: profile,
-        password: password,
-        publicKey: publicKeyAuthorizedKeys,
-        deviceId: deviceId,
-      );
+      SshBootstrapResult? installResult;
 
-      if (!installResult.success) {
-        debugPrint(
-          '[Bootstrap] Step 1 FAILED: code=${installResult.errorCode} '
-          'message=${installResult.errorMessage}',
+      // Шаг 1a: подключаемся по паролю (dartssh2) и идемпотентно пишем ключ
+      if (password.isNotEmpty) {
+        debugPrint('[Bootstrap] Step 1a: install public key via password auth...');
+        installResult = await _installKeyViaPassword(
+          profile: profile,
+          password: password,
+          publicKey: publicKeyAuthorizedKeys,
+          deviceId: deviceId,
         );
-        return installResult;
+        if (installResult.success) {
+          debugPrint('[Bootstrap] password install SUCCESS');
+        } else {
+          debugPrint(
+            '[Bootstrap] Step 1a FAILED: code=${installResult.errorCode} '
+            'message=${installResult.errorMessage}',
+          );
+        }
+      } else {
+        debugPrint('[Bootstrap] Step 1a skipped: password is empty');
+      }
+
+      // Шаг 1b: fallback на локальные SSH-ключи пользователя (~/.ssh/id_*),
+      // если пароль не задан или сервер его отклонил (вход по ключу без пароля).
+      final needLocalKeys = installResult == null ||
+          installResult.errorCode == SshErrorCode.bootstrapAuthFailed;
+      if (needLocalKeys) {
+        final localKeys = await LocalSshKeysLoader.load();
+        if (localKeys.isNotEmpty) {
+          debugPrint(
+            '[Bootstrap] Step 1b: install public key via local SSH keys '
+            '(${localKeys.length} pair(s))...',
+          );
+          final localResult = await _installKeyViaLocalKeys(
+            profile: profile,
+            keyPairs: localKeys,
+            publicKey: publicKeyAuthorizedKeys,
+            deviceId: deviceId,
+          );
+          if (localResult.success) {
+            installResult = localResult;
+          } else {
+            debugPrint(
+              '[Bootstrap] Step 1b FAILED: code=${localResult.errorCode} '
+              'message=${localResult.errorMessage}',
+            );
+            installResult ??= localResult;
+          }
+        } else {
+          debugPrint('[Bootstrap] Step 1b skipped: no usable local SSH keys');
+        }
+      }
+
+      if (installResult == null || !installResult.success) {
+        final failure = installResult ??
+            SshBootstrapResult.failure(
+              code: SshErrorCode.passwordRequired,
+              message: 'Введите пароль сервера или добавьте локальный SSH-ключ '
+                  '(~/.ssh/id_*) — вход по паролю не выполнялся.',
+            );
+        debugPrint(
+          '[Bootstrap] Step 1 FAILED: code=${failure.errorCode} '
+          'message=${failure.errorMessage}',
+        );
+        return failure;
       }
 
       // Шаг 2: проверяем подключение по ключу
@@ -133,30 +185,15 @@ class SshBootstrapService {
       client = await _connectWithPassword(profile, password);
       debugPrint('[Bootstrap] password auth OK, installing key...');
 
-      final result = await _execCommand(client, remoteCommand);
-      final stdout = result.stdout.trim();
-      final stderr = result.stderr.trim();
-      final exitCode = result.exitCode ?? 0;
-      debugPrint(
-        '[Bootstrap] remote install exitCode=$exitCode '
-        'stdout=$stdout stderr=$stderr',
-      );
-
-      if (exitCode != 0) {
-        return SshBootstrapResult.failure(
-          code: SshErrorCode.bootstrapFailed,
-          message: 'Не удалось записать authorized_keys (exitCode=$exitCode): '
-              '${_truncate(stderr.isNotEmpty ? stderr : stdout)}',
-        );
-      }
-
-      debugPrint('[Bootstrap] key install SUCCESS');
-      return SshBootstrapResult.success();
+      final install = await _runRemoteInstall(client, remoteCommand);
+      if (install.success) debugPrint('[Bootstrap] key install SUCCESS');
+      return install;
     } catch (e) {
       final failure = classifyBootstrapError(
         e,
         host: profile.host,
         port: profile.port,
+        username: profile.username,
       );
       debugPrint(
         '[Bootstrap] key install FAILED: code=${failure.errorCode} '
@@ -168,6 +205,127 @@ class SshBootstrapService {
         client?.close();
       } catch (_) {}
     }
+  }
+
+  /// Выполнить удалённую команду установки ключа и вернуть результат.
+  Future<SshBootstrapResult> _runRemoteInstall(
+    SSHClient client,
+    String remoteCommand,
+  ) async {
+    final result = await _execCommand(client, remoteCommand);
+    final stdout = result.stdout.trim();
+    final stderr = result.stderr.trim();
+    final exitCode = result.exitCode ?? 0;
+    debugPrint(
+      '[Bootstrap] remote install exitCode=$exitCode '
+      'stdout=$stdout stderr=$stderr',
+    );
+
+    if (exitCode != 0) {
+      return SshBootstrapResult.failure(
+        code: SshErrorCode.bootstrapFailed,
+        message: 'Не удалось записать authorized_keys (exitCode=$exitCode): '
+            '${_truncate(stderr.isNotEmpty ? stderr : stdout)}',
+      );
+    }
+    return SshBootstrapResult.success();
+  }
+
+  /// Установить публичный ключ, подключившись локальным SSH-ключом
+  /// пользователя (`~/.ssh/id_*`) — когда пароля на сервере нет.
+  Future<SshBootstrapResult> _installKeyViaLocalKeys({
+    required ServerProfile profile,
+    required List<SSHKeyPair> keyPairs,
+    required String publicKey,
+    required String deviceId,
+  }) async {
+    debugPrint(
+      '[Bootstrap] _installKeyViaLocalKeys START user=${profile.username} '
+      'host=${profile.host} port=${profile.port}',
+    );
+
+    final trimmedKey = publicKey.trim();
+    if (!_isValidPublicKey(trimmedKey)) {
+      debugPrint('[Bootstrap] Invalid public key format');
+      return SshBootstrapResult.failure(
+        code: SshErrorCode.bootstrapFailed,
+        message: 'Некорректный формат публичного ключа',
+      );
+    }
+
+    final comment = _extractComment(trimmedKey, deviceId);
+    final remoteCommand = buildAuthorizedKeysCommand(
+      publicKey: trimmedKey,
+      comment: comment,
+    );
+
+    SSHClient? client;
+    try {
+      final resolved = await resolveHost(profile.host);
+      debugPrint('[Bootstrap] Resolved to ${resolved.address.address}');
+      final socket = await SSHSocket.connect(
+        resolved.address.address,
+        profile.port,
+        timeout: const Duration(seconds: 15),
+      );
+      client = SSHClient(
+        socket,
+        username: profile.username,
+        identities: [...keyPairs],
+        printDebug: (msg) => debugPrint('[Bootstrap-SSH-local] $msg'),
+        onVerifyHostKey: (type, fingerprint) =>
+            _onVerifyHostKey(profile, type, fingerprint),
+      );
+      await client.authenticated;
+      debugPrint('[Bootstrap] local key auth OK, installing key...');
+
+      final install = await _runRemoteInstall(client, remoteCommand);
+      if (install.success) {
+        debugPrint('[Bootstrap] key install (local key) SUCCESS');
+      }
+      return install;
+    } catch (e) {
+      final failure = classifyBootstrapError(
+        e,
+        host: profile.host,
+        port: profile.port,
+        username: profile.username,
+      );
+      debugPrint(
+        '[Bootstrap] local key install FAILED: code=${failure.errorCode} '
+        'message=${failure.errorMessage}',
+      );
+      return failure;
+    } finally {
+      try {
+        client?.close();
+      } catch (_) {}
+    }
+  }
+
+  /// Общая проверка host key для всех видов bootstrap-подключений:
+  /// логирует fingerprint и автоматически обновляет сохранённый ключ.
+  Future<bool> _onVerifyHostKey(
+    ServerProfile profile,
+    String type,
+    Uint8List fingerprint,
+  ) async {
+    final hostKeyStore = HostKeyStore();
+    final savedFingerprint =
+        await hostKeyStore.readHostKey(profile.host, profile.port);
+    final fp = base64Encode(fingerprint);
+    debugPrint(
+      '[Bootstrap] Host key $type fingerprint=$fp '
+      'host=${profile.host}:${profile.port}',
+    );
+    if (savedFingerprint != null && savedFingerprint != fp) {
+      debugPrint(
+        'Host key changed for ${profile.host}:${profile.port}: '
+        '$savedFingerprint -> $fp',
+      );
+    }
+    await hostKeyStore.saveHostKey(profile.host, profile.port, fp);
+    return true;
   }
 
   /// Подключиться к серверу по паролю через dartssh2 (pure Dart, без sshpass).
@@ -192,20 +350,11 @@ class SshBootstrapService {
       // отвечаем паролем на каждый промпт.
       onUserInfoRequest: (request) =>
           List.filled(request.prompts.length, password),
-      onVerifyHostKey: (type, fingerprint) async {
-        final hostKeyStore = HostKeyStore();
-        final savedFingerprint =
-            await hostKeyStore.readHostKey(profile.host, profile.port);
-        final fp = base64Encode(fingerprint);
-        if (savedFingerprint != null && savedFingerprint != fp) {
-          debugPrint(
-            'Host key changed for ${profile.host}:${profile.port}: '
-            '$savedFingerprint -> $fp',
-          );
-        }
-        await hostKeyStore.saveHostKey(profile.host, profile.port, fp);
-        return true;
-      },
+      // Показывает, какие методы аутентификации реально пробуются
+      // (password -> keyboard-interactive -> none) и что отвечает сервер.
+      printDebug: (msg) => debugPrint('[Bootstrap-SSH] $msg'),
+      onVerifyHostKey: (type, fingerprint) =>
+          _onVerifyHostKey(profile, type, fingerprint),
     );
     try {
       await client.authenticated;
@@ -314,20 +463,8 @@ class SshBootstrapService {
         socket,
         username: profile.username,
         identities: [...keyPairs],
-        onVerifyHostKey: (type, fingerprint) async {
-          final hostKeyStore = HostKeyStore();
-          final savedFingerprint =
-              await hostKeyStore.readHostKey(profile.host, profile.port);
-          final fp = base64Encode(fingerprint);
-          if (savedFingerprint != null && savedFingerprint != fp) {
-            debugPrint(
-              'Host key changed for ${profile.host}:${profile.port}: '
-              '$savedFingerprint -> $fp',
-            );
-          }
-          await hostKeyStore.saveHostKey(profile.host, profile.port, fp);
-          return true;
-        },
+        onVerifyHostKey: (type, fingerprint) =>
+            _onVerifyHostKey(profile, type, fingerprint),
       );
       await keyClient.authenticated;
       return SshBootstrapResult.success();
@@ -452,12 +589,18 @@ SshBootstrapResult classifyBootstrapError(
   Object error, {
   required String host,
   required int port,
+  String? username,
 }) {
   if (error is SSHAuthFailError) {
+    final user = (username == null || username.isEmpty) ? '<user>' : username;
     return SshBootstrapResult.failure(
       code: SshErrorCode.bootstrapAuthFailed,
-      message: 'Неверный пароль или запрещена аутентификация по паролю '
-          '(${error.toString()})',
+      message: 'Сервер отклонил пароль или не пустил пользователя «$user» '
+          '(${error.toString()}). Проверьте: пользователь существует и ему '
+          'задан пароль (на сервере: sudo passwd $user), вход по паролю/PAM '
+          'разрешён (PasswordAuthentication / KbdInteractiveAuthentication). '
+          'Проверка с ПК: ssh -o PubkeyAuthentication=no '
+          '-o PreferredAuthentications=keyboard-interactive $user@$host true',
     );
   }
   if (error is SshException) {

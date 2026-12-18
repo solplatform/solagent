@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain_ops/data/rag_documents_source.dart';
+import '../../../domain_ops/execution/environment_probe_service.dart';
 import '../../../domain_ops/execution/server_command_runner.dart';
+import '../../../data/server_research_store.dart';
 import '../../../domain_ops/logging/server_action_logger.dart';
 import '../../../models/domain.dart';
 import '../../../models/server_profile.dart';
@@ -207,6 +209,7 @@ class InstallerController extends ChangeNotifier {
     _isExecuting = true;
     _notify();
     try {
+      await _refreshEnvironmentFacts(runner);
       final isRoot = await _resolveIsRoot(runner);
       final executor = _executorFor(runner, currentPlan);
       final hooks = _buildHooks(step);
@@ -243,6 +246,24 @@ class InstallerController extends ChangeNotifier {
     return _isRoot;
   }
 
+  /// Обновить факты о среде перед выполнением шага (чтобы LLM-fix и
+  /// диагностика опирались на актуальное состояние сервера).
+  Future<void> _refreshEnvironmentFacts(ServerCommandRunner runner) async {
+    try {
+      final facts = await EnvironmentProbeService(runner).collect();
+      if (!facts.isEmpty) {
+        await ServerResearchStore().saveFacts(profile.id, facts);
+        debugPrint(
+          '[Installer] environment facts refreshed (${facts.sections.length} sections)',
+        );
+      } else if (facts.error.isNotEmpty) {
+        debugPrint('[Installer] environment probe error: ${facts.error}');
+      }
+    } catch (e) {
+      debugPrint('[Installer] environment facts refresh failed: $e');
+    }
+  }
+
   InstallerStepExecutor _executorFor(
     ServerCommandRunner runner,
     InstallerPlan plan,
@@ -259,6 +280,11 @@ class InstallerController extends ChangeNotifier {
       ),
       parameters: parameters,
       llmFixService: llmFixService,
+      researchContextLoader: () => ServerResearchStore().buildPromptContext(
+        profile.id,
+        maxFactsChars: 12000,
+        maxReportChars: 6000,
+      ),
     );
     _executorRunner = runner;
     _executor = executor;

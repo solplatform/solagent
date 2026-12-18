@@ -348,7 +348,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootstrapPasswordLabel => 'Server password';
 
   @override
-  String get bootstrapPasswordHint => 'Password for SSH authentication';
+  String get bootstrapPasswordHint => 'Password for SSH authentication (leave empty to use local SSH key ~/.ssh/id_*)';
 
   @override
   String get bootstrapInstallKeyCheckbox => 'Generate key and install on server';
@@ -372,13 +372,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootstrapVerifyFailedMessage => 'Key login verification failed. The key may not have been installed correctly.';
 
   @override
-  String get bootstrapPasswordRequired => 'Enter the server password to continue';
+  String get bootstrapPasswordRequired => 'Enter the server password or add a local SSH key (~/.ssh/id_*)';
 
   @override
   String get bootstrapRetryButton => 'Retry';
 
   @override
   String get bootstrapServerNoPasswordAuth => 'This server does not support password authentication. Use manual key installation instead.';
+
+  @override
+  String get bootstrapHelpTooltip => 'Why key installation fails';
+
+  @override
+  String get bootstrapHelpTitle => 'Key installation: why it fails';
+
+  @override
+  String get bootstrapHelpClose => 'Got it';
+
+  @override
+  String get bootstrapAuthFailedHint => 'Common cause: the user password is locked after a server reinstall. Tap ⓘ for details.';
+
+  @override
+  String get bootstrapHelpBody => 'A password is needed only for the first login to append the app key to ~/.ssh/authorized_keys.\n\nMost common cause of password failure (SSHAuthFailError / All authentication methods failed):\n• The user password is locked after server/VM reinstall — on the server passwd -S <user> shows status L. Unlock: sudo passwd -u <user> (the password stays the same).\n• No password is set: sudo passwd <user>.\n• Wrong username: check the actual user (on a fresh Yandex Cloud VM it is often ubuntu or yc-user, not serj).\n• Password/PAM login is disabled: the server needs KbdInteractiveAuthentication yes or PasswordAuthentication yes (drop-in /etc/ssh/sshd_config.d/99-solagent.conf), then sudo sshd -t && sudo systemctl restart ssh.\n\nOpenSSH 10.2 usually does not offer the password method — the app automatically uses keyboard-interactive (PAM). This is normal.\n\nIf there is no password but you log in by SSH key from a desktop (Linux/macOS/Windows): leave the password field empty — the app will try local keys ~/.ssh/id_*.\n\nAndroid/iOS: there is no local ~/.ssh. If there is no password — set one (sudo passwd <user>) or add the app public key to ~/.ssh/authorized_keys (profile menu → Public key).\n\nCheck from a computer:\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive <user>@<host> true';
 
   @override
   String get reinstallKeyMenuItem => 'Reinstall key';

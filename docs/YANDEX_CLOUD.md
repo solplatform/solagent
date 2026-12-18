@@ -67,6 +67,66 @@ ssh -v -o BatchMode=yes -o PreferredAuthentications=none \
 - Bootstrap не использует `sshpass`/`ssh`/`sh` на устройстве — всё на dartssh2 (pure Dart),
   поэтому работает на Android без установки чего-либо на телефон.
 
+### Если на сервере нет пароля (вход только по ключу)
+
+Бывает, что на свежей VM пользователь заходит только по SSH-ключу с ноутбука
+(пароль не задан). Тогда парольный bootstrap не сработает — но приложение умеет
+использовать **локальные ключи** с машины (`~/.ssh/id_ed25519`, `id_ecdsa`,
+`id_rsa`, а также остальные `~/.ssh/id_*` без `.pub`; только desktop —
+Linux/macOS/Windows):
+
+1. В диалоге «Добавить сервер» / «Переустановить ключ» **оставьте поле пароля
+   пустым** (или введите неверный пароль — при `bootstrapAuthFailed` будет
+   fallback).
+2. Bootstrap подключится локальным ключом (как обычный `ssh`), идемпотентно
+   допишет публичный ключ приложения в `~/.ssh/authorized_keys` и проверит вход
+   по новому ключу.
+
+В `debug.log` это видно как `[LocalSshKeys] loaded ...`,
+`[Bootstrap] Step 1b: install public key via local SSH keys`, затем
+`[Bootstrap] key install (local key) SUCCESS`.
+
+> В приложении есть кнопка-справка **ⓘ** (у поля пароля и в диалоге ошибки
+> bootstrap) — локализованный текст (RU/EN) со всеми причинами и командами
+> исправления (заблокированный пароль, отсутствие пользователя, PAM и т.д.).
+
+На Android/iOS локальных `~/.ssh` нет — там нужен либо пароль, либо ручной путь
+(добавить публичный ключ в `authorized_keys`).
+
+### Если `SSHAuthFailError(All authentication methods failed)` на свежем сервере
+
+Это сообщение означает: TCP/SSH-соединение установлено, dartssh2 попробовал
+`password` (OpenSSH 10.2 его не предлагает), затем `keyboard-interactive`
+(сервер прислал PAM-промпт `Password: `), отправил введённый пароль — и сервер
+его **отклонил**. Приложение тут ни при чём: отклонены учётные данные.
+
+Что проверить:
+
+1. **Логин и пароль.** На свежей VM Yandex Cloud пользователь может называться
+   `ubuntu`/`yc-user`, а не `serj`. В консоли Yandex Cloud:
+   ```bash
+   id <user>                       # пользователь существует?
+   sudo passwd <user>              # задать/сменить пароль (если не задан)
+   sudo sshd -T | grep -Ei 'passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication'
+   ```
+   Должно быть `passwordauthentication yes` или `kbdinteractiveauthentication yes`
+   (см. drop-in `99-solagent.conf` в §8.2).
+2. **Проверка с ноутбука** (интерактивный ввод пароля):
+   ```bash
+   ssh-keygen -f "$HOME/.ssh/known_hosts" -R 'sip.solplatform.pro'   # если переустанавливали VM
+   ssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive \
+     <user>@sip.solplatform.pro true
+   ```
+   Если не пускает — проблема в учётной записи/PAM, приложение не поможет.
+3. **Логи приложения.** В `debug.log` теперь видно, какие методы пробуются:
+   `[Bootstrap-SSH] _currentAuthMethod = SSHAuthMethod.password`,
+   `... SSHAuthMethod.keyboardInteractive`, `... SSHAuthMethod.none` и
+   `[Bootstrap] Host key ... fingerprint=...`.
+4. **Host key в консоли.** После переустановки VM сменился и host key: для
+   системного `ssh` удалите старую запись (`ssh-keygen -f "$HOME/.ssh/known_hosts"
+   -R 'sip.solplatform.pro'`). Приложению это не нужно — оно проверяет host key
+   через `HostKeyStore` и автоматически обновляет fingerprint при bootstrap.
+
 ## 5. После переустановки/пересоздания VM меняется host key
 
 - Приложение хранит fingerprint в `HostKeyStore`; при bootstrap и в `SshClientService.connect`

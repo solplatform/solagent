@@ -20,6 +20,8 @@ class Tool {
   /// Название инструмента для отображения в UI
   String get displayName {
     switch (name) {
+      case 'run_command':
+        return 'Команда на сервере';
       case 'read_file':
         return 'Прочитать файл';
       case 'write_file':
@@ -54,6 +56,7 @@ class Tool {
   /// Список всех доступных инструментов
   class ToolRegistry {
   static final List<Tool> all = [
+    runCommandTool,
     readFileTool,
     writeFileTool,
     systemctlStatusTool,
@@ -66,6 +69,31 @@ class Tool {
     logActionTool,
     readActionsLogTool,
   ];
+
+  /// Инструмент: выполнить shell-команду на сервере.
+  ///
+  /// Универсальный инструмент для исследования среды и диагностики.
+  /// По соглашению read-only пробы выполняются им же; НЕ помечен HITL,
+  /// чтобы не блокировать агентный цикл подтверждениями.
+  static final Tool runCommandTool = Tool(
+    name: 'run_command',
+    description: AgentPrompts.toolDescriptions['run_command']!,
+    parameters: {
+      'type': 'object',
+      'properties': {
+        'command': {
+          'type': 'string',
+          'description': 'Shell-команда для выполнения на сервере (неинтерактивная)',
+        },
+        'timeout_seconds': {
+          'type': 'integer',
+          'description': 'Максимальное время без вывода, сек (по умолчанию 60)',
+        },
+      },
+      'required': ['command'],
+    },
+    isDangerous: false,
+  );
 
   /// Инструмент: прочитать файл
   static final Tool readFileTool = Tool(
@@ -280,11 +308,11 @@ class Tool {
     isDangerous: false,
   );
 
-  /// Получить инструмент по имени
+  /// Получить инструмент по имени (null, если инструмент неизвестен).
   static Tool? byName(String name) {
-    return all.firstWhere(
-      (t) => t.name == name,
-      orElse: () => throw ArgumentError('Unknown tool: $name'),
-    );
+    for (final t in all) {
+      if (t.name == name) return t;
+    }
+    return null;
   }
 }

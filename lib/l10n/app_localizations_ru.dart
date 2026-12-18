@@ -348,7 +348,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bootstrapPasswordLabel => 'Пароль сервера';
 
   @override
-  String get bootstrapPasswordHint => 'Пароль для SSH-аутентификации';
+  String get bootstrapPasswordHint => 'Пароль для SSH-аутентификации (пусто — использовать локальный SSH-ключ ~/.ssh/id_*)';
 
   @override
   String get bootstrapInstallKeyCheckbox => 'Сгенерировать ключ и установить на сервер';
@@ -372,13 +372,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bootstrapVerifyFailedMessage => 'Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно.';
 
   @override
-  String get bootstrapPasswordRequired => 'Введите пароль сервера для продолжения';
+  String get bootstrapPasswordRequired => 'Введите пароль сервера или добавьте локальный SSH-ключ (~/.ssh/id_*)';
 
   @override
   String get bootstrapRetryButton => 'Повторить';
 
   @override
   String get bootstrapServerNoPasswordAuth => 'Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа.';
+
+  @override
+  String get bootstrapHelpTooltip => 'Почему не удаётся установить ключ';
+
+  @override
+  String get bootstrapHelpTitle => 'Установка ключа: почему не проходит';
+
+  @override
+  String get bootstrapHelpClose => 'Понятно';
+
+  @override
+  String get bootstrapAuthFailedHint => 'Частая причина — пароль пользователя заблокирован после переустановки сервера. Подробнее — по значку ⓘ.';
+
+  @override
+  String get bootstrapHelpBody => 'Пароль нужен только для первого входа, чтобы дописать ключ приложения в ~/.ssh/authorized_keys.\n\nСамая частая причина ошибки пароля (SSHAuthFailError / All authentication methods failed):\n• Пароль пользователя заблокирован после переустановки сервера/VM — на сервере команда passwd -S <user> покажет статус L. Разблокировать: sudo passwd -u <user> (пароль остаётся прежним).\n• Пароль не задан: sudo passwd <user>.\n• Неверный логин: проверьте имя пользователя (на свежей VM Yandex Cloud это часто ubuntu или yc-user, а не serj).\n• Вход по паролю/PAM запрещён: на сервере нужно KbdInteractiveAuthentication yes или PasswordAuthentication yes (drop-in /etc/ssh/sshd_config.d/99-solagent.conf), затем sudo sshd -t && sudo systemctl restart ssh.\n\nСервер с OpenSSH 10.2 обычно не предлагает метод password — приложение само использует keyboard-interactive (PAM). Это нормально.\n\nЕсли пароля нет, но с компьютера вы заходите по SSH-ключу (desktop Linux/macOS/Windows): оставьте поле пароля пустым — приложение попробует локальные ключи ~/.ssh/id_*.\n\nAndroid/iOS: локальных ~/.ssh нет. Если пароля нет — задайте пароль (sudo passwd <user>) или добавьте публичный ключ приложения в ~/.ssh/authorized_keys (меню профиля → «Публичный ключ»).\n\nПроверка с компьютера:\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive <user>@<host> true';
 
   @override
   String get reinstallKeyMenuItem => 'Переустановить ключ';

@@ -764,7 +764,7 @@ abstract class AppLocalizations {
   /// Password field hint for bootstrap
   ///
   /// In en, this message translates to:
-  /// **'Password for SSH authentication'**
+  /// **'Password for SSH authentication (leave empty to use local SSH key ~/.ssh/id_*)'**
   String get bootstrapPasswordHint;
 
   /// Checkbox label for bootstrap key installation
@@ -812,7 +812,7 @@ abstract class AppLocalizations {
   /// Error when password is empty for bootstrap
   ///
   /// In en, this message translates to:
-  /// **'Enter the server password to continue'**
+  /// **'Enter the server password or add a local SSH key (~/.ssh/id_*)'**
   String get bootstrapPasswordRequired;
 
   /// Retry button for bootstrap failure
@@ -826,6 +826,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This server does not support password authentication. Use manual key installation instead.'**
   String get bootstrapServerNoPasswordAuth;
+
+  /// Tooltip for the (i) bootstrap help icon
+  ///
+  /// In en, this message translates to:
+  /// **'Why key installation fails'**
+  String get bootstrapHelpTooltip;
+
+  /// Title of the bootstrap help dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Key installation: why it fails'**
+  String get bootstrapHelpTitle;
+
+  /// Close button of the bootstrap help dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get bootstrapHelpClose;
+
+  /// Short hint on bootstrap auth failure
+  ///
+  /// In en, this message translates to:
+  /// **'Common cause: the user password is locked after a server reinstall. Tap ⓘ for details.'**
+  String get bootstrapAuthFailedHint;
+
+  /// Help text: bootstrap failure causes and fixes
+  ///
+  /// In en, this message translates to:
+  /// **'A password is needed only for the first login to append the app key to ~/.ssh/authorized_keys.\n\nMost common cause of password failure (SSHAuthFailError / All authentication methods failed):\n• The user password is locked after server/VM reinstall — on the server passwd -S <user> shows status L. Unlock: sudo passwd -u <user> (the password stays the same).\n• No password is set: sudo passwd <user>.\n• Wrong username: check the actual user (on a fresh Yandex Cloud VM it is often ubuntu or yc-user, not serj).\n• Password/PAM login is disabled: the server needs KbdInteractiveAuthentication yes or PasswordAuthentication yes (drop-in /etc/ssh/sshd_config.d/99-solagent.conf), then sudo sshd -t && sudo systemctl restart ssh.\n\nOpenSSH 10.2 usually does not offer the password method — the app automatically uses keyboard-interactive (PAM). This is normal.\n\nIf there is no password but you log in by SSH key from a desktop (Linux/macOS/Windows): leave the password field empty — the app will try local keys ~/.ssh/id_*.\n\nAndroid/iOS: there is no local ~/.ssh. If there is no password — set one (sudo passwd <user>) or add the app public key to ~/.ssh/authorized_keys (profile menu → Public key).\n\nCheck from a computer:\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive <user>@<host> true'**
+  String get bootstrapHelpBody;
 
   /// Menu item to reinstall SSH key on server
   ///

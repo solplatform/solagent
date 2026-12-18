@@ -55,9 +55,6 @@ class ServerKeyService {
     required String publicKey,
     required String keyId,
   }) async {
-    if (password.isEmpty) {
-      return const BootstrapResult.failure(errorCode: SshErrorCode.passwordRequired);
-    }
     SshSessionPasswordCache.put(
       host: profile.host,
       port: profile.port,
@@ -135,7 +132,7 @@ class ServerKeyService {
 
       if (result.success) {
         onUpdateProfile(profile.copyWith(keyId: newKeyId));
-        onDeleteOldKey(profile.id);
+        onDeleteOldKey(profile.keyId);
         return const BootstrapResult.success();
       }
 

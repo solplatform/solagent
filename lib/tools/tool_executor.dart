@@ -66,7 +66,12 @@ class ToolExecutor {
     final stopwatch = Stopwatch()..start();
 
     try {
-      final result = await _sshService.runCommand(command);
+      final rawTimeout = (parameters['timeout_seconds'] as num?)?.toInt() ?? 60;
+      final idleSeconds = rawTimeout.clamp(5, 3600).toInt();
+      final result = await _sshService.runCommand(
+        command,
+        idleTimeout: Duration(seconds: tool.name == 'run_command' ? idleSeconds : 60),
+      );
       stopwatch.stop();
       final duration = stopwatch.elapsed;
 
@@ -175,6 +180,9 @@ class ToolExecutor {
   /// Сформировать команду для выполнения инструмента
   String _buildCommand(Tool tool, Map<String, dynamic> parameters) {
     switch (tool.name) {
+      case 'run_command':
+        return parameters['command'] as String;
+
       case 'read_file':
         final path = parameters['path'] as String;
         return 'cat "$path" 2>&1';

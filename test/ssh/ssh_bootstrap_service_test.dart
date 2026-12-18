@@ -142,14 +142,18 @@ void main() {
   });
 
   group('classifyBootstrapError', () {
-    test('SSHAuthFailError -> bootstrapAuthFailed', () {
+    test('SSHAuthFailError -> bootstrapAuthFailed with hints', () {
       final r = classifyBootstrapError(
         SSHAuthFailError('All authentication methods failed'),
         host: 'example.com',
         port: 22,
+        username: 'serj',
       );
       expect(r.success, isFalse);
       expect(r.errorCode, SshErrorCode.bootstrapAuthFailed);
+      expect(r.errorMessage, contains('serj'));
+      expect(r.errorMessage, contains('sudo passwd'));
+      expect(r.errorMessage, contains('keyboard-interactive'));
     });
 
     test('host lookup error -> bootstrapFailed with hostname hint', () {

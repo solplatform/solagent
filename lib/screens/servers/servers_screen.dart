@@ -1,16 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../../data/server_profile_store.dart';
+import '../../ssh/device_id_manager.dart';
 import '../../ssh/host_key_store.dart';
+import '../../ssh/key_generator.dart';
 import '../../ssh/key_storage.dart';
 import '../../ssh/server_key_service.dart';
 import '../../ssh/server_nopasswd_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../ssh/ssh_session_password_cache.dart';
 import '../../ssh/ssh_client_service.dart';
+import '../../tools/agent_mode.dart';
 import '../../models/server_profile.dart';
 import 'add_server_dialog.dart';
+import 'bootstrap_help_dialog.dart';
 import 'server_terminal_screen.dart';
 import '../chat/agent_chat_screen.dart';
 
@@ -59,6 +66,7 @@ class _ServersScreenState extends State<ServersScreen> {
     try {
       final profiles = await _profileStore.loadAll();
       if (mounted) setState(() => _profiles.addAll(profiles));
+      unawaited(_logProfilePublicKeys(profiles));
     } on ServerProfileStoreException catch (e) {
       if (mounted) {
         setState(() => _loadError = e.rawMessage);
@@ -68,6 +76,39 @@ class _ServersScreenState extends State<ServersScreen> {
       if (mounted) setState(() => _loadError = e.toString());
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  /// Залогировать публичные ключи существующих профилей (для диагностики и
+  /// ручного добавления ключа в `authorized_keys` на сервере).
+  Future<void> _logProfilePublicKeys(List<ServerProfile> profiles) async {
+    try {
+      final deviceId = await DeviceIdManager.getDeviceId();
+      for (final p in profiles) {
+        try {
+          final pem = await widget.keyStorage.readPrivateKey(p.keyId);
+          if (pem == null || pem.isEmpty) {
+            debugPrint(
+              '[ServersScreen] publicKey profile="${p.label}": no private key',
+            );
+            continue;
+          }
+          final pub = SshKeyGenerator.publicKeyAuthorizedKeysFromPem(
+            pem,
+            comment: 'solagent@$deviceId',
+          );
+          debugPrint(
+            '[ServersScreen] publicKey profile="${p.label}" '
+            'user=${p.username} host=${p.host} keyId=${p.keyId} pub=$pub',
+          );
+        } catch (e) {
+          debugPrint(
+            '[ServersScreen] publicKey profile="${p.label}" error: $e',
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('[ServersScreen] publicKey logging failed: $e');
     }
   }
 
@@ -159,7 +200,9 @@ class _ServersScreenState extends State<ServersScreen> {
         profile: result.profile,
         password: result.password!,
       );
-    } else if (result.configureNopasswd && result.installKey) {
+    } else if (result.configureNopasswd &&
+        result.installKey &&
+        (result.password ?? '').isNotEmpty) {
       final nopasswdResult = await ServerNopasswdService(
         sshService: SshClientService(),
       ).configure(profile: result.profile, password: result.password ?? '');
@@ -189,12 +232,6 @@ class _ServersScreenState extends State<ServersScreen> {
           username: result.profile.username,
         ) ??
         '';
-    if (password.isEmpty) {
-      _showBootstrapError(
-        const BootstrapResult.failure(errorCode: SshErrorCode.passwordRequired),
-      );
-      return;
-    }
     final bootstrapResult = await _keyService.installKeyOnServer(
       profile: result.profile,
       password: password,
@@ -209,7 +246,7 @@ class _ServersScreenState extends State<ServersScreen> {
       );
       return;
     }
-    if (result.configureNopasswd) {
+    if (result.configureNopasswd && password.isNotEmpty) {
       final nopasswdResult = await ServerNopasswdService(
         sshService: SshClientService(),
       ).configure(profile: result.profile, password: password);
@@ -262,19 +299,34 @@ class _ServersScreenState extends State<ServersScreen> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          title: Row(
             children: [
-              Text(l10n.bootstrapFailedTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              if (result.errorMessage != null) ...[
-                SelectableText(result.errorMessage!, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-              ],
-              const SizedBox(height: 12),
-              Text(l10n.bootstrapServerNoPasswordAuth, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              Expanded(child: Text(title)),
+              IconButton(
+                tooltip: l10n.bootstrapHelpTooltip,
+                icon: const Icon(Icons.info_outline),
+                onPressed: () => showBootstrapHelpDialog(context),
+              ),
             ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.bootstrapFailedTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                if (result.errorMessage != null) ...[
+                  SelectableText(result.errorMessage!, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                ],
+                if (result.errorCode == SshErrorCode.bootstrapAuthFailed) ...[
+                  const SizedBox(height: 8),
+                  Text(l10n.bootstrapAuthFailedHint, style: const TextStyle(fontSize: 12, color: Colors.blueGrey)),
+                ],
+                const SizedBox(height: 12),
+                Text(l10n.bootstrapServerNoPasswordAuth, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.cancel)),
@@ -353,6 +405,93 @@ class _ServersScreenState extends State<ServersScreen> {
     }
   }
 
+  /// Показать публичный ключ существующего профиля (для ручного добавления
+  /// на сервер в `~/.ssh/authorized_keys`).
+  Future<void> _showPublicKeyDialog(ServerProfile profile) async {
+    if (!mounted) return;
+    try {
+      final pem = await widget.keyStorage.readPrivateKey(profile.keyId);
+      if (pem == null || pem.isEmpty) {
+        if (mounted) {
+          final l10n = AppLocalizations.of(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.errorKeyNotFound)),
+          );
+        }
+        return;
+      }
+      final deviceId = await DeviceIdManager.getDeviceId();
+      final publicKey = SshKeyGenerator.publicKeyAuthorizedKeysFromPem(
+        pem,
+        comment: 'solagent@$deviceId',
+      );
+      debugPrint(
+        '[ServersScreen] publicKey profile="${profile.label}" '
+        'user=${profile.username} host=${profile.host} '
+        'keyId=${profile.keyId} pub=$publicKey',
+      );
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Публичный ключ'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${profile.username}@${profile.host}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                SelectableText(
+                  publicKey,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Добавьте эту строку в ~/.ssh/authorized_keys на сервере '
+                  '(если нет пароля для bootstrap).',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: publicKey));
+                Navigator.of(ctx).pop();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.serversCopySuccess)),
+                  );
+                }
+              },
+              child: Text(l10n.copy),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.serversDone),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      debugPrint('[ServersScreen] publicKey error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка: $e'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _showReinstallKeyDialog(ServerProfile profile) async {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
@@ -382,9 +521,19 @@ class _ServersScreenState extends State<ServersScreen> {
                   labelText: l10n.bootstrapPasswordLabel, hintText: l10n.bootstrapPasswordHint,
                   border: const OutlineInputBorder(), filled: true,
                   fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  suffixIcon: IconButton(
-                    icon: Icon(pwVisible ? Icons.visibility : Icons.visibility_off, size: 20),
-                    onPressed: () => setDs(() => pwVisible = !pwVisible),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: l10n.bootstrapHelpTooltip,
+                        icon: const Icon(Icons.info_outline, size: 20),
+                        onPressed: () => showBootstrapHelpDialog(context),
+                      ),
+                      IconButton(
+                        icon: Icon(pwVisible ? Icons.visibility : Icons.visibility_off, size: 20),
+                        onPressed: () => setDs(() => pwVisible = !pwVisible),
+                      ),
+                    ],
                   ),
                 ),
                 onChanged: (v) => password = v,
@@ -400,7 +549,7 @@ class _ServersScreenState extends State<ServersScreen> {
     ) ?? false;
     passwordCtrl.dispose();
 
-    if (!confirmed || password == null || password!.isEmpty) return;
+    if (!confirmed || password == null) return;
     await _runReinstall(profile, password!);
   }
 
@@ -410,10 +559,12 @@ class _ServersScreenState extends State<ServersScreen> {
     final l10n = AppLocalizations.of(context);
     setState(() => _isBootstrapLoading = true);
     try {
+      ServerProfile? updatedProfile;
       final result = await _keyService.reinstallKey(
         profile: profile,
         password: password,
         onUpdateProfile: (updated) {
+          updatedProfile = updated;
           if (!mounted) return;
           _profileStore.save(updated).then((_) {
             if (!mounted) return;
@@ -427,9 +578,11 @@ class _ServersScreenState extends State<ServersScreen> {
       if (result.success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.bootstrapSuccess), backgroundColor: Colors.green.shade700));
-        if (profile.configureNopasswd) {
-          final updated = profile.copyWith(keyId: _profiles.firstWhere((p) => p.id == profile.id).keyId);
-          await _configureNopasswdWithPassword(profile: updated, password: password);
+        if (profile.configureNopasswd && password.isNotEmpty) {
+          await _configureNopasswdWithPassword(
+            profile: updatedProfile ?? profile,
+            password: password,
+          );
         }
       } else {
         _showBootstrapError(result, onRetry: () => _runReinstall(profile, password));
@@ -492,14 +645,15 @@ class _ServersScreenState extends State<ServersScreen> {
     );
   }
 
-  /// Открыть чат с агентом для профиля
-  void _openAgentChat(ServerProfile profile) {
+  /// Открыть чат с агентом для профиля в заданном режиме.
+  void _openAgentChat(ServerProfile profile, {AgentMode mode = AgentMode.consultant}) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (ctx) => AgentChatScreen(
           profile: profile,
           keyStorage: widget.keyStorage,
           hostKeyStore: widget.hostKeyStore,
+          initialMode: mode,
         ),
       ),
     );
@@ -596,6 +750,15 @@ class _ServersScreenState extends State<ServersScreen> {
                                       case 'agent':
                                         _openAgentChat(profile);
                                         break;
+                                      case 'research':
+                                        _openAgentChat(profile, mode: AgentMode.research);
+                                        break;
+                                      case 'diagnostics':
+                                        _openAgentChat(profile, mode: AgentMode.diagnostics);
+                                        break;
+                                      case 'pubkey':
+                                        _showPublicKeyDialog(profile);
+                                        break;
                                       case 'reinstall':
                                         _showReinstallKeyDialog(profile);
                                         break;
@@ -622,6 +785,36 @@ class _ServersScreenState extends State<ServersScreen> {
                                           const Icon(Icons.chat, size: 20),
                                           const SizedBox(width: 12),
                                           Text(l10n.agentChatTooltip),
+                                        ],
+                                      ),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: 'research',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.travel_explore, size: 20),
+                                          SizedBox(width: 12),
+                                          Text('Исследование среды'),
+                                        ],
+                                      ),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: 'diagnostics',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.medical_services_outlined, size: 20),
+                                          SizedBox(width: 12),
+                                          Text('Диагностика сервера'),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'pubkey',
+                                      child: const Row(
+                                        children: [
+                                          Icon(Icons.vpn_key_outlined, size: 20),
+                                          SizedBox(width: 12),
+                                          Text('Публичный ключ'),
                                         ],
                                       ),
                                     ),
