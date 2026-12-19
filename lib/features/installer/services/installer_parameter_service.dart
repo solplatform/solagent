@@ -13,7 +13,8 @@ typedef InstallerParameterRequester = Future<String?> Function(
 );
 
 /// Хранит значения параметров установки в памяти на сессию и подставляет
-/// их в команды/тексты. Пароли никогда не сохраняются на диск.
+/// их в команды/тексты. Пароли НИКОГДА не сохраняются на диск и не читаются
+/// из него: на чистом сервере они должны запрашиваться заново.
 class InstallerParameterService {
   final InstallerParameterRequester _requester;
   final PlaceholderResolver _resolver;
@@ -33,7 +34,10 @@ class InstallerParameterService {
   String? get _storageKey =>
       profileId == null ? null : 'installer_params_v1_$profileId';
 
-  /// Восстановить введённые ранее параметры (включая пароли) с диска.
+  /// Восстановить введённые ранее НЕсекретные параметры с диска.
+  ///
+  /// Пароли и некорректные IP-адреса отбрасываются (и вычищаются из
+  /// сохранённого JSON), чтобы на чистом сервере запросить их заново.
   Future<void> load() async {
     if (_loaded || profileId == null) return;
     _loaded = true;
@@ -43,27 +47,45 @@ class InstallerParameterService {
       if (raw == null || raw.isEmpty) return;
       final data = jsonDecode(raw);
       if (data is Map<String, dynamic>) {
+        var migrated = false;
         for (final entry in data.entries) {
+          final name = InstallerParameterCatalog.canonical(entry.key);
           final value = entry.value;
+          final isBadPassword = InstallerParameterCatalog.isPassword(name);
+          final isBadIp = InstallerParameterCatalog.isIpParameter(name) &&
+              value is String &&
+              !InstallerParameterCatalog.isValidIpv4(value);
+          if (isBadPassword || isBadIp) {
+            migrated = true;
+            continue;
+          }
           if (value is String && value.isNotEmpty) {
-            _values.putIfAbsent(entry.key, () => value);
+            _values.putIfAbsent(name, () => value);
           }
         }
+        if (migrated) await _persistSafe();
       }
     } catch (e) {
       debugPrint('[Installer] load params failed: $e');
     }
   }
 
-  Future<void> _save() async {
+  /// Сохранить только несекретные параметры (пароли — никогда).
+  Future<void> _persistSafe() async {
     if (profileId == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_storageKey!, jsonEncode(_values));
+      final safe = <String, String>{
+        for (final e in _values.entries)
+          if (!InstallerParameterCatalog.isPassword(e.key)) e.key: e.value,
+      };
+      await prefs.setString(_storageKey!, jsonEncode(safe));
     } catch (e) {
       debugPrint('[Installer] save params failed: $e');
     }
   }
+
+  Future<void> _save() => _persistSafe();
 
   Future<String> resolve(String text) =>
       _resolver.resolveAll(text, _ask);
@@ -87,7 +109,13 @@ class InstallerParameterService {
   Future<String> _ask(String rawName) async {
     final name = InstallerParameterCatalog.canonical(rawName);
     final cached = _values[name];
-    if (cached != null && cached.isNotEmpty) return cached;
+    if (cached != null &&
+        cached.isNotEmpty &&
+        (!InstallerParameterCatalog.isIpParameter(name) ||
+            InstallerParameterCatalog.isValidIpv4(cached))) {
+      return cached;
+    }
+    if (cached != null) _values.remove(name);
 
     final request = InstallerParameterRequest(
       name: name,
@@ -99,6 +127,12 @@ class InstallerParameterService {
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
       throw Exception('Параметр <$rawName> не задан');
+    }
+    if (InstallerParameterCatalog.isIpParameter(name) &&
+        !InstallerParameterCatalog.isValidIpv4(trimmed)) {
+      throw Exception(
+        'Параметр <$name> должен быть IPv4-адресом (например, 153.51.182.155), получено: $trimmed',
+      );
     }
     _values[name] = trimmed;
     debugPrint(

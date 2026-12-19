@@ -19,26 +19,42 @@ class InstallerParameterCatalog {
   static const _aliases = <String, String>{
     'identity-domain': 'domain',
     'password': 'admin-password',
+    'xmobile-admin-password': 'admin-password',
   };
+
+  static final _ipv4Pattern = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$');
 
   static String canonical(String rawName) => _aliases[rawName] ?? rawName;
 
   static bool isPassword(String name) => name.contains('password');
+
+  static bool isIpParameter(String name) =>
+      name == 'public-ip' || name == 'private-ip' || name == 'server-ip' || name == 'node-ip';
+
+  static bool isValidIpv4(String value) {
+    final match = _ipv4Pattern.firstMatch(value.trim());
+    if (match == null) return false;
+    for (var i = 1; i <= 4; i++) {
+      final part = int.tryParse(match.group(i)!);
+      if (part == null || part < 0 || part > 255) return false;
+    }
+    return true;
+  }
 
   static String promptFor(String name) {
     switch (name) {
       case 'domain':
         return 'Identity-домен сервера (например, sip.example.com) — на него настраивается обменник.';
       case 'public-ip':
-        return 'Публичный IP-адрес сервера (A-запись identity-домена).';
+        return 'Публичный IPv4-адрес сервера (например, 153.51.182.155) — на него указывает A-запись домена.';
       case 'private-ip':
-        return 'Приватный IP сервера (для lab за NAT; Enter — как public-ip).';
+        return 'Приватный IPv4 сервера (для lab за NAT; Enter — как public-ip).';
       case 'app-password':
         return 'Придумайте пароль пользователя MySQL xmobile_sip (Admin/приложение).';
       case 'flexisip-password':
-        return 'Придумайте пароль пользователя MySQL flexisip.';
+        return 'Придумайте пароль MySQL-пользователей (xmobile_sip и flexisip).';
       case 'admin-password':
-        return 'Придумайте пароль главного администратора (логин admin).';
+        return 'Придумайте пароль администратора xmobile-admin (логин admin) — он же используется для входа в клиент SolSIP.';
       case 'admin-url':
         return 'URL xmobile-admin (например, https://<domain>:8092).';
       default:

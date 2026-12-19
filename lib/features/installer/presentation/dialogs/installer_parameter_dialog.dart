@@ -27,6 +27,8 @@ class _InstallerParameterDialog extends StatefulWidget {
 class _InstallerParameterDialogState
     extends State<_InstallerParameterDialog> {
   late final TextEditingController _controller;
+  late bool _obscure;
+  String? _errorText;
 
   @override
   void initState() {
@@ -34,6 +36,7 @@ class _InstallerParameterDialogState
     _controller = TextEditingController(
       text: widget.request.initialValue ?? '',
     );
+    _obscure = widget.request.isPassword;
   }
 
   @override
@@ -43,7 +46,19 @@ class _InstallerParameterDialogState
   }
 
   void _submit() {
-    Navigator.of(context).pop(_controller.text);
+    final request = widget.request;
+    final value = _controller.text.trim();
+    if (value.isEmpty) {
+      setState(() => _errorText = 'Значение не может быть пустым');
+      return;
+    }
+    if (InstallerParameterCatalog.isIpParameter(request.name) &&
+        !InstallerParameterCatalog.isValidIpv4(value)) {
+      setState(() => _errorText =
+          'Нужен IPv4-адрес вида 153.51.182.155');
+      return;
+    }
+    Navigator.of(context).pop(value);
   }
 
   @override
@@ -60,10 +75,23 @@ class _InstallerParameterDialogState
           TextField(
             controller: _controller,
             autofocus: true,
+            obscureText: _obscure,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
+            onChanged: (_) {
+              if (_errorText != null) setState(() => _errorText = null);
+            },
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              errorText: _errorText,
+              suffixIcon: request.isPassword
+                  ? IconButton(
+                      icon: Icon(
+                        _obscure ? Icons.visibility : Icons.visibility_off,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    )
+                  : null,
             ),
           ),
         ],
