@@ -66,6 +66,15 @@ class InstallerParameterService {
 
   Future<String> _ask(String rawName) async {
     final name = InstallerParameterCatalog.canonical(rawName);
+
+    // private-ip нужен только для режима NAT; для VPS не спрашиваем.
+    if (name == 'private-ip') {
+      final mode = _values['server-mode'] ?? await _ask('server-mode');
+      if (mode != 'nat') {
+        return _values['public-ip'] ?? '0.0.0.0';
+      }
+    }
+
     final cached = _values[name];
     if (cached != null &&
         cached.isNotEmpty &&
@@ -80,11 +89,15 @@ class InstallerParameterService {
       prompt: InstallerParameterCatalog.promptFor(name),
       isPassword: InstallerParameterCatalog.isPassword(name),
       initialValue: InstallerParameterCatalog.initialValueFor(name, _values),
+      choices: InstallerParameterCatalog.choicesFor(name),
     );
     final value = await _requester(request);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
       throw Exception('Параметр <$rawName> не задан');
+    }
+    if (name == 'server-mode' && trimmed != 'vps' && trimmed != 'nat') {
+      throw Exception('Параметр <server-mode> должен быть vps или nat; получено: $trimmed');
     }
     if (InstallerParameterCatalog.isAddressParameter(name) &&
         !InstallerParameterCatalog.isValidAddress(name, trimmed)) {

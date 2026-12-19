@@ -4,12 +4,14 @@ class InstallerParameterRequest {
   final String prompt;
   final bool isPassword;
   final String? initialValue;
+  final List<String>? choices;
 
   const InstallerParameterRequest({
     required this.name,
     required this.prompt,
     required this.isPassword,
     this.initialValue,
+    this.choices,
   });
 }
 
@@ -30,6 +32,18 @@ class InstallerParameterCatalog {
   static String canonical(String rawName) => _aliases[rawName] ?? rawName;
 
   static bool isPassword(String name) => name.contains('password');
+
+  static List<String>? choicesFor(String name) =>
+      name == 'server-mode' ? const ['vps', 'nat'] : null;
+
+  static String choiceLabel(String name, String value) {
+    if (name == 'server-mode') {
+      return value == 'nat'
+          ? 'За NAT (private IP; TURN external-ip=public/private)'
+          : 'Обычный VPS (публичный IP, без NAT)';
+    }
+    return value;
+  }
 
   static bool isIpParameter(String name) =>
       name == 'private-ip' || name == 'server-ip' || name == 'node-ip';
@@ -60,10 +74,12 @@ class InstallerParameterCatalog {
     switch (name) {
       case 'domain':
         return 'Identity-домен сервера (например, sip.solplatform.pro) — на него выпускается TLS-сертификат и настраивается обменник.';
+      case 'server-mode':
+        return 'Выберите режим сервера: обычный VPS с публичным IP (TURN external-ip=публичный IP) или сервер за NAT (TURN external-ip=публичный IP/private IP).';
       case 'public-ip':
         return 'Публичный адрес сервера: IPv4 или домен (например, sip.solplatform.pro). Домен нужен для SSL/TLS-сертификата.';
       case 'private-ip':
-        return 'Приватный IPv4 сервера (для lab за NAT; Enter — как public-ip).';
+        return 'Приватный IPv4 сервера в локальной сети/NAT (например, 10.130.0.10).';
       case 'app-password':
         return 'Придумайте пароль пользователя MySQL xmobile_sip (Admin/приложение).';
       case 'flexisip-password':
@@ -82,10 +98,12 @@ class InstallerParameterCatalog {
     switch (name) {
       case 'domain':
         return 'Домен сервера';
+      case 'server-mode':
+        return 'Режим сервера (VPS / NAT)';
       case 'public-ip':
         return 'Публичный адрес (IPv4 или домен)';
       case 'private-ip':
-        return 'Приватный IPv4';
+        return 'Приватный IPv4 (NAT)';
       case 'app-password':
         return 'Пароль MySQL xmobile_sip';
       case 'flexisip-password':
@@ -100,12 +118,10 @@ class InstallerParameterCatalog {
   }
 
   static String? initialValueFor(String name, Map<String, String> known) {
+    if (name == 'server-mode') return 'vps';
     if (name == 'admin-url') {
       final domain = known['domain'];
       if (domain != null && domain.isNotEmpty) return 'https://$domain:8092';
-    } else if (name == 'private-ip') {
-      final publicIp = known['public-ip'];
-      if (publicIp != null && isValidIpv4(publicIp)) return publicIp;
     }
     return null;
   }

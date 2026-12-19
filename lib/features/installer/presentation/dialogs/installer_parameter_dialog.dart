@@ -29,6 +29,7 @@ class _InstallerParameterDialogState
   late final TextEditingController _controller;
   late bool _obscure;
   String? _errorText;
+  String? _selectedChoice;
 
   @override
   void initState() {
@@ -37,6 +38,12 @@ class _InstallerParameterDialogState
       text: widget.request.initialValue ?? '',
     );
     _obscure = widget.request.isPassword;
+    final choices = widget.request.choices;
+    if (choices != null && choices.isNotEmpty) {
+      _selectedChoice = choices.contains(widget.request.initialValue)
+          ? widget.request.initialValue
+          : choices.first;
+    }
   }
 
   @override
@@ -47,6 +54,11 @@ class _InstallerParameterDialogState
 
   void _submit() {
     final request = widget.request;
+    final choices = request.choices;
+    if (choices != null && choices.isNotEmpty) {
+      Navigator.of(context).pop(_selectedChoice ?? choices.first);
+      return;
+    }
     final value = _controller.text.trim();
     if (value.isEmpty) {
       setState(() => _errorText = 'Значение не может быть пустым');
@@ -84,28 +96,45 @@ class _InstallerParameterDialogState
         children: [
           Text(request.prompt),
           const SizedBox(height: 12),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            obscureText: _obscure,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _submit(),
-            onChanged: (_) {
-              if (_errorText != null) setState(() => _errorText = null);
-            },
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              errorText: _errorText,
-              suffixIcon: request.isPassword
-                  ? IconButton(
-                      icon: Icon(
-                        _obscure ? Icons.visibility : Icons.visibility_off,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    )
-                  : null,
+          if (request.choices != null && request.choices!.isNotEmpty)
+            ...request.choices!.map((choice) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    _selectedChoice == choice
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                  ),
+                  title: Text(
+                    InstallerParameterCatalog.choiceLabel(
+                      request.name,
+                      choice,
+                    ),
+                  ),
+                  onTap: () => setState(() => _selectedChoice = choice),
+                ))
+          else
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              obscureText: _obscure,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              onChanged: (_) {
+                if (_errorText != null) setState(() => _errorText = null);
+              },
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                errorText: _errorText,
+                suffixIcon: request.isPassword
+                    ? IconButton(
+                        icon: Icon(
+                          _obscure ? Icons.visibility : Icons.visibility_off,
+                        ),
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                      )
+                    : null,
+              ),
             ),
-          ),
         ],
       ),
       actions: [
