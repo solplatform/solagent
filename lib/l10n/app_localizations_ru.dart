@@ -447,6 +447,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get helpTitle => 'Справка';
 
   @override
+  String get helpWebsiteTitle => 'Сайт проекта и поддержка';
+
+  @override
+  String get helpWebsiteDesc => 'Официальный сайт SolPlatform: приложения, новости и поддержка проекта.';
+
+  @override
   String get helpCloseButton => 'Закрыть';
 
   @override

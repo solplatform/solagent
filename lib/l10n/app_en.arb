@@ -605,6 +605,14 @@
   "@helpTitle": {
     "description": "Help screen title"
   },
+  "helpWebsiteTitle": "Project website & support",
+  "@helpWebsiteTitle": {
+    "description": "Project website link title in help screen"
+  },
+  "helpWebsiteDesc": "Official SolPlatform website: apps, news and project support.",
+  "@helpWebsiteDesc": {
+    "description": "Project website link description"
+  },
   "helpCloseButton": "Close",
   "@helpCloseButton": {
     "description": "Close button label on help screen"

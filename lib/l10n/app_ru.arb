@@ -605,6 +605,14 @@
   "@helpTitle": {
     "description": "Заголовок экрана справки"
   },
+  "helpWebsiteTitle": "Сайт проекта и поддержка",
+  "@helpWebsiteTitle": {
+    "description": "Заголовок ссылки на сайт проекта в справке"
+  },
+  "helpWebsiteDesc": "Официальный сайт SolPlatform: приложения, новости и поддержка проекта.",
+  "@helpWebsiteDesc": {
+    "description": "Описание ссылки на сайт проекта"
+  },
   "helpCloseButton": "Закрыть",
   "@helpCloseButton": {
     "description": "Метка кнопки закрытия справки"

@@ -447,6 +447,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpTitle => 'Help';
 
   @override
+  String get helpWebsiteTitle => 'Project website & support';
+
+  @override
+  String get helpWebsiteDesc => 'Official SolPlatform website: apps, news and project support.';
+
+  @override
   String get helpCloseButton => 'Close';
 
   @override

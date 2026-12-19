@@ -959,6 +959,18 @@ abstract class AppLocalizations {
   /// **'Help'**
   String get helpTitle;
 
+  /// Project website link title in help screen
+  ///
+  /// In en, this message translates to:
+  /// **'Project website & support'**
+  String get helpWebsiteTitle;
+
+  /// Project website link description
+  ///
+  /// In en, this message translates to:
+  /// **'Official SolPlatform website: apps, news and project support.'**
+  String get helpWebsiteDesc;
+
   /// Close button label on help screen
   ///
   /// In en, this message translates to:
