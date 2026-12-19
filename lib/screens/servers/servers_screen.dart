@@ -14,7 +14,6 @@ import '../../ssh/server_nopasswd_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../ssh/ssh_session_password_cache.dart';
 import '../../ssh/ssh_client_service.dart';
-import '../../tools/agent_mode.dart';
 import '../../models/server_profile.dart';
 import 'add_server_dialog.dart';
 import 'bootstrap_help_dialog.dart';
@@ -645,15 +644,14 @@ class _ServersScreenState extends State<ServersScreen> {
     );
   }
 
-  /// Открыть чат с агентом для профиля в заданном режиме.
-  void _openAgentChat(ServerProfile profile, {AgentMode mode = AgentMode.consultant}) {
+  /// Открыть чат с агентом для профиля.
+  void _openAgentChat(ServerProfile profile) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (ctx) => AgentChatScreen(
           profile: profile,
           keyStorage: widget.keyStorage,
           hostKeyStore: widget.hostKeyStore,
-          initialMode: mode,
         ),
       ),
     );
@@ -750,12 +748,6 @@ class _ServersScreenState extends State<ServersScreen> {
                                       case 'agent':
                                         _openAgentChat(profile);
                                         break;
-                                      case 'research':
-                                        _openAgentChat(profile, mode: AgentMode.research);
-                                        break;
-                                      case 'diagnostics':
-                                        _openAgentChat(profile, mode: AgentMode.diagnostics);
-                                        break;
                                       case 'pubkey':
                                         _showPublicKeyDialog(profile);
                                         break;
@@ -785,26 +777,6 @@ class _ServersScreenState extends State<ServersScreen> {
                                           const Icon(Icons.chat, size: 20),
                                           const SizedBox(width: 12),
                                           Text(l10n.agentChatTooltip),
-                                        ],
-                                      ),
-                                    ),
-                                    const PopupMenuItem(
-                                      value: 'research',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.travel_explore, size: 20),
-                                          SizedBox(width: 12),
-                                          Text('Исследование среды'),
-                                        ],
-                                      ),
-                                    ),
-                                    const PopupMenuItem(
-                                      value: 'diagnostics',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.medical_services_outlined, size: 20),
-                                          SizedBox(width: 12),
-                                          Text('Диагностика сервера'),
                                         ],
                                       ),
                                     ),

@@ -47,6 +47,7 @@ class InstallerController extends ChangeNotifier {
   bool _completionShown = false;
   bool _isExecuting = false;
   bool _disposed = false;
+  EnvironmentFacts? _environmentFacts;
 
   ServerCommandRunner? _runner;
   ServerCommandRunner? _executorRunner;
@@ -73,6 +74,9 @@ class InstallerController extends ChangeNotifier {
   bool get isResumed => _isResumed;
   bool get isExecuting => _isExecuting;
 
+  /// Последние факты о среде (pre-flight проверка окружения), если собраны.
+  EnvironmentFacts? get environmentFacts => _environmentFacts;
+
   InstallerStepProgress progressFor(int step) =>
       _progress[step] ?? const InstallerStepProgress();
 
@@ -80,6 +84,10 @@ class InstallerController extends ChangeNotifier {
     if (identical(_runner, runner)) return;
     _runner = runner;
     _notify();
+    if (runner != null) {
+      // Pre-flight: собрать факты о среде до начала установки (цель — установка).
+      unawaited(_refreshEnvironmentFacts(runner));
+    }
   }
 
   Future<void> initialize(Domain? requestedDomain) async {
@@ -252,7 +260,9 @@ class InstallerController extends ChangeNotifier {
     try {
       final facts = await EnvironmentProbeService(runner).collect();
       if (!facts.isEmpty) {
+        _environmentFacts = facts;
         await ServerResearchStore().saveFacts(profile.id, facts);
+        _notify();
         debugPrint(
           '[Installer] environment facts refreshed (${facts.sections.length} sections)',
         );
@@ -352,6 +362,7 @@ class InstallerController extends ChangeNotifier {
     await parameters.clear();
     _plan = null;
     _progress = {};
+    _environmentFacts = null;
     _notices.clear();
     _loadError = null;
     _isResumed = false;

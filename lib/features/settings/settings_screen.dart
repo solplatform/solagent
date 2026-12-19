@@ -12,6 +12,7 @@ import '../../core/theme/locale_provider.dart';
 import '../../data/active_domain_store.dart';
 import '../../data/domain_store.dart';
 import '../../data/llm_profile_store.dart';
+import '../chat/rag_status_provider.dart';
 import '../../models/domain.dart';
 import '../../models/llm_profile.dart';
 import 'package:sol_agent/l10n/app_localizations.dart';
@@ -139,6 +140,7 @@ class _DomainsTab extends ConsumerStatefulWidget {
 
 class _DomainsTabState extends ConsumerState<_DomainsTab> {
   String? _activeDomainId;
+  Future<List<Domain>>? _domainsFuture;
 
   // Draft controllers for domain dialog (persist between opens during session)
   late TextEditingController _domainNameCtrl;
@@ -153,7 +155,15 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
     _domainValueCtrl = TextEditingController();
     _domainBackendUrlCtrl = TextEditingController();
     _selectedProfileId = null;
+    _domainsFuture = ref.read(domainStoreProvider).loadAll();
     _loadActiveDomainId();
+  }
+
+  void _refreshDomains() {
+    if (!mounted) return;
+    setState(() {
+      _domainsFuture = ref.read(domainStoreProvider).loadAll();
+    });
   }
 
   @override
@@ -277,6 +287,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                 stderr.writeln('[Settings] Domain Save pressed: name=$name, value=$value, backendUrl=$backendUrl, profileId=$_selectedProfileId');
 
                 try {
+                  String? createdDomainId;
                   if (domain == null) {
                     final newDomain = Domain(
                       id: const Uuid().v4(),
@@ -289,6 +300,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                     stdout.writeln('[Settings] Saving new domain: ${newDomain.toJson()}');
                     stderr.writeln('[Settings] Saving new domain: ${newDomain.toJson()}');
                     await store.save(newDomain);
+                    createdDomainId = newDomain.id;
                     stdout.writeln('[Settings] Domain saved successfully');
                     stderr.writeln('[Settings] Domain saved successfully');
                     // Don't reset draft — persist for next creation
@@ -308,6 +320,24 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
                     stderr.writeln('[Settings] Domain updated successfully');
                     // Don't reset draft on edit — user may want to continue editing
                   }
+
+                  // Авто-выбор активного домена, если он ещё не выбран.
+                  if (createdDomainId != null) {
+                    final currentActive = _activeDomainId ??
+                        await ref
+                            .read(activeDomainStoreProvider)
+                            .getActiveDomainId();
+                    if (currentActive == null) {
+                      await _setActiveDomain(createdDomainId);
+                    } else {
+                      await ref.read(ragStatusProvider.notifier).load();
+                      ref.read(settingsRevisionProvider.notifier).state++;
+                    }
+                  } else {
+                    await ref.read(ragStatusProvider.notifier).load();
+                    ref.read(settingsRevisionProvider.notifier).state++;
+                  }
+                  _refreshDomains();
                   if (mounted) {
                     // ignore: use_build_context_synchronously
                     Navigator.pop(ctx);
@@ -374,12 +404,28 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
     if (confirmed == true && mounted) {
       final store = ref.read(domainStoreProvider);
       await store.delete(domain.id);
-      // Если удалили активный — сбросить
       if (_activeDomainId == domain.id) {
-        final activeStore = ref.read(activeDomainStoreProvider);
-        await activeStore.setActiveDomainId(null);
-        setState(() => _activeDomainId = null);
+        final remaining = await store.loadAll();
+        if (remaining.isNotEmpty) {
+          // Авто-выбор следующего доступного домена (обычный важнее no-rag).
+          final preferred = remaining.firstWhere(
+            (d) => !d.isNoRag,
+            orElse: () => remaining.first,
+          );
+          await _setActiveDomain(preferred.id);
+        } else {
+          final activeStore = ref.read(activeDomainStoreProvider);
+          await activeStore.setActiveDomainId(null);
+          ref.read(activeDomainStateProvider.notifier).state = null;
+          await ref.read(ragStatusProvider.notifier).load();
+          ref.read(settingsRevisionProvider.notifier).state++;
+          if (mounted) setState(() => _activeDomainId = null);
+        }
+      } else {
+        await ref.read(ragStatusProvider.notifier).load();
+        ref.read(settingsRevisionProvider.notifier).state++;
       }
+      _refreshDomains();
       _loadActiveDomainId();
     }
   }
@@ -389,7 +435,9 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
     await store.setActiveDomainId(domainId);
     // Обновляем reactive state, чтобы ragStatusProvider получил уведомление
     ref.read(activeDomainStateProvider.notifier).state = domainId;
-    setState(() => _activeDomainId = domainId);
+    await ref.read(ragStatusProvider.notifier).load();
+    ref.read(settingsRevisionProvider.notifier).state++;
+    if (mounted) setState(() => _activeDomainId = domainId);
   }
 
   @override
@@ -430,7 +478,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
 
         // Domain list with FutureBuilder
         FutureBuilder<List<Domain>>(
-          future: ref.read(domainStoreProvider).loadAll(),
+          future: _domainsFuture,
           builder: (ctx, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
@@ -546,6 +594,40 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
     setState(() {
       _profilesFuture = ref.read(llmProfileStoreProvider).loadAll();
     });
+  }
+
+  /// После сохранения LLM-профиля: авто-выбрать активный домен (если не выбран),
+  /// привязать профиль к активному домену (если у домена нет профиля) и
+  /// уведомить открытые экраны о смене настроек.
+  Future<void> _syncProfileWithDomains(String profileId) async {
+    try {
+      final activeStore = ref.read(activeDomainStoreProvider);
+      final domainStore = ref.read(domainStoreProvider);
+      final domains = await domainStore.loadAll();
+      if (domains.isNotEmpty) {
+        var activeId = await activeStore.getActiveDomainId();
+        if (activeId == null) {
+          final preferred = domains.firstWhere(
+            (d) => !d.isNoRag,
+            orElse: () => domains.first,
+          );
+          activeId = preferred.id;
+          await activeStore.setActiveDomainId(activeId);
+          ref.read(activeDomainStateProvider.notifier).state = activeId;
+        }
+        final active = domains.firstWhere(
+          (d) => d.id == activeId,
+          orElse: () => domains.first,
+        );
+        if (active.llmProfileId == null) {
+          await domainStore.save(active.copyWith(llmProfileId: profileId));
+        }
+      }
+      await ref.read(ragStatusProvider.notifier).load();
+      ref.read(settingsRevisionProvider.notifier).state++;
+    } catch (e) {
+      debugPrint('[Settings] profile/domain sync failed: $e');
+    }
   }
 
   @override
@@ -933,6 +1015,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                     stdout.writeln('[Settings] Profile saved, saving API key...');
                     stderr.writeln('[Settings] Profile saved, saving API key...');
                     await store.saveApiKey(newProfile.id, apiKey);
+                    await _syncProfileWithDomains(newProfile.id);
 
                     if (mounted) {
                       // ignore: use_build_context_synchronously
@@ -1097,6 +1180,9 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
     if (confirmed == true && mounted) {
       final store = ref.read(llmProfileStoreProvider);
       await store.delete(profile.id);
+      _refreshProfiles();
+      await ref.read(ragStatusProvider.notifier).load();
+      ref.read(settingsRevisionProvider.notifier).state++;
     }
   }
 }

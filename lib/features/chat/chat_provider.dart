@@ -389,6 +389,17 @@ class ChatNotifier extends StateNotifier<ChatState> {
     store.ChatHistoryStore().clear(_chatId);
   }
 
+  /// Убрать устаревшие сообщения об ошибках настройки (`setupRequired*`),
+  /// когда домен/LLM-профиль уже настроены.
+  void clearSetupErrors() {
+    final filtered = state.messages
+        .where((m) => !(m.isError && m.text.startsWith('setupRequired')))
+        .toList();
+    if (filtered.length == state.messages.length) return;
+    state = state.copyWith(messages: filtered);
+    _saveHistory();
+  }
+
   void setAttachedFile(String fileName, String content) {
     state = state.copyWith(
       attachedFileContent: '[Attached file: $fileName]\n\n$content',

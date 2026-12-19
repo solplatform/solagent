@@ -9,6 +9,7 @@ import '../../../data/domain_store.dart';
 import '../../../data/llm_profile_store.dart';
 import '../../../domain_ops/connection/server_connection_controller.dart';
 import '../../../domain_ops/data/rag_documents_source.dart';
+import '../../../domain_ops/execution/environment_probe_service.dart';
 import '../../../domain_ops/presentation/host_key_dialogs.dart';
 import '../../../models/domain.dart';
 import '../../../models/server_profile.dart';
@@ -244,6 +245,10 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
                 plan: plan,
                 progressFor: _installer.progressFor,
               ),
+              if (_installer.environmentFacts != null) ...[
+                const SizedBox(height: 8),
+                _EnvironmentFactsCard(facts: _installer.environmentFacts!),
+              ],
               if (_installer.notices.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 InstallerNoticesPanel(notices: _installer.notices),
@@ -265,6 +270,39 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Pre-flight карточка «Проверка окружения»: детерминированные факты о сервере,
+/// собранные перед установкой (ОС, права, порты, сервисы, docker).
+class _EnvironmentFactsCard extends StatelessWidget {
+  final EnvironmentFacts facts;
+
+  const _EnvironmentFactsCard({required this.facts});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = facts.collectedAt.toLocal().toString();
+    final stamp = label.length >= 19 ? label.substring(0, 19) : label;
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.fact_check_outlined),
+        title: const Text('Проверка окружения'),
+        subtitle: Text(
+          'обновлено $stamp',
+          style: theme.textTheme.bodySmall,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(
+            facts.toPromptText(maxLength: 4000),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+          ),
+        ],
+      ),
     );
   }
 }

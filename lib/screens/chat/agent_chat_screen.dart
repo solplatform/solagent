@@ -32,7 +32,6 @@ import '../../ssh/ssh_client_service.dart';
 import '../../ssh/ssh_errors.dart';
 import '../../services/attachment/attachment_factory.dart';
 import '../../tools/agent_event.dart';
-import '../../tools/agent_mode.dart';
 import '../../tools/agent_provider.dart';
 import '../../features/chat/rag_status_provider.dart';
 
@@ -41,15 +40,11 @@ class AgentChatScreen extends ConsumerStatefulWidget {
   final SshKeyStorage keyStorage;
   final HostKeyStore hostKeyStore;
 
-  /// Начальный режим работы агента (чат / исследование / диагностика).
-  final AgentMode initialMode;
-
   const AgentChatScreen({
     super.key,
     required this.profile,
     required this.keyStorage,
     required this.hostKeyStore,
-    this.initialMode = AgentMode.consultant,
   });
 
   @override
@@ -60,10 +55,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   final List<ChatMessage> _messages = [];
-  AgentMode _mode = AgentMode.consultant;
   String? _environmentContext;
+  Future<Domain?>? _activeDomainFuture;
   final ServerResearchStore _researchStore = ServerResearchStore();
-  bool _refreshFactsOnNextSend = false;
   late final ChatService _chatService;
   late final ChatHistoryStore _historyStore;
   SshClientService? _sshService;
@@ -89,8 +83,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
   @override
   void initState() {
     super.initState();
-    _mode = widget.initialMode;
-    _refreshFactsOnNextSend = widget.initialMode == AgentMode.research;
+    _activeDomainFuture = _getActiveDomain();
     _chatService = ChatService(ref.read(dioProvider));
     _historyStore = ChatHistoryStore();
     _loadHistory();
@@ -177,6 +170,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         onUnknownHostKey: _handleUnknownHostKey,
         onHostKeyMismatch: _handleHostKeyMismatch,
       );
+      // Прогрев фактов среды в фоне (не блокирует чат и вызов LLM).
+      unawaited(_refreshEnvironmentFactsInBackground());
     } on SshConnectionException catch (e) {
       if (mounted) {
         setState(() => _connectionState = SshConnectionState.error);
@@ -478,7 +473,17 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     setState(() => _isProcessing = true);
     try {
       final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
-      await _ensureEnvironmentContext(domain, backendUrl);
+      // Контекст среды — только из кэша (SharedPreferences), без SSH/RAG
+      // перед вызовом LLM: чат не должен ждать «анализы сервера».
+      var envContext = _environmentContext;
+      if (envContext == null) {
+        try {
+          final ctx = await _researchStore.buildPromptContext(widget.profile.id);
+          envContext = ctx.isEmpty ? null : ctx;
+        } catch (e) {
+          debugPrint('[AgentChat] stored env context load failed: $e');
+        }
+      }
       final provider = AgentProvider(
         chatService: _chatService,
         sshService: _sshService!,
@@ -486,7 +491,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         apiKey: apiKey,
         backendService: BackendService(backendUrl),
         ragEnabled: !ref.read(ragStatusProvider).isNoRag,
-        mode: _mode,
         userInputCallback: ({
           required prompt,
           required kind,
@@ -509,7 +513,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         attachmentId: attachmentId,
         mimeType: mimeType,
         history: history,
-        environmentContext: _environmentContext,
+        environmentContext: envContext,
       );
     } on AttachmentExpiredException catch (e) {
       if (mounted) {
@@ -558,121 +562,33 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     }
   }
 
-  /// Подготовить контекст для промпта:
-  /// 1) факты среды — из хранилища или свежая SSH-разведка (в research-режиме
-  ///    или если сохранённых фактов ещё нет);
-  /// 2) сохранённые отчёты research/diagnostics из `ServerResearchStore`;
-  /// 3) доменный чек-лист из RAG (для research/diagnostics).
+  /// Обновить факты среды в фоне (не блокируя чат и вызов LLM).
   ///
-  /// Результат сохраняется в хранилище и ВСЕГДА добавляется в промпт.
-  Future<void> _ensureEnvironmentContext(Domain domain, String backendUrl) async {
-    final needsChecklist = _mode != AgentMode.consultant;
-    var snapshot = await _researchStore.load(widget.profile.id);
-
-    // Актуальность: в research/diagnostics разведка обновляется перед каждым
-    // запросом; в обычном чате — по истечении TTL или если фактов ещё нет.
-    final ttl = ServerResearchSnapshot.defaultFactsTtl;
-    final factsStale = snapshot.isFactsStale(ttl: ttl);
-    final alwaysRefreshFacts =
-        _mode == AgentMode.research || _mode == AgentMode.diagnostics;
-    final needRefreshFacts = _refreshFactsOnNextSend ||
-        alwaysRefreshFacts ||
-        !snapshot.hasFacts ||
-        factsStale;
-    if (needRefreshFacts) {
-      debugPrint(
-        '[AgentChat] refreshing environment facts (mode=${_mode.id}, '
-        'force=$_refreshFactsOnNextSend, always=$alwaysRefreshFacts, '
-        'hasFacts=${snapshot.hasFacts}, stale=$factsStale)',
-      );
+  /// Свежие факты сохраняются в `ServerResearchStore` и попадут в следующий
+  /// промпт и в установщик (цель — установка, а не отдельный «аудит ради аудита»).
+  Future<void> _refreshEnvironmentFactsInBackground() async {
+    try {
+      final snapshot = await _researchStore.load(widget.profile.id);
+      if (snapshot.hasFacts && !snapshot.isFactsStale()) return;
       final ssh = _sshService;
-      if (ssh != null) {
-        try {
-          final facts = await EnvironmentProbeService(
-            SshServerCommandRunner(ssh),
-          ).collect();
-          if (!facts.isEmpty) {
-            snapshot = await _researchStore.saveFacts(widget.profile.id, facts);
-          } else if (facts.error.isNotEmpty) {
-            debugPrint('[AgentChat] env probe error: ${facts.error}');
-          }
-        } catch (e) {
-          debugPrint('[AgentChat] env probe failed: $e');
+      if (ssh == null) return;
+      final facts = await EnvironmentProbeService(
+        SshServerCommandRunner(ssh),
+      ).collect();
+      if (facts.isEmpty) {
+        if (facts.error.isNotEmpty) {
+          debugPrint('[AgentChat] background env probe error: ${facts.error}');
         }
+        return;
       }
-      _refreshFactsOnNextSend = false;
-    }
-
-    final parts = <String>[];
-    final storedContext = ServerResearchStore.snapshotToPromptContext(
-      snapshot,
-      stalenessTtl: ttl,
-    );
-    if (storedContext.trim().isNotEmpty) parts.add(storedContext);
-
-    if (needsChecklist) {
-      try {
-        final query = _mode == AgentMode.research
-            ? 'research environment checklist'
-            : 'diagnostics troubleshooting checklist';
-        final result = await BackendService(backendUrl).retrieve(
-          domain: domain.value,
-          question: query,
-          k: 1,
-        );
-        final text = result.chunks
-            .map((c) => (c['text'] as String? ?? '').trim())
-            .where((t) => t.isNotEmpty)
-            .join('\n\n');
-        if (text.isNotEmpty) {
-          parts.add('<domain_checklist mode="${_mode.id}">\n$text\n</domain_checklist>');
-        }
-      } catch (e) {
-        debugPrint('[AgentChat] domain checklist RAG failed: $e');
-      }
-    }
-
-    _environmentContext = parts.join('\n\n');
-    debugPrint(
-      '[AgentChat] environment context prepared: ${_environmentContext!.length} chars',
-    );
-  }
-
-  /// Сохранить финальный отчёт режима research/diagnostics в хранилище.
-  Future<void> _persistModeReport(String text) async {
-    if (_mode != AgentMode.research && _mode != AgentMode.diagnostics) return;
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
-    await _researchStore.saveReport(
-      widget.profile.id,
-      mode: _mode.id,
-      text: trimmed,
-    );
-    debugPrint('[AgentChat] saved ${_mode.id} report (${trimmed.length} chars)');
-    await _loadStoredEnvironmentContext();
-  }
-
-  IconData _modeIcon(AgentMode mode) {
-    switch (mode) {
-      case AgentMode.consultant:
-        return Icons.chat_bubble_outline;
-      case AgentMode.research:
-        return Icons.travel_explore;
-      case AgentMode.diagnostics:
-        return Icons.medical_services_outlined;
+      await _researchStore.saveFacts(widget.profile.id, facts);
+      await _loadStoredEnvironmentContext();
+      debugPrint('[AgentChat] background environment facts refreshed');
+    } catch (e) {
+      debugPrint('[AgentChat] background env facts failed: $e');
     }
   }
 
-  String _modeTitle(AgentMode mode) {
-    switch (mode) {
-      case AgentMode.consultant:
-        return 'Чат';
-      case AgentMode.research:
-        return 'Исследование среды';
-      case AgentMode.diagnostics:
-        return 'Диагностика';
-    }
-  }
 
   void _onAgentEvent(AgentEvent event) {
     switch (event) {
@@ -684,7 +600,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         _addHitlRequest(event.toolName, event.arguments);
       case FinalAnswerEvent():
         _addFinalAnswer(event.text);
-        unawaited(_persistModeReport(event.text));
       case ErrorEvent():
         _addErrorMessage(event.message);
     }
@@ -1064,7 +979,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         activeStore.setActiveDomainId(selectedId);
         // Обновляем reactive state, чтобы ragStatusProvider получил уведомление
         ref.read(activeDomainStateProvider.notifier).state = selectedId;
-        setState(() {});
+        setState(() {
+          _activeDomainFuture = _getActiveDomain();
+        });
       }
     });
   }
@@ -1107,6 +1024,20 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final ragState = ref.watch(ragStatusProvider);
+    ref.listen<String?>(activeDomainStateProvider, (previous, next) {
+      if (previous != next) {
+        setState(() {
+          _activeDomainFuture = _getActiveDomain();
+        });
+      }
+    });
+    ref.listen<int>(settingsRevisionProvider, (previous, next) {
+      if (previous != next) {
+        setState(() {
+          _activeDomainFuture = _getActiveDomain();
+        });
+      }
+    });
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -1128,7 +1059,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                 Flexible(child: _buildStatusChip()),
                 Flexible(
                   child: FutureBuilder<Domain?>(
-                  future: _getActiveDomain(),
+                  future: _activeDomainFuture,
                   builder: (ctx, snapshot) {
                     final domain = snapshot.data;
                     final hasDomain = domain != null;
@@ -1261,52 +1192,25 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
         ),
         centerTitle: true,
         actions: [
-          PopupMenuButton<AgentMode>(
-            tooltip: 'Режим работы: ${_modeTitle(_mode)}',
-            icon: Icon(_modeIcon(_mode)),
-            onSelected: (m) {
-              if (m == _mode) return;
-              setState(() {
-                _mode = m;
-                _environmentContext = null;
-                _refreshFactsOnNextSend = m == AgentMode.research;
-              });
-              unawaited(_loadStoredEnvironmentContext());
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Режим: ${_modeTitle(m)}'),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            itemBuilder: (_) => [
-              for (final m in AgentMode.values)
-                PopupMenuItem<AgentMode>(
-                  value: m,
-                  child: Row(
-                    children: [
-                      Icon(_modeIcon(m), size: 18),
-                      const SizedBox(width: 8),
-                      Text(_modeTitle(m)),
-                      if (m == _mode) ...[
-                        const SizedBox(width: 8),
-                        const Icon(Icons.check, size: 16),
-                      ],
-                    ],
-                  ),
-                ),
-            ],
-          ),
           FutureBuilder<Domain?>(
-            future: _getActiveDomain(),
+            future: _activeDomainFuture,
             builder: (ctx, snapshot) {
               final hasDomain = snapshot.hasData && snapshot.data != null;
               return IconButton(
                 icon: const Icon(Icons.play_arrow),
-                tooltip: l10n.agentInstallTooltip,
-                onPressed: (_isProcessing || !hasDomain)
+                tooltip: hasDomain
+                    ? l10n.agentInstallTooltip
+                    : l10n.selectDomain,
+                onPressed: _isProcessing
                     ? null
-                    : () => context.pushNamed('installer', extra: widget.profile),
+                    : () {
+                        if (!hasDomain) {
+                          // Нет активного домена — сразу даём выбрать его.
+                          _showDomainSelector();
+                          return;
+                        }
+                        context.pushNamed('installer', extra: widget.profile);
+                      },
               );
             },
           ),

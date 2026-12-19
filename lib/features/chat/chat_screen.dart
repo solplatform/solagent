@@ -27,11 +27,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scrollController = ScrollController();
   late AppLocalizations _l10n;
   String? _lastDirectory;
+  Future<Domain?>? _activeDomainFuture;
 
   // Навигация по истории сообщений
   int _historyIndex = -1;
   List<String> get _userMessages =>
       ref.read(chatProvider).messages.where((m) => m.role == MessageRole.user).map((m) => m.text).toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _activeDomainFuture = _getActiveDomain();
+  }
 
   @override
   void dispose() {
@@ -241,7 +248,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         activeStore.setActiveDomainId(selectedId);
         // Обновляем reactive state, чтобы ragStatusProvider получил уведомление
         ref.read(activeDomainStateProvider.notifier).state = selectedId;
-        setState(() {}); // перерисовка AppBar
+        ref.read(chatProvider.notifier).clearSetupErrors();
+        setState(() {
+          _activeDomainFuture = _getActiveDomain();
+        });
       }
     });
   }
@@ -268,6 +278,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final ragState = ref.watch(ragStatusProvider);
     _l10n = AppLocalizations.of(context);
 
+    ref.listen<String?>(activeDomainStateProvider, (previous, next) {
+      if (previous != next) {
+        setState(() {
+          _activeDomainFuture = _getActiveDomain();
+        });
+        ref.read(chatProvider.notifier).clearSetupErrors();
+      }
+    });
+    ref.listen<int>(settingsRevisionProvider, (previous, next) {
+      if (previous != next) {
+        setState(() {
+          _activeDomainFuture = _getActiveDomain();
+        });
+        ref.read(ragStatusProvider.notifier).load();
+        ref.read(chatProvider.notifier).clearSetupErrors();
+      }
+    });
+
     ref.listen(chatProvider, (previous, next) {
       if (previous?.messages.length != next.messages.length) {
         _scrollToBottom();
@@ -277,7 +305,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         title: FutureBuilder<Domain?>(
-          future: _getActiveDomain(),
+          future: _activeDomainFuture,
           builder: (ctx, snapshot) {
             final domain = snapshot.data;
             final hasDomain = domain != null;
