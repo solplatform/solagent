@@ -52,10 +52,11 @@ class _InstallerParameterDialogState
       setState(() => _errorText = 'Значение не может быть пустым');
       return;
     }
-    if (InstallerParameterCatalog.isIpParameter(request.name) &&
-        !InstallerParameterCatalog.isValidIpv4(value)) {
-      setState(() => _errorText =
-          'Нужен IPv4-адрес вида 153.51.182.155');
+    if (InstallerParameterCatalog.isAddressParameter(request.name) &&
+        !InstallerParameterCatalog.isValidAddress(request.name, value)) {
+      setState(() => _errorText = request.name == 'public-ip'
+          ? 'Укажите IPv4 или домен (например, sip.solplatform.pro)'
+          : 'Нужен IPv4-адрес вида 153.51.182.155');
       return;
     }
     Navigator.of(context).pop(value);
@@ -65,7 +66,18 @@ class _InstallerParameterDialogState
   Widget build(BuildContext context) {
     final request = widget.request;
     return AlertDialog(
-      title: Text('Параметр <${request.name}>'),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(InstallerParameterCatalog.titleFor(request.name)),
+          const SizedBox(height: 2),
+          Text(
+            'Параметр <${request.name}>',
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+        ],
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
