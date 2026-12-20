@@ -84,6 +84,18 @@ class InstallerParameterService {
     }
     if (cached != null) _values.remove(name);
 
+    // Публичный адрес по умолчанию совпадает с identity-доменом: A-запись
+    // домена указывает на сервер, а скрипты резолвят домен в IPv4. Это не
+    // второй SIP-домен, поэтому не спрашиваем его отдельно.
+    if (name == 'public-ip') {
+      final domain = _values['domain'];
+      if (domain != null && domain.isNotEmpty) {
+        _values[name] = domain;
+        debugPrint('[Installer] param public-ip=$domain (from domain)');
+        return domain;
+      }
+    }
+
     final request = InstallerParameterRequest(
       name: name,
       prompt: InstallerParameterCatalog.promptFor(name),
