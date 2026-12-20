@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sol_agent/domain_ops/data/rag_documents_source.dart';
 import 'package:sol_agent/features/installer/data/installer_rag_repository.dart';
+import 'package:sol_agent/features/installer/models/installer_step.dart';
 import 'package:sol_agent/models/domain.dart';
 
 class _RecordingRagSource implements RagDocumentsSource {
@@ -68,5 +69,25 @@ void main() {
     final rag = InstallerRagRepository(source);
 
     expect(await rag.completionText(domain), 'first\n\n---\n\nsecond');
+  });
+
+  test('uninstallDocuments asks RAG for remove commands of the step', () async {
+    final source = _RecordingRagSource([
+      const RagDocument(
+        source: 'quickstart/uninstall/09-chat.md',
+        text: '```bash\nsudo docker rm -f xmobile-flexisip-conference\n```',
+      ),
+    ]);
+    final rag = InstallerRagRepository(source);
+
+    final docs = await rag.uninstallDocuments(
+      domain,
+      InstallerStep(step: 9, title: 'Chat'),
+    );
+
+    expect(docs.single.source, 'quickstart/uninstall/09-chat.md');
+    expect(source.questions.single, contains('uninstall'));
+    expect(source.questions.single, contains('remove'));
+    expect(source.questions.single, contains('step 9'));
   });
 }

@@ -16,6 +16,8 @@ class InstallerStepCard extends StatelessWidget {
   final InstallerStepProgress progress;
   final bool enabled;
   final VoidCallback onExecute;
+  final VoidCallback onUpdate;
+  final VoidCallback onDelete;
   final VoidCallback onSkip;
 
   const InstallerStepCard({
@@ -24,6 +26,8 @@ class InstallerStepCard extends StatelessWidget {
     required this.progress,
     required this.enabled,
     required this.onExecute,
+    required this.onUpdate,
+    required this.onDelete,
     required this.onSkip,
   });
 
@@ -80,9 +84,8 @@ class InstallerStepCard extends StatelessWidget {
                         '${step.step}. ${step.title}',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
-                          decoration: info.isDone
-                              ? TextDecoration.lineThrough
-                              : null,
+                          decoration:
+                              info.isDone ? TextDecoration.lineThrough : null,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -114,9 +117,9 @@ class InstallerStepCard extends StatelessWidget {
                   ),
                 if (showRerun)
                   TextButton.icon(
-                    onPressed: enabled ? onExecute : null,
-                    icon: const Icon(Icons.refresh, size: 16),
-                    label: Text(l10n.agentInstallRetry),
+                    onPressed: enabled ? onUpdate : null,
+                    icon: const Icon(Icons.system_update_alt, size: 16),
+                    label: Text(l10n.agentInstallUpdate),
                     style: TextButton.styleFrom(
                       minimumSize: const Size(0, 32),
                     ),
@@ -144,12 +147,24 @@ class InstallerStepCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                if (enabled && !status.isBusy)
+                  IconButton(
+                    tooltip: l10n.agentInstallDelete,
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    color: theme.colorScheme.error,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                  ),
               ],
             ),
             InstallerStepCommandsView(commands: step.commands),
             InstallerStepOutputView(output: progress.outputLog),
-            if (progress.llmFixInfo != null &&
-                progress.llmFixInfo!.isNotEmpty)
+            if (progress.llmFixInfo != null && progress.llmFixInfo!.isNotEmpty)
               InstallerStepFixInfoView(fixInfo: progress.llmFixInfo!),
             if (progress.error != null && progress.error!.isNotEmpty)
               InstallerStepErrorView(error: progress.error!),

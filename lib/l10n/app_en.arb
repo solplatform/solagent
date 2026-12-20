@@ -1174,6 +1174,14 @@
   "@agentInstallRetry": {
     "description": "Button to retry a failed step"
   },
+  "agentInstallUpdate": "Update",
+  "@agentInstallUpdate": {
+    "description": "Button to reinstall or update a completed step"
+  },
+  "agentInstallDelete": "Delete",
+  "@agentInstallDelete": {
+    "description": "Button to remove components installed by a step"
+  },
   "agentInstallSkip": "Skip",
   "@agentInstallSkip": {
     "description": "Button to skip a failed step"

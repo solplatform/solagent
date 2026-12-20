@@ -70,6 +70,7 @@ class InstallerStepExecutor {
     required InstallerStep step,
     required bool isRoot,
     required InstallerStepExecutionHooks hooks,
+    bool force = false,
   }) async {
     _retryCounts.remove(step.step);
     _triedCommands.remove(step.step);
@@ -115,8 +116,13 @@ class InstallerStepExecutor {
       preparer: commandPreparer,
     );
 
-    if (!await _runPrecheck(step: step, context: context, hooks: hooks)) {
+    if (!force &&
+        !await _runPrecheck(step: step, context: context, hooks: hooks)) {
       return;
+    }
+    if (force) {
+      debugPrint(
+          '[Installer] Step ${step.step}: forced update (precheck skipped)');
     }
 
     hooks.onStatus(InstallerStepStatus.running);
@@ -148,6 +154,115 @@ class InstallerStepExecutor {
           : 'Шаг ${step.step}: ${step.title} — выполнен успешно.',
       InstallerNoticeKind.success,
     );
+  }
+
+  /// Удаляет компоненты шага по командам из RAG (`quickstart/uninstall/`).
+  Future<void> uninstallStep({
+    required Domain domain,
+    required InstallerStep step,
+    required bool isRoot,
+    required InstallerStepExecutionHooks hooks,
+  }) async {
+    _retryCounts.remove(step.step);
+    _triedCommands.remove(step.step);
+    _fixedSteps.remove(step.step);
+
+    List<String> commands;
+    try {
+      commands = await commandProvider.loadUninstallCommands(domain, step);
+    } catch (e) {
+      final message =
+          'Не удалось получить команды удаления шага из RAG: ${_short(e.toString())}';
+      debugPrint('[Installer] Step ${step.step} uninstall RAG error: $e');
+      hooks.onError(message);
+      hooks.onStatus(InstallerStepStatus.failed);
+      hooks.onNotice(
+        'Шаг ${step.step} «${step.title}»: $message',
+        InstallerNoticeKind.error,
+      );
+      return;
+    }
+    if (commands.isEmpty) {
+      const message =
+          'В документации шага не найдены команды удаления (quickstart/uninstall).';
+      debugPrint('[Installer] Step ${step.step}: $message');
+      hooks.onError(message);
+      hooks.onStatus(InstallerStepStatus.failed);
+      hooks.onNotice(
+        'Шаг ${step.step} «${step.title}»: $message',
+        InstallerNoticeKind.error,
+      );
+      return;
+    }
+
+    hooks.onStatus(InstallerStepStatus.running);
+    hooks.onNotice(
+      'Шаг ${step.step}: ${step.title} — удаление…',
+      InstallerNoticeKind.info,
+    );
+    final context = ExecutionContext(
+      isRoot: isRoot,
+      preparer: commandPreparer,
+    );
+    for (final rawCommand in commands) {
+      final ok = await _runUninstallCommand(
+        step: step,
+        rawCommand: rawCommand,
+        context: context,
+        hooks: hooks,
+      );
+      if (!ok) return;
+    }
+    hooks.onStatus(InstallerStepStatus.pending);
+    hooks.onNotice(
+      'Шаг ${step.step}: ${step.title} — удалён.',
+      InstallerNoticeKind.success,
+    );
+  }
+
+  Future<bool> _runUninstallCommand({
+    required InstallerStep step,
+    required String rawCommand,
+    required ExecutionContext context,
+    required InstallerStepExecutionHooks hooks,
+  }) async {
+    String command;
+    try {
+      command = await parameters.resolve(rawCommand);
+    } catch (e) {
+      final message = _short(e.toString());
+      hooks.onError(message);
+      hooks.onStatus(InstallerStepStatus.failed);
+      hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
+      return false;
+    }
+    final effective = context.prepare(command);
+    debugPrint('[Installer] Step ${step.step} uninstall command: $effective');
+    try {
+      final result = await runner.run(effective);
+      hooks.onLog(
+        'Uninstall: $effective\nexitCode: ${result.exitCode}\n'
+        '${result.stdout}${result.stderr}',
+      );
+      if (result.exitCode == 0) return true;
+      final error =
+          'Uninstall failed: $command\n${result.stdout}${result.stderr}';
+      hooks.onError(error);
+      hooks.onStatus(InstallerStepStatus.failed);
+      hooks.onNotice(
+        'Шаг ${step.step}: ошибка удаления — '
+        '${_short('${result.stdout}${result.stderr}')}',
+        InstallerNoticeKind.error,
+      );
+      return false;
+    } catch (e) {
+      final error = 'Uninstall exception: $e';
+      hooks.onLog(error);
+      hooks.onError(error);
+      hooks.onStatus(InstallerStepStatus.failed);
+      hooks.onNotice('Шаг ${step.step}: $error', InstallerNoticeKind.error);
+      return false;
+    }
   }
 
   Future<CheckResult> _runCheck({

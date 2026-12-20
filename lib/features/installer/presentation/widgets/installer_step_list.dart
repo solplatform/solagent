@@ -10,6 +10,8 @@ class InstallerStepList extends StatelessWidget {
   final InstallerStepProgress Function(int step) progressFor;
   final bool enabled;
   final void Function(InstallerStep step) onExecute;
+  final void Function(InstallerStep step) onUpdate;
+  final void Function(InstallerStep step) onDelete;
   final void Function(InstallerStep step) onSkip;
 
   const InstallerStepList({
@@ -18,6 +20,8 @@ class InstallerStepList extends StatelessWidget {
     required this.progressFor,
     required this.enabled,
     required this.onExecute,
+    required this.onUpdate,
+    required this.onDelete,
     required this.onSkip,
   });
 
@@ -33,6 +37,8 @@ class InstallerStepList extends StatelessWidget {
               progress: progressFor(step.step),
               enabled: enabled,
               onExecute: () => onExecute(step),
+              onUpdate: () => onUpdate(step),
+              onDelete: () => onDelete(step),
               onSkip: () => onSkip(step),
             ),
           ),

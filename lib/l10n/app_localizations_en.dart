@@ -856,6 +856,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentInstallRetry => 'Retry';
 
   @override
+  String get agentInstallUpdate => 'Update';
+
+  @override
+  String get agentInstallDelete => 'Delete';
+
+  @override
   String get agentInstallSkip => 'Skip';
 
   @override

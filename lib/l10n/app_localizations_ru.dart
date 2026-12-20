@@ -856,6 +856,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get agentInstallRetry => 'Повтор';
 
   @override
+  String get agentInstallUpdate => 'Обновить';
+
+  @override
+  String get agentInstallDelete => 'Удалить';
+
+  @override
   String get agentInstallSkip => 'Пропустить';
 
   @override

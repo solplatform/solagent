@@ -37,6 +37,19 @@ class InstallerRagRepository {
     );
   }
 
+  /// Команды удаления компонентов шага (`quickstart/uninstall/NN-*.md`).
+  Future<List<RagDocument>> uninstallDocuments(
+    Domain domain,
+    InstallerStep step,
+  ) {
+    return _source.retrieve(
+      domain: domain.value,
+      question:
+          'uninstall remove commands for step ${step.step}: ${step.title}',
+      k: 4,
+    );
+  }
+
   Future<String> completionText(Domain domain) async {
     final docs = await _source.retrieve(
       domain: domain.value,

@@ -204,7 +204,13 @@ class InstallerController extends ChangeNotifier {
     }
   }
 
-  Future<void> executeStep(InstallerStep step) async {
+  Future<void> executeStep(InstallerStep step) => _runStep(step, force: false);
+
+  /// Принудительно переустанавливает/обновляет шаг, даже если checkCommand
+  /// уже возвращает 0 (precheck пропускается).
+  Future<void> updateStep(InstallerStep step) => _runStep(step, force: true);
+
+  Future<void> _runStep(InstallerStep step, {required bool force}) async {
     if (_isExecuting) return;
     final currentPlan = _plan;
     final runner = _runner;
@@ -215,6 +221,7 @@ class InstallerController extends ChangeNotifier {
     }
 
     _isExecuting = true;
+    _completionShown = false;
     _notify();
     try {
       await _refreshEnvironmentFacts(runner);
@@ -229,6 +236,7 @@ class InstallerController extends ChangeNotifier {
         step: stepToRun,
         isRoot: isRoot,
         hooks: hooks,
+        force: force,
       );
     } catch (e) {
       final message = _cleanError(e);
@@ -242,6 +250,46 @@ class InstallerController extends ChangeNotifier {
       await _saveState();
       await _logStepToServer(step.step);
       await _maybeShowCompletion();
+      _notify();
+    }
+  }
+
+  /// Удаляет компоненты шага по RAG-командам (`quickstart/uninstall/`).
+  Future<void> uninstallStep(InstallerStep step) async {
+    if (_isExecuting) return;
+    final currentPlan = _plan;
+    final runner = _runner;
+    if (currentPlan == null) return;
+    if (runner == null) {
+      _addNotice('Нет SSH-подключения к серверу.', InstallerNoticeKind.error);
+      return;
+    }
+
+    _isExecuting = true;
+    _completionShown = false;
+    _notify();
+    try {
+      await _refreshEnvironmentFacts(runner);
+      final isRoot = await _resolveIsRoot(runner);
+      final executor = _executorFor(runner, currentPlan);
+      final hooks = _buildHooks(step);
+      await executor.uninstallStep(
+        domain: currentPlan.domain,
+        step: step,
+        isRoot: isRoot,
+        hooks: hooks,
+      );
+    } catch (e) {
+      final message = _cleanError(e);
+      _updateProgress(
+        step.step,
+        (p) => p.copyWith(status: InstallerStepStatus.failed, error: message),
+      );
+      _addNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
+    } finally {
+      _isExecuting = false;
+      await _saveState();
+      await _logStepToServer(step.step, verb: 'remove');
       _notify();
     }
   }
@@ -307,8 +355,11 @@ class InstallerController extends ChangeNotifier {
         step.step,
         (p) => p.copyWith(
           status: status,
-          clearError: status == InstallerStepStatus.running || status.isDone,
-          clearLlmFixInfo: status == InstallerStepStatus.running,
+          clearError: status == InstallerStepStatus.running ||
+              status == InstallerStepStatus.pending ||
+              status.isDone,
+          clearLlmFixInfo: status == InstallerStepStatus.running ||
+              status == InstallerStepStatus.pending,
         ),
       ),
       onLog: (entry) => _updateProgress(
@@ -417,7 +468,8 @@ class InstallerController extends ChangeNotifier {
     return substituted.replaceAll(RegExp(r'<[a-zA-Z][a-zA-Z0-9_-]*>'), '—');
   }
 
-  Future<void> _logStepToServer(int stepNumber) async {
+  Future<void> _logStepToServer(int stepNumber,
+      {String verb = 'install'}) async {
     final runner = _runner;
     final plan = _plan;
     if (runner == null || plan == null) return;
@@ -425,7 +477,7 @@ class InstallerController extends ChangeNotifier {
     final progress = progressFor(stepNumber);
     if (step == null) return;
     await ServerActionLogger(runner).log(
-      action: 'install step ${step.step}: ${step.title}',
+      action: '$verb step ${step.step}: ${step.title}',
       status: progress.status.name,
       detail: progress.error ?? progress.llmFixInfo,
     );

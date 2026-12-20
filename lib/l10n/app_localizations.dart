@@ -1721,6 +1721,18 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get agentInstallRetry;
 
+  /// Button to reinstall or update a completed step
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get agentInstallUpdate;
+
+  /// Button to remove components installed by a step
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get agentInstallDelete;
+
   /// Button to skip a failed step
   ///
   /// In en, this message translates to:

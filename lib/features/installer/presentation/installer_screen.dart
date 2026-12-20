@@ -107,9 +107,8 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
   Future<void> _connect() async {
     await _connection.connect(
       widget.profile,
-      onUnknownHostKey: (fingerprint) async => mounted
-          ? showUnknownHostKeyDialog(context, fingerprint)
-          : false,
+      onUnknownHostKey: (fingerprint) async =>
+          mounted ? showUnknownHostKeyDialog(context, fingerprint) : false,
       onHostKeyMismatch: (saved, fingerprint) async => mounted
           ? showHostKeyMismatchDialog(context, saved, fingerprint)
           : false,
@@ -128,6 +127,32 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
   Future<bool> _confirmDangerous(String command, InstallerStep step) async {
     // Без лишних подтверждений: команды шага выполняются сразу.
     return true;
+  }
+
+  Future<void> _confirmUninstall(InstallerStep step) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text('Удалить шаг ${step.step}?'),
+            content: Text(
+              'Будут выполнены команды удаления для «${step.title}». '
+              'Настройки и данные шага будут удалены.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Отмена'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Удалить'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+    await _installer.uninstallStep(step);
   }
 
   Future<void> _confirmRestart() async {
@@ -208,7 +233,8 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
     }
 
     if (plan == null) {
-      final error = _installer.loadError ?? 'Не удалось загрузить план установки';
+      final error =
+          _installer.loadError ?? 'Не удалось загрузить план установки';
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -264,6 +290,8 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
                 progressFor: _installer.progressFor,
                 enabled: _connection.isConnected && !_installer.isExecuting,
                 onExecute: _installer.executeStep,
+                onUpdate: _installer.updateStep,
+                onDelete: (step) => _confirmUninstall(step),
                 onSkip: _installer.skipStep,
               ),
             ],

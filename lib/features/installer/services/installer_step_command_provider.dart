@@ -18,4 +18,12 @@ class InstallerStepCommandProvider {
     final docs = await _rag.stepDocuments(domain, step);
     return _extractor.fromDocuments(docs);
   }
+
+  Future<List<String>> loadUninstallCommands(
+    Domain domain,
+    InstallerStep step,
+  ) async {
+    final docs = await _rag.uninstallDocuments(domain, step);
+    return _extractor.fromDocuments(docs);
+  }
 }

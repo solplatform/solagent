@@ -1171,6 +1171,14 @@
   "@agentInstallRetry": {
     "description": "Кнопка повтора неудачного шага"
   },
+  "agentInstallUpdate": "Обновить",
+  "@agentInstallUpdate": {
+    "description": "Кнопка обновления/переустановки выполненного шага"
+  },
+  "agentInstallDelete": "Удалить",
+  "@agentInstallDelete": {
+    "description": "Кнопка удаления компонентов шага"
+  },
   "agentInstallSkip": "Пропустить",
   "@agentInstallSkip": {
     "description": "Кнопка пропуска неудачного шага"

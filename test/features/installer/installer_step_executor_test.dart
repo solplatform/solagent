@@ -57,6 +57,20 @@ class _EmptyRagSource implements RagDocumentsSource {
       const [];
 }
 
+class _DocsRagSource implements RagDocumentsSource {
+  final List<RagDocument> docs;
+
+  const _DocsRagSource(this.docs);
+
+  @override
+  Future<List<RagDocument>> retrieve({
+    required String domain,
+    required String question,
+    int k = 4,
+  }) async =>
+      docs;
+}
+
 class _Hooks {
   final List<InstallerStepStatus> statuses = [];
   final List<String> notices = [];
@@ -84,11 +98,12 @@ Domain _domain() => Domain(
 InstallerStepExecutor _executor({
   required _FakeRunner runner,
   required _FakeLlmFixService llm,
+  RagDocumentsSource? ragSource,
 }) {
   return InstallerStepExecutor(
     runner: runner,
     commandProvider: InstallerStepCommandProvider(
-      rag: InstallerRagRepository(_EmptyRagSource()),
+      rag: InstallerRagRepository(ragSource ?? _EmptyRagSource()),
     ),
     parameters: InstallerParameterService(requester: (_) async => 'x'),
     llmFixService: llm,
@@ -283,5 +298,122 @@ void main() {
       'sudo docker run -d --name xmobile-flexisip etnperlong/flexisip:latest',
     );
     expect(llm.commands.single, isNot(contains('docker ps')));
+  });
+
+  test('forced update bypasses achieved precheck and reruns install commands',
+      () async {
+    final runner = _FakeRunner((command, _) {
+      if (command.contains('docker ps')) {
+        return const CommandResult(
+          stdout: 'xmobile-flexisip\n',
+          stderr: '',
+          exitCode: 0,
+        );
+      }
+      if (command.contains('docker run')) {
+        return const CommandResult(stdout: 'ok\n', stderr: '', exitCode: 0);
+      }
+      return const CommandResult(stdout: '', stderr: 'unexpected', exitCode: 1);
+    });
+    final llm = _FakeLlmFixService();
+    final hooks = _Hooks();
+
+    await _executor(runner: runner, llm: llm).executeStep(
+      domain: _domain(),
+      step: _step(),
+      isRoot: false,
+      hooks: hooks.hooks,
+      force: true,
+    );
+
+    expect(
+      runner.commands,
+      [
+        'sudo docker run -d --name xmobile-flexisip etnperlong/flexisip:latest',
+        'sudo docker ps | grep xmobile-flexisip',
+      ],
+    );
+    expect(llm.commands, isEmpty);
+    expect(hooks.statuses.last, InstallerStepStatus.completed);
+  });
+
+  test('uninstall runs RAG remove commands and marks step pending', () async {
+    final runner = _FakeRunner(
+      (command, _) =>
+          const CommandResult(stdout: 'ok\n', stderr: '', exitCode: 0),
+    );
+    final llm = _FakeLlmFixService();
+    final hooks = _Hooks();
+    const ragSource = _DocsRagSource([
+      RagDocument(
+        source: 'quickstart/uninstall/04-flexisip.md',
+        text: '```bash\nsudo docker rm -f xmobile-flexisip\n```',
+      ),
+    ]);
+
+    await _executor(runner: runner, llm: llm, ragSource: ragSource)
+        .uninstallStep(
+      domain: _domain(),
+      step: _step(),
+      isRoot: false,
+      hooks: hooks.hooks,
+    );
+
+    expect(runner.commands, ['sudo docker rm -f xmobile-flexisip']);
+    expect(llm.commands, isEmpty);
+    expect(hooks.statuses.last, InstallerStepStatus.pending);
+    expect(hooks.notices.last, contains('удалён'));
+  });
+
+  test('uninstall fails when RAG has no remove commands', () async {
+    final runner = _FakeRunner(
+      (command, _) =>
+          const CommandResult(stdout: 'ok\n', stderr: '', exitCode: 0),
+    );
+    final llm = _FakeLlmFixService();
+    final hooks = _Hooks();
+
+    await _executor(runner: runner, llm: llm).uninstallStep(
+      domain: _domain(),
+      step: _step(),
+      isRoot: false,
+      hooks: hooks.hooks,
+    );
+
+    expect(runner.commands, isEmpty);
+    expect(llm.commands, isEmpty);
+    expect(hooks.statuses.last, InstallerStepStatus.failed);
+    expect(hooks.notices.last, contains('не найдены команды удаления'));
+  });
+
+  test('uninstall command failure marks step failed without LLM', () async {
+    final runner = _FakeRunner(
+      (command, _) => const CommandResult(
+        stdout: '',
+        stderr: 'docker: No such container',
+        exitCode: 1,
+      ),
+    );
+    final llm = _FakeLlmFixService();
+    final hooks = _Hooks();
+    const ragSource = _DocsRagSource([
+      RagDocument(
+        source: 'quickstart/uninstall/03-redis.md',
+        text: '```bash\nsudo docker rm -f xmobile-redis\n```',
+      ),
+    ]);
+
+    await _executor(runner: runner, llm: llm, ragSource: ragSource)
+        .uninstallStep(
+      domain: _domain(),
+      step: _step(),
+      isRoot: false,
+      hooks: hooks.hooks,
+    );
+
+    expect(runner.commands, ['sudo docker rm -f xmobile-redis']);
+    expect(llm.commands, isEmpty);
+    expect(hooks.statuses.last, InstallerStepStatus.failed);
+    expect(hooks.notices.last, contains('ошибка удаления'));
   });
 }
