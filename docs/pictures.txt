@@ -1,0 +1,30 @@
+Готово! Иконка применена на всех платформах.
+
+## Что сделано
+
+### Android
+Сгенерированы иконки для всех плотностей в `android/app/src/main/res/mipmap-*/ic_launcher.png`:
+- mdpi (48×48), hdpi (72×72), xhdpi (96×96), xxhdpi (144×144), xxxhdpi (192×192)
+
+### iOS
+Сгенерированы все 23 размера в `ios/Runner/Assets.xcassets/AppIcon.appiconset/`:
+- iPhone: 20pt, 29pt, 40pt, 60pt (все @1x/@2x/@3x)
+- iPad: 20pt–83.5pt (все @1x/@2x)
+- App Store: 1024×1024 (432 КБ)
+
+### Web
+- `web/icons/Icon-192.png` (192×192)
+- `web/icons/Icon-512.png` (512×512)
+- `web/icons/Icon-maskable-192.png` / `Icon-maskable-512.png` (с padding для maskable)
+- `web/favicon.png` (16×16)
+- `web/manifest.json` обновлён (name, background/theme цвета под дизайн иконки)
+
+### Конфигурация
+- `pubspec.yaml` — добавлен `flutter_launcher_icons: ^0.14.0` в dev_dependencies
+- `flutter_launcher_icons.yaml` — конфиг для повторной генерации
+
+### В будущем
+Чтобы перегенерировать иконки (если поменяешь картинку):
+```bash
+flutter pub run flutter_launcher_icons
+```

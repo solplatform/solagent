@@ -1,0 +1,1342 @@
+{
+  "@@locale": "ru",
+  "app_name": "SolAgent",
+  "@app_name": {
+    "description": "Название приложения"
+  },
+  "serversNavTitle": "Серверы",
+  "@serversNavTitle": {
+    "description": "Навигационная ссылка на экран серверов из главного приложения"
+  },
+  "settings": "Настройки",
+  "@settings": {
+    "description": "Заголовок экрана настроек"
+  },
+  "chat": "Чат",
+  "@chat": {
+    "description": "Заголовок экрана чата"
+  },
+  "send": "Отправить",
+  "@send": {
+    "description": "Метка кнопки отправки"
+  },
+  "api_key": "API-ключ",
+  "@api_key": {
+    "description": "Метка поля API-ключа"
+  },
+  "api_key_hint": "Введите ваш API-ключ",
+  "@api_key_hint": {
+    "description": "Подсказка поля API-ключа"
+  },
+  "model": "Модель",
+  "@model": {
+    "description": "Метка поля модели"
+  },
+  "model_hint": "например, gpt-4o-mini, GigaChat",
+  "@model_hint": {
+    "description": "Подсказка поля модели"
+  },
+  "provider": "Провайдер",
+  "@provider": {
+    "description": "Метка поля провайдера"
+  },
+  "provider_gigachat": "GigaChat (Сбер)",
+  "@provider_gigachat": {
+    "description": "Название провайдера GigaChat"
+  },
+  "provider_openai": "OpenAI",
+  "@provider_openai": {
+    "description": "Название провайдера OpenAI"
+  },
+  "provider_grok": "Grok (xAI)",
+  "@provider_grok": {
+    "description": "Название провайдера Grok"
+  },
+  "provider_openrouter": "OpenRouter",
+  "@provider_openrouter": {
+    "description": "Название провайдера OpenRouter"
+  },
+  "provider_custom": "Свой",
+  "@provider_custom": {
+    "description": "Название кастомного провайдера"
+  },
+  "base_url": "Base URL",
+  "@base_url": {
+    "description": "Метка поля Base URL"
+  },
+  "base_url_hint": "Адрес API",
+  "@base_url_hint": {
+    "description": "Подсказка поля Base URL"
+  },
+  "domain": "Домен",
+  "@domain": {
+    "description": "Метка поля домена"
+  },
+  "domain_hint": "База знаний домена",
+  "@domain_hint": {
+    "description": "Подсказка поля домена"
+  },
+  "theme": "Тема",
+  "@theme": {
+    "description": "Метка настройки темы"
+  },
+  "locale_system": "Системный",
+  "@locale_system": {
+    "description": "Опция системного языка"
+  },
+  "theme_system": "Системная",
+  "@theme_system": {
+    "description": "Опция системной темы"
+  },
+  "theme_light": "Светлая",
+  "@theme_light": {
+    "description": "Опция светлой темы"
+  },
+  "theme_dark": "Тёмная",
+  "@theme_dark": {
+    "description": "Опция тёмной темы"
+  },
+  "language": "Язык",
+  "@language": {
+    "description": "Метка настройки языка"
+  },
+  "english": "English",
+  "@english": {
+    "description": "Опция английского языка"
+  },
+  "russian": "Русский",
+  "@russian": {
+    "description": "Опция русского языка"
+  },
+  "enter_message": "Введите сообщение...",
+  "@enter_message": {
+    "description": "Плейсхолдер поля ввода сообщения"
+  },
+  "no_messages": "Сообщений пока нет",
+  "@no_messages": {
+    "description": "Текст пустого чата"
+  },
+  "start_conversation": "Начните разговор",
+  "@start_conversation": {
+    "description": "Подсказка начала разговора"
+  },
+  "error": "Ошибка",
+  "@error": {
+    "description": "Метка ошибки"
+  },
+  "unknown_error": "Что-то пошло не так",
+  "@unknown_error": {
+    "description": "Общее сообщение об ошибке"
+  },
+  "invalid_api_key": "Неверный API-ключ",
+  "@invalid_api_key": {
+    "description": "Неверный API-ключ"
+  },
+  "save": "Сохранить",
+  "@save": {
+    "description": "Метка кнопки сохранения"
+  },
+  "saved": "Сохранено",
+  "@saved": {
+    "description": "Подтверждение сохранения"
+  },
+  "test_connection": "Проверить соединение",
+  "@test_connection": {
+    "description": "Метка кнопки проверки соединения"
+  },
+  "connection_ok": "Соединение успешно",
+  "@connection_ok": {
+    "description": "Сообщение об успешном соединении"
+  },
+  "connection_failed": "Ошибка соединения",
+  "@connection_failed": {
+    "description": "Сообщение об ошибке соединения"
+  },
+  "go_to_chat": "Перейти в чат",
+  "@go_to_chat": {
+    "description": "Метка кнопки перехода в чат"
+  },
+  "chat_unavailable": "Сначала настройте API",
+  "@chat_unavailable": {
+    "description": "Чат недоступен без настройки API"
+  },
+  "thinking": "Думает...",
+  "@thinking": {
+    "description": "Индикатор ожидания ответа LLM"
+  },
+  "clear_chat": "Очистить чат",
+  "@clear_chat": {
+    "description": "Метка кнопки очистки чата"
+  },
+  "delete": "Удалить",
+  "@delete": {
+    "description": "Метка кнопки удаления"
+  },
+  "cancel": "Отмена",
+  "@cancel": {
+    "description": "Метка кнопки отмены"
+  },
+  "confirm": "Подтвердить",
+  "@confirm": {
+    "description": "Метка кнопки подтверждения"
+  },
+  "loading": "Загрузка...",
+  "@loading": {
+    "description": "Индикатор загрузки"
+  },
+  "retry": "Повторить",
+  "@retry": {
+    "description": "Метка кнопки повторить"
+  },
+  "api_configuration": "Настройка API",
+  "@api_configuration": {
+    "description": "Заголовок раздела настройки API"
+  },
+  "app_preferences": "Настройки приложения",
+  "@app_preferences": {
+    "description": "Заголовок раздела настроек приложения"
+  },
+  "configure_first": "Настройте LLM-провайдер, чтобы начать общение",
+  "@configure_first": {
+    "description": "Подсказка первой настройки"
+  },
+  "api_configured": "API настроен",
+  "@api_configured": {
+    "description": "Статус API настроен"
+  },
+  "api_not_configured": "API не настроен",
+  "@api_not_configured": {
+    "description": "Статус API не настроен"
+  },
+  "ready_to_chat": "Готов к общению",
+  "@ready_to_chat": {
+    "description": "Статус готов к общению"
+  },
+  "vpn_warning": "Возможно отключение VPN. Некоторые провайдеры недоступны из России.",
+  "@vpn_warning": {
+    "description": "Предупреждение о VPN"
+  },
+  "copy": "Копировать",
+  "@copy": {
+    "description": "Метка кнопки копировать"
+  },
+  "copied_to_clipboard": "Скопировано",
+  "@copied_to_clipboard": {
+    "description": "Подтверждение копирования"
+  },
+  "attach_file": "Прикрепить файл",
+  "@attach_file": {
+    "description": "Метка кнопки прикрепить файл"
+  },
+  "attached_file": "Прикреплённый файл",
+  "@attached_file": {
+    "description": "Метка прикреплённого файла"
+  },
+  "file_read_error": "Не удалось прочитать файл",
+  "@file_read_error": {
+    "description": "Ошибка чтения файла"
+  },
+  "file_type_not_supported": "Тип файла не поддерживается",
+  "@file_type_not_supported": {
+    "description": "Неподдерживаемый тип файла"
+  },
+  "backend_effective_url": "URL бэкенда",
+  "@backend_effective_url": {
+    "description": "Метка URL бэкенда"
+  },
+  "backend_mode_debug": "debug",
+  "@backend_mode_debug": {
+    "description": "Метка режима отладки"
+  },
+  "backend_mode_release": "release",
+  "@backend_mode_release": {
+    "description": "Метка продакшн-режима"
+  },
+  "use_retrieval": "Использовать базу знаний (RAG)",
+  "@use_retrieval": {
+    "description": "Метка переключателя RAG"
+  },
+  "use_retrieval_hint": "Получать контекст из SolAgent-бэкенда перед отправкой в LLM",
+  "@use_retrieval_hint": {
+    "description": "Подсказка переключателя RAG"
+  },
+
+  "serversTitle": "Серверы",
+  "@serversTitle": {
+    "description": "Заголовок экрана серверов"
+  },
+  "serversEmpty": "Нет серверов",
+  "@serversEmpty": {
+    "description": "Сообщение пустого списка серверов"
+  },
+  "serversEmptyHint": "Добавьте первый сервер, нажав +",
+  "@serversEmptyHint": {
+    "description": "Подсказка пустого списка серверов"
+  },
+  "serversAddButton": "Добавить сервер",
+  "@serversAddButton": {
+    "description": "Метка кнопки добавления сервера"
+  },
+  "serversLabelField": "Метка",
+  "@serversLabelField": {
+    "description": "Подсказка поля метки сервера"
+  },
+  "serversHostField": "Хост",
+  "@serversHostField": {
+    "description": "Подсказка поля хоста сервера"
+  },
+  "serversPortField": "Порт",
+  "@serversPortField": {
+    "description": "Подсказка поля порта сервера"
+  },
+  "serversUsernameField": "Имя пользователя",
+  "@serversUsernameField": {
+    "description": "Подсказка поля имени пользователя"
+  },
+  "serversGenerateKeyButton": "Сгенерировать SSH-ключ",
+  "@serversGenerateKeyButton": {
+    "description": "Метка кнопки генерации SSH-ключа"
+  },
+  "serversCopyPublicKeyButton": "Копировать",
+  "@serversCopyPublicKeyButton": {
+    "description": "Метка кнопки копирования публичного ключа"
+  },
+  "serversCopySuccess": "Публичный ключ скопирован",
+  "@serversCopySuccess": {
+    "description": "Подтверждение копирования публичного ключа"
+  },
+  "serversAuthorizedKeysHint": "Добавьте этот ключ в ~/.ssh/authorized_keys на сервере:",
+  "@serversAuthorizedKeysHint": {
+    "description": "Инструкция по добавлению публичного ключа в authorized_keys"
+  },
+  "serversKeyGenerated": "SSH-ключ сгенерирован",
+  "@serversKeyGenerated": {
+    "description": "Заголовок диалога сгенерированного ключа"
+  },
+  "serversPublicKeyLabel": "Публичный ключ:",
+  "@serversPublicKeyLabel": {
+    "description": "Метка публичного ключа в диалоге"
+  },
+  "serversDone": "Готово",
+  "@serversDone": {
+    "description": "Метка кнопки готово"
+  },
+  "serversStorageError": "Ошибка хранилища",
+  "@serversStorageError": {
+    "description": "Заголовок диалога ошибки хранилища"
+  },
+  "serversStorageErrorHint": "На Linux требуется libsecret (GNOME Keyring / KWallet) для безопасного хранения.\nУстановите: sudo apt install libsecret-1-dev",
+  "@serversStorageErrorHint": {
+    "description": "Подсказка о требовании libsecret на Linux"
+  },
+  "serversGenerateError": "Не удалось сгенерировать ключ: {error}",
+  "@serversGenerateError": {
+    "description": "Ошибка генерации ключа",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "terminalConnecting": "Подключение...",
+  "@terminalConnecting": {
+    "description": "Статус подключения терминала"
+  },
+  "terminalConnected": "Подключено",
+  "@terminalConnected": {
+    "description": "Статус подключённого терминала"
+  },
+  "terminalDisconnected": "Отключено",
+  "@terminalDisconnected": {
+    "description": "Статус отключённого терминала"
+  },
+  "terminalError": "Ошибка терминала",
+  "@terminalError": {
+    "description": "Статус ошибки терминала"
+  },
+  "terminalRetryButton": "Повторить",
+  "@terminalRetryButton": {
+    "description": "Метка кнопки повторного подключения"
+  },
+  "terminalDisconnectButton": "Отключить",
+  "@terminalDisconnectButton": {
+    "description": "Кнопка отключения терминала"
+  },
+  "terminalCopiedAll": "Весь вывод скопирован",
+  "@terminalCopiedAll": {
+    "description": "Сообщение о копировании всего вывода терминала"
+  },
+
+  "hostKeyDialogTitle": "Проверка ключа хоста",
+  "@hostKeyDialogTitle": {
+    "description": "Заголовок диалога проверки ключа хоста"
+  },
+  "hostKeyDialogFingerprintLabel": "Fingerprint:",
+  "@hostKeyDialogFingerprintLabel": {
+    "description": "Метка fingerprint в диалоге"
+  },
+  "hostKeyDialogTrustButton": "Доверять",
+  "@hostKeyDialogTrustButton": {
+    "description": "Метка кнопки доверять ключ хоста"
+  },
+  "hostKeyDialogCancelButton": "Отмена",
+  "@hostKeyDialogCancelButton": {
+    "description": "Метка кнопки отмены диалога"
+  },
+
+  "errorHostKeyNotTrusted": "Ключ хоста не доверен",
+  "@errorHostKeyNotTrusted": {
+    "description": "Ошибка недоверенного ключа хоста"
+  },
+  "errorHostKeyMismatch": "Несоответствие ключа хоста",
+  "@errorHostKeyMismatch": {
+    "description": "Ошибка несоответствия ключа хоста"
+  },
+  "errorConnectionFailed": "Соединение не установлено",
+  "@errorConnectionFailed": {
+    "description": "Ошибка соединения"
+  },
+  "errorAuthFailed": "Ошибка аутентификации",
+  "@errorAuthFailed": {
+    "description": "Ошибка аутентификации"
+  },
+  "errorKeyNotFound": "SSH-ключ не найден",
+  "@errorKeyNotFound": {
+    "description": "Ошибка отсутствия SSH-ключа"
+  },
+  "errorExternal": "{message}",
+  "@errorExternal": {
+    "description": "Внешняя ошибка (сообщение показывается как есть)",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+
+  "serversDeleteConfirmTitle": "Удалить сервер",
+  "@serversDeleteConfirmTitle": {
+    "description": "Заголовок диалога удаления сервера"
+  },
+  "serversDeleteConfirmButton": "Удалить",
+  "@serversDeleteConfirmButton": {
+    "description": "Метка кнопки удаления"
+  },
+  "serversDeleteCancelButton": "Отмена",
+  "@serversDeleteCancelButton": {
+    "description": "Метка кнопки отмены удаления"
+  },
+  "serverTerminalTooltip": "Открыть терминал",
+  "@serverTerminalTooltip": {
+    "description": "Подсказка кнопки терминала"
+  },
+  "serversLoadError": "Не удалось загрузить профили серверов: {error}",
+  "@serversLoadError": {
+    "description": "Ошибка загрузки профилей серверов",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "hostKeyDialogMessage": "Ключ этого хоста ранее не был доверен. Доверять ему и подключиться?",
+  "@hostKeyDialogMessage": {
+    "description": "Сообщение в диалоге проверки ключа хоста"
+  },
+  "hostKeyDialogChangedMessage": "Ключ хоста изменился. Это может означать, что сервер был переустановлен. Доверять новому ключу?",
+  "@hostKeyDialogChangedMessage": {
+    "description": "Сообщение в диалоге при изменении ключа хоста"
+  },
+  "deleteConfirmMessage": "Удалить \"{label}\"? SSH-ключ останется в защищённом хранилище.",
+  "@deleteConfirmMessage": {
+    "description": "Сообщение подтверждения удаления сервера с плейсхолдером метки",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "toggleKeyVisible": "Показать публичный ключ",
+  "@toggleKeyVisible": {
+    "description": "Кнопка показа публичного ключа в диалоге добавления"
+  },
+  "toggleKeyHidden": "Скрыть ключ",
+  "@toggleKeyHidden": {
+    "description": "Кнопка скрытия публичного ключа в диалоге добавления"
+  },
+
+  "bootstrapPasswordLabel": "Пароль сервера",
+  "@bootstrapPasswordLabel": {
+    "description": "Метка поля пароля для bootstrap"
+  },
+  "bootstrapPasswordHint": "Пароль для SSH-аутентификации (пусто — использовать локальный SSH-ключ ~/.ssh/id_*)",
+  "@bootstrapPasswordHint": {
+    "description": "Подсказка поля пароля для bootstrap"
+  },
+  "bootstrapInstallKeyCheckbox": "Сгенерировать ключ и установить на сервер",
+  "@bootstrapInstallKeyCheckbox": {
+    "description": "Метка чекбокса для bootstrap-установки ключа"
+  },
+  "bootstrapInstalling": "Установка ключа на сервер...",
+  "@bootstrapInstalling": {
+    "description": "Статус во время установки ключа"
+  },
+  "bootstrapVerifying": "Проверка входа по ключу...",
+  "@bootstrapVerifying": {
+    "description": "Статус во время проверки входа по ключу"
+  },
+  "bootstrapSuccess": "Ключ установлен успешно",
+  "@bootstrapSuccess": {
+    "description": "Сообщение об успехе bootstrap"
+  },
+  "bootstrapFailedTitle": "Не удалось установить ключ",
+  "@bootstrapFailedTitle": {
+    "description": "Заголовок диалога ошибки bootstrap"
+  },
+  "bootstrapAuthFailedMessage": "Ошибка аутентификации. Проверьте пароль и попробуйте снова.",
+  "@bootstrapAuthFailedMessage": {
+    "description": "Общее сообщение об ошибке аутентификации для bootstrap"
+  },
+  "bootstrapVerifyFailedMessage": "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно.",
+  "@bootstrapVerifyFailedMessage": {
+    "description": "Сообщение об ошибке проверки ключа для bootstrap"
+  },
+  "bootstrapPasswordRequired": "Введите пароль сервера или добавьте локальный SSH-ключ (~/.ssh/id_*)",
+  "@bootstrapPasswordRequired": {
+    "description": "Ошибка когда пароль пуст для bootstrap"
+  },
+  "bootstrapRetryButton": "Повторить",
+  "@bootstrapRetryButton": {
+    "description": "Кнопка повторить для ошибки bootstrap"
+  },
+  "bootstrapServerNoPasswordAuth": "Этот сервер не поддерживает аутентификацию по паролю. Используйте ручную установку ключа.",
+  "@bootstrapServerNoPasswordAuth": {
+    "description": "Сообщение когда на сервере PasswordAuthentication no"
+  },
+  "bootstrapHelpTooltip": "Почему не удаётся установить ключ",
+  "@bootstrapHelpTooltip": {
+    "description": "Подсказка для иконки (i) со справкой по установке ключа"
+  },
+  "bootstrapHelpTitle": "Установка ключа: почему не проходит",
+  "@bootstrapHelpTitle": {
+    "description": "Заголовок диалога-справки по установке ключа"
+  },
+  "bootstrapHelpClose": "Понятно",
+  "@bootstrapHelpClose": {
+    "description": "Кнопка закрытия диалога-справки"
+  },
+  "bootstrapAuthFailedHint": "Частая причина — пароль пользователя заблокирован после переустановки сервера. Подробнее — по значку ⓘ.",
+  "@bootstrapAuthFailedHint": {
+    "description": "Короткая подсказка при ошибке аутентификации bootstrap"
+  },
+  "bootstrapHelpBody": "Пароль нужен только для первого входа, чтобы дописать ключ приложения в ~/.ssh/authorized_keys.\n\nСамая частая причина ошибки пароля (SSHAuthFailError / All authentication methods failed):\n• Пароль пользователя заблокирован после переустановки сервера/VM — на сервере команда passwd -S <user> покажет статус L. Разблокировать: sudo passwd -u <user> (пароль остаётся прежним).\n• Пароль не задан: sudo passwd <user>.\n• Неверный логин: проверьте имя пользователя (на свежей VM Yandex Cloud это часто ubuntu или yc-user, а не serj).\n• Вход по паролю/PAM запрещён: на сервере нужно KbdInteractiveAuthentication yes или PasswordAuthentication yes (drop-in /etc/ssh/sshd_config.d/99-solagent.conf), затем sudo sshd -t && sudo systemctl restart ssh.\n\nСервер с OpenSSH 10.2 обычно не предлагает метод password — приложение само использует keyboard-interactive (PAM). Это нормально.\n\nЕсли пароля нет, но с компьютера вы заходите по SSH-ключу (desktop Linux/macOS/Windows): оставьте поле пароля пустым — приложение попробует локальные ключи ~/.ssh/id_*.\n\nAndroid/iOS: локальных ~/.ssh нет. Если пароля нет — задайте пароль (sudo passwd <user>) или добавьте публичный ключ приложения в ~/.ssh/authorized_keys (меню профиля → «Публичный ключ»).\n\nПроверка с компьютера:\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive <user>@<host> true",
+  "@bootstrapHelpBody": {
+    "description": "Текст справки: причины ошибок bootstrap и как исправить"
+  },
+  "reinstallKeyMenuItem": "Переустановить ключ",
+  "@reinstallKeyMenuItem": {
+    "description": "Пункт меню для переустановки SSH-ключа на сервере"
+  },
+  "hitlConfirmTitle": "Подтверждение опасного действия",
+  "@hitlConfirmTitle": {
+    "description": "Заголовок для диалога подтверждения HITL"
+  },
+  "hitlApprove": "Подтвердить",
+  "@hitlApprove": {
+    "description": "Кнопка подтверждения в диалоге HITL"
+  },
+  "hitlReject": "Отклонить",
+  "@hitlReject": {
+    "description": "Кнопка отклонения в диалоге HITL"
+  },
+
+  "toolsDebugTitle": "Отладка инструментов",
+  "@toolsDebugTitle": {
+    "description": "Заголовок экрана отладки инструментов"
+  },
+  "toolsExecuteButton": "Выполнить",
+  "@toolsExecuteButton": {
+    "description": "Метка кнопки выполнения инструментов"
+  },
+  "toolsArgumentLabel": "Аргументы",
+  "@toolsArgumentLabel": {
+    "description": "Метка поля ввода аргументов"
+  },
+  "toolsResultLabel": "Результат",
+  "@toolsResultLabel": {
+    "description": "Метка результата выполнения инструмента"
+  },
+  "toolsExitCodeLabel": "Код выхода",
+  "@toolsExitCodeLabel": {
+    "description": "Метка кода выхода"
+  },
+  "toolsDurationLabel": "Время",
+  "@toolsDurationLabel": {
+    "description": "Метка времени выполнения"
+  },
+  "hitlDialogTitle": "Подтверждение опасного действия",
+  "@hitlDialogTitle": {
+    "description": "Заголовок диалога подтверждения HITL для инструментов"
+  },
+  "hitlDialogCommandLabel": "Команда:",
+  "@hitlDialogCommandLabel": {
+    "description": "Метка команды в диалоге HITL"
+  },
+  "hitlDialogExecuteButton": "Выполнить",
+  "@hitlDialogExecuteButton": {
+    "description": "Кнопка выполнения в диалоге HITL"
+  },
+  "hitlDialogCancelButton": "Отмена",
+  "@hitlDialogCancelButton": {
+    "description": "Кнопка отмены в диалоге HITL"
+  },
+  "toolsOpenButton": "Инструменты",
+  "@toolsOpenButton": {
+    "description": "Подсказка кнопки открытия отладки инструментов"
+  },
+  "toolsRunning": "Выполняется...",
+  "@toolsRunning": {
+    "description": "Метка показывается пока инструмент выполняется"
+  },
+
+  "helpTitle": "Справка",
+  "@helpTitle": {
+    "description": "Заголовок экрана справки"
+  },
+  "helpWebsiteTitle": "Сайт проекта и поддержка",
+  "@helpWebsiteTitle": {
+    "description": "Заголовок ссылки на сайт проекта в справке"
+  },
+  "helpWebsiteDesc": "Официальный сайт SolPlatform: приложения, новости и поддержка проекта.",
+  "@helpWebsiteDesc": {
+    "description": "Описание ссылки на сайт проекта"
+  },
+  "helpCloseButton": "Закрыть",
+  "@helpCloseButton": {
+    "description": "Метка кнопки закрытия справки"
+  },
+  "helpModesTitle": "Два режима работы",
+  "@helpModesTitle": {
+    "description": "Заголовок раздела с режимами работы"
+  },
+  "helpModesLlmTitle": "Чат с LLM",
+  "@helpModesLlmTitle": {
+    "description": "Заголовок режима чата с LLM"
+  },
+  "helpModesLlmDesc": "Главный экран для вопросов «что такое», «как настроить», проверки LLM и RAG. Работает без сервера и SSH.",
+  "@helpModesLlmDesc": {
+    "description": "Описание режима чата с LLM"
+  },
+  "helpModesServersTitle": "Серверы",
+  "@helpModesServersTitle": {
+    "description": "Заголовок режима серверов"
+  },
+  "helpModesServersDesc": "Подключение к серверу, терминал, tools через чат с агентом. Требует SSH и поддерживает HITL.",
+  "@helpModesServersDesc": {
+    "description": "Описание режима серверов"
+  },
+  "helpAddServerTitle": "Как добавить сервер",
+  "@helpAddServerTitle": {
+    "description": "Заголовок раздела добавления сервера"
+  },
+  "helpAddServerDesc": "Экран «Серверы» → «Добавить сервер» → host/port/user + ключ (или bootstrap по паролю) → сохранить → иконка терминала (терминал) или иконка чата (агент для этого сервера).",
+  "@helpAddServerDesc": {
+    "description": "Описание добавления сервера"
+  },
+  "helpRagTitle": "Что такое RAG",
+  "@helpRagTitle": {
+    "description": "Заголовок раздела RAG"
+  },
+  "helpRagDesc": "База знаний по домену ({domain}). Отвечает на вопросы «как», «почему», «что такое». Работает и в обычном чате, и в чате с агентом.",
+  "@helpRagDesc": {
+    "description": "Описание RAG",
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "helpToolsTitle": "Что такое tools и HITL",
+  "@helpToolsTitle": {
+    "description": "Заголовок раздела tools и HITL"
+  },
+  "helpToolsDesc": "Агент может выполнять команды на сервере: прочитать файл, статус сервиса, логи. Опасные (перезапись файла, перезапуск сервиса) — с подтверждением.",
+  "@helpToolsDesc": {
+    "description": "Описание tools и HITL"
+  },
+  "helpTroubleshootingTitle": "Что делать, если что-то не работает",
+  "@helpTroubleshootingTitle": {
+    "description": "Заголовок раздела устранения неполадок"
+  },
+  "helpTroubleshootingLlm": "Проверьте подключение LLM — в настройках укажите API-ключ и модель.",
+  "@helpTroubleshootingLlm": {
+    "description": "Совет по отладке LLM"
+  },
+  "helpTroubleshootingRag": "Проверьте RAG — спросите «что такое Flexisip». Если пусто, домен не проиндексирован.",
+  "@helpTroubleshootingRag": {
+    "description": "Совет по отладке RAG"
+  },
+  "helpTroubleshootingSsh": "Проверьте SSH — откройте терминал. Если не подключается, проверьте ключ и host.",
+  "@helpTroubleshootingSsh": {
+    "description": "Совет по отладке SSH"
+  },
+
+  "agentChatTitle": "Чат с агентом — {label}",
+  "@agentChatTitle": {
+    "description": "Заголовок экрана чата с меткой сервера",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "agentChatTooltip": "Чат с агентом",
+  "@agentChatTooltip": {
+    "description": "Подсказка для иконки чата в списке серверов"
+  },
+  "agentChatInputHint": "Спросите агента...",
+  "@agentChatInputHint": {
+    "description": "Подсказка поля ввода"
+  },
+  "agentChatSendButton": "Отправить",
+  "@agentChatSendButton": {
+    "description": "Метка кнопки отправки"
+  },
+  "agentChatDisconnectButton": "Отключиться",
+  "@agentChatDisconnectButton": {
+    "description": "Метка кнопки отключения"
+  },
+  "agentChatConnecting": "Подключение...",
+  "@agentChatConnecting": {
+    "description": "Статус подключения"
+  },
+  "agentChatConnected": "Подключено",
+  "@agentChatConnected": {
+    "description": "Статус подключено"
+  },
+  "agentChatDisconnected": "Отключено",
+  "@agentChatDisconnected": {
+    "description": "Статус отключено"
+  },
+  "agentChatError": "Ошибка",
+  "@agentChatError": {
+    "description": "Статус ошибки"
+  },
+  "agentToolCallMessage": "Вызываю {toolName}…",
+  "@agentToolCallMessage": {
+    "description": "Сообщение о вызове инструмента",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "agentToolResultMessage": "Результат {toolName}:\n{result}",
+  "@agentToolResultMessage": {
+    "description": "Сообщение о результате инструмента",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "agentHitlTitle": "Подтверждение опасного действия",
+  "@agentHitlTitle": {
+    "description": "Заголовок диалога HITL"
+  },
+  "agentHitlCommandLabel": "Команда:",
+  "@agentHitlCommandLabel": {
+    "description": "Метка команды в HITL"
+  },
+  "agentHitlStepLabel": "Шаг:",
+  "@agentHitlStepLabel": {
+    "description": "Метка шага в HITL для installer-режима"
+  },
+  "agentHitlExecuteButton": "Выполнить",
+  "@agentHitlExecuteButton": {
+    "description": "Кнопка выполнения в HITL"
+  },
+  "agentHitlCancelButton": "Отмена",
+  "@agentHitlCancelButton": {
+    "description": "Кнопка отмены в HITL"
+  },
+  "agentHitlCancelledMessage": "Пользователь отменил",
+  "@agentHitlCancelledMessage": {
+    "description": "Сообщение об отмене"
+  },
+  "agentFinalAnswerLabel": "Ответ:",
+  "@agentFinalAnswerLabel": {
+    "description": "Метка финального ответа"
+  },
+  "agentErrorPrefix": "Ошибка",
+
+  "showDetails": "Показать детали",
+  "@showDetails": {
+    "description": "Переключатель показа свёрнутых результатов инструментов"
+  },
+  "hideDetails": "Скрыть детали",
+  "@hideDetails": {
+    "description": "Переключатель скрытия развёрнутых результатов инструментов"
+  },
+
+  "logActionActionLabel": "Действие",
+  "@logActionActionLabel": {
+    "description": "log_action tool: метка поля action"
+  },
+  "logActionCommandLabel": "Команда",
+  "@logActionCommandLabel": {
+    "description": "log_action tool: метка поля command"
+  },
+  "logActionSummaryLabel": "Описание",
+  "@logActionSummaryLabel": {
+    "description": "log_action tool: метка поля summary"
+  },
+  "logActionDescription": "Записать действие в журнал на сервере (~/.solagent/actions.log). Используйте для фиксации важных действий: установка пакетов, изменение конфигураций, перезапуск сервисов.",
+  "@logActionDescription": {
+    "description": "log_action tool description for LLM function-calling"
+  },
+
+  "readActionsLogNLabel": "Количество записей",
+  "@readActionsLogNLabel": {
+    "description": "read_actions_log tool: метка параметра n"
+  },
+  "readActionsLogDescription": "Прочитать последние N записей из журнала действий сервера (~/.solagent/actions.log). Используйте в начале сессии для понимания контекста предыдущих действий.",
+  "@readActionsLogDescription": {
+    "description": "read_actions_log tool description for LLM function-calling"
+  },
+
+  "clearScreen": "Очистить экран",
+  "@clearScreen": {
+    "description": "Очистить только видимые сообщения в чате"
+  },
+  "clearHistory": "Очистить историю чата",
+  "@clearHistory": {
+    "description": "Удалить все сообщения и сохранённую историю"
+  },
+  "clearHistoryConfirmTitle": "Очистить историю чата?",
+  "@clearHistoryConfirmTitle": {
+    "description": "Заголовок диалога подтверждения очистки истории"
+  },
+  "clearHistoryConfirmMessage": "Удалить историю чата для сервера «{label}»? Это действие необратимо.",
+  "@clearHistoryConfirmMessage": {
+    "description": "Сообщение диалога подтверждения с плейсхолдером label",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "clearServerLog": "Очистить журнал на сервере",
+  "@clearServerLog": {
+    "description": "Очистить actions.log на удалённом сервере"
+  },
+  "clearServerLogConfirmTitle": "Очистить журнал действий на сервере?",
+  "@clearServerLogConfirmTitle": {
+    "description": "Заголовок диалога подтверждения очистки журнала сервера"
+  },
+  "clearServerLogConfirmMessage": "Удалить журнал действий на сервере «{host}»? Агент потеряет контекст прошлых сессий. Это действие необратимо.",
+  "@clearServerLogConfirmMessage": {
+    "description": "Сообщение диалога подтверждения с плейсхолдером host",
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "clearConfirm": "Удалить",
+  "@clearConfirm": {
+    "description": "Текст кнопки подтверждения"
+  },
+  "clearCancel": "Отмена",
+  "@clearCancel": {
+    "description": "Текст кнопки отмены"
+  },
+  "clearScreenTooltip": "Очистить",
+  "@clearScreenTooltip": {
+    "description": "Подсказка для иконки очистки"
+  },
+  "clearServerLogSuccess": "Журнал очищен",
+  "@clearServerLogSuccess": {
+    "description": "Успешное уведомление после очистки журнала сервера"
+  },
+  "clearServerLogError": "Не удалось очистить журнал: {error}",
+  "@clearServerLogError": {
+    "description": "Ошибка при очистке журнала сервера",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+
+  "attachmentExpiredMessage": "Файл из истории больше недоступен (провайдер: {providerName}). Прикрепите файл заново.",
+  "@attachmentExpiredMessage": {
+    "description": "Сообщение об устаревшем файле из истории чата",
+    "placeholders": {
+      "providerName": {"type": "String"}
+    }
+  },
+
+  "settingsTabGeneral": "Общие",
+  "@settingsTabGeneral": {
+    "description": "Вкладка настроек: Общие"
+  },
+  "settingsTabDomains": "Домены",
+  "@settingsTabDomains": {
+    "description": "Вкладка настроек: Домены"
+  },
+  "settingsTabLlmProfiles": "LLM-профили",
+  "@settingsTabLlmProfiles": {
+    "description": "Вкладка настроек: LLM-профили"
+  },
+
+  "domainsAddButton": "Добавить домен",
+  "@domainsAddButton": {
+    "description": "Кнопка добавления домена"
+  },
+  "domainsEditTitle": "Редактировать домен",
+  "@domainsEditTitle": {
+    "description": "Заголовок редактирования домена"
+  },
+  "domainsAddTitle": "Добавить домен",
+  "@domainsAddTitle": {
+    "description": "Заголовок добавления домена"
+  },
+  "domainsDeleteConfirm": "Удалить домен «{name}»?",
+  "@domainsDeleteConfirm": {
+    "description": "Подтверждение удаления домена",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "domainsEdit": "Редактировать",
+  "@domainsEdit": {
+    "description": "Пункт меню Редактировать для домена"
+  },
+  "domainsDelete": "Удалить",
+  "@domainsDelete": {
+    "description": "Пункт меню Удалить для домена"
+  },
+  "domainsNameLabel": "Отображаемое имя",
+  "@domainsNameLabel": {
+    "description": "Метка поля отображаемого имени домена"
+  },
+  "domainsNameHint": "например, Flexisip",
+  "@domainsNameHint": {
+    "description": "Подсказка поля отображаемого имени"
+  },
+  "domainsValueLabel": "Значение (для /api/chat)",
+  "@domainsValueLabel": {
+    "description": "Метка поля значения домена"
+  },
+  "domainsValueHint": "например, flexisip",
+  "@domainsValueHint": {
+    "description": "Подсказка поля значения"
+  },
+  "domainsLlmProfileLabel": "LLM-профиль",
+  "@domainsLlmProfileLabel": {
+    "description": "Метка привязки LLM-профиля к домену"
+  },
+  "domainsLlmProfileNone": "Нет",
+  "@domainsLlmProfileNone": {
+    "description": "Без LLM-профиля"
+  },
+  "domainsSetActive": "Сделать активным",
+  "@domainsSetActive": {
+    "description": "Сделать домен активным"
+  },
+  "domainsActiveLabel": "Активный",
+  "@domainsActiveLabel": {
+    "description": "Индикатор активного домена"
+  },
+  "domainsNoDomains": "Нет доменов",
+  "@domainsNoDomains": {
+    "description": "Сообщение пустого списка доменов"
+  },
+  "domainsNoDomainsHint": "Добавьте домен, чтобы начать использовать RAG",
+  "@domainsNoDomainsHint": {
+    "description": "Подсказка пустого списка доменов"
+  },
+  "domainSaved": "Домен сохранён",
+  "@domainSaved": {
+    "description": "SnackBar после сохранения домена"
+  },
+
+  "llmProfilesAddButton": "Добавить профиль",
+  "@llmProfilesAddButton": {
+    "description": "Кнопка добавления LLM-профиля"
+  },
+  "llmProfilesEditTitle": "Редактировать профиль",
+  "@llmProfilesEditTitle": {
+    "description": "Заголовок редактирования LLM-профиля"
+  },
+  "llmProfilesAddTitle": "Добавить профиль",
+  "@llmProfilesAddTitle": {
+    "description": "Заголовок добавления LLM-профиля"
+  },
+  "llmProfilesDeleteConfirm": "Удалить профиль «{name}»?",
+  "@llmProfilesDeleteConfirm": {
+    "description": "Подтверждение удаления LLM-профиля",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "llmProfilesEdit": "Редактировать",
+  "@llmProfilesEdit": {
+    "description": "Пункт меню Редактировать для LLM-профиля"
+  },
+  "llmProfilesDelete": "Удалить",
+  "@llmProfilesDelete": {
+    "description": "Пункт меню Удалить для LLM-профиля"
+  },
+  "llmProfilesDeleteInUse": "Этот профиль используется доменами: {domains}. Удаление не удалит профиль из доменов.",
+  "@llmProfilesDeleteInUse": {
+    "description": "Предупреждение что профиль используется доменами",
+    "placeholders": {
+      "domains": {"type": "String"}
+    }
+  },
+  "profileSaved": "Профиль сохранён",
+  "@profileSaved": {
+    "description": "SnackBar после сохранения LLM-профиля"
+  },
+  "llmProfileNameLabel": "Имя профиля",
+  "@llmProfileNameLabel": {
+    "description": "Метка поля имени LLM-профиля"
+  },
+  "llmProfileNameHint": "например, GigaChat-3-Ultra",
+  "@llmProfileNameHint": {
+    "description": "Подсказка поля имени профиля"
+  },
+  "llmProfileNameRequired": "Введите имя профиля",
+  "@llmProfileNameRequired": {
+    "description": "Ошибка валидации пустого имени профиля"
+  },
+  "llmProfileModelRequired": "Введите модель",
+  "@llmProfileModelRequired": {
+    "description": "Ошибка валидации пустой модели"
+  },
+  "llmProfileClientIdRequired": "Введите Client ID",
+  "@llmProfileClientIdRequired": {
+    "description": "Ошибка валидации пустого Client ID"
+  },
+  "llmProfileClientSecretRequired": "Введите Client Secret",
+  "@llmProfileClientSecretRequired": {
+    "description": "Ошибка валидации пустого Client Secret"
+  },
+  "llmProfileApiKeyRequired": "Введите API-ключ",
+  "@llmProfileApiKeyRequired": {
+    "description": "Ошибка валидации пустого API-ключа"
+  },
+  "llmProfileProviderLabel": "Провайдер",
+  "@llmProfileProviderLabel": {
+    "description": "Метка выбора провайдера LLM-профиля"
+  },
+  "llmProfileModelLabel": "Модель",
+  "@llmProfileModelLabel": {
+    "description": "Метка поля модели LLM-профиля"
+  },
+  "llmProfileApiKeyLabel": "API-ключ",
+  "@llmProfileApiKeyLabel": {
+    "description": "Метка поля API-ключа LLM-профиля"
+  },
+  "llmProfileApiKeyHint": "sk-... или clientId:clientSecret для GigaChat",
+  "@llmProfileApiKeyHint": {
+    "description": "Подсказка поля API-ключа"
+  },
+  "llmProfileGigaChatClientIdLabel": "Client ID",
+  "@llmProfileGigaChatClientIdLabel": {
+    "description": "Метка поля Client ID для GigaChat"
+  },
+  "llmProfileGigaChatClientSecretLabel": "Client Secret",
+  "@llmProfileGigaChatClientSecretLabel": {
+    "description": "Метка поля Client Secret для GigaChat"
+  },
+  "llmProfileBaseUrlLabel": "Base URL",
+  "@llmProfileBaseUrlLabel": {
+    "description": "Метка поля Base URL LLM-профиля"
+  },
+  "llmProfileUseRetrievalLabel": "Использовать retrieval (RAG)",
+  "@llmProfileUseRetrievalLabel": {
+    "description": "Метка переключателя retrieval LLM-профиля"
+  },
+  "llmProfilesNoProfiles": "Нет профилей",
+  "@llmProfilesNoProfiles": {
+    "description": "Сообщение пустого списка LLM-профилей"
+  },
+  "llmProfilesNoProfilesHint": "Добавьте LLM-профиль, чтобы подключиться к провайдеру",
+  "@llmProfilesNoProfilesHint": {
+    "description": "Подсказка пустого списка LLM-профилей"
+  },
+
+  "setupRequiredDomain": "Активный домен не выбран",
+  "@setupRequiredDomain": {
+    "description": "Ошибка когда нет активного домена"
+  },
+  "setupRequiredProfile": "К домену не привязан LLM-профиль",
+  "@setupRequiredProfile": {
+    "description": "Ошибка когда у домена нет LLM-профиля"
+  },
+  "setupRequiredNoKey": "API-ключ не настроен — введите ключ в настройках LLM-профиля",
+  "@setupRequiredNoKey": {
+    "description": "Ошибка когда нет API-ключа"
+  },
+  "setupRequiredMessage": "Настройте домен и LLM-профиль в настройках перед отправкой сообщений.",
+  "@setupRequiredMessage": {
+    "description": "Общая ошибка настройки для чата"
+  },
+  "setupRequiredGoToSettings": "Перейти в настройки",
+
+  "refreshModelsTooltip": "Обновить модели",
+  "@refreshModelsTooltip": {
+    "description": "Подсказка кнопки обновления моделей"
+  },
+  "refreshModelsLoading": "Загрузка моделей...",
+  "@refreshModelsLoading": {
+    "description": "Индикатор загрузки моделей"
+  },
+  "refreshModelsError": "Ошибка загрузки моделей: {error}",
+  "@refreshModelsError": {
+    "description": "Сообщение об ошибке при обновлении моделей",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "refreshModelsNoKey": "Введите API-ключ для загрузки списка моделей",
+  "@refreshModelsNoKey": {
+    "description": "Сообщение когда API-ключ пуст"
+  },
+  "refreshModelsUnsupported": "Список моделей недоступен для этого провайдера, введите модель вручную",
+
+  "activeDomainLabel": "Домен",
+  "@activeDomainLabel": {
+    "description": "Метка активного домена в AppBar чата"
+  },
+  "selectDomain": "Выбрать домен",
+  "@selectDomain": {
+    "description": "Текст когда домен не выбран"
+  },
+  "selectDomainTitle": "Выберите домен",
+  "@selectDomainTitle": {
+    "description": "Заголовок для выбора домена"
+  },
+  "noDomainsConfigured": "Нет доменов. Создайте в настройках.",
+  "@noDomainsConfigured": {
+    "description": "Сообщение когда нет доменов"
+  },
+  "noRagDomainName": "Без RAG",
+  "@noRagDomainName": {
+    "description": "Название системного домена без RAG"
+  },
+
+  "useRetrievalLabel": "Использовать базу знаний (RAG)",
+  "@useRetrievalLabel": {
+    "description": "Метка переключателя useRetrieval в диалоге LLM-профиля"
+  },
+  "useRetrievalSubtitle": "Обычный чат: подставляет контекст из БЗ. Чат с агентом: LLM вызывает retrieve_knowledge. Выключено — RAG нигде не используется, retrieve_knowledge недоступен.",
+  "@useRetrievalSubtitle": {
+    "description": "Пояснение к переключателю useRetrieval"
+  },
+  "agentInstallTooltip": "Установить домен",
+  "@agentInstallTooltip": {
+    "description": "Подсказка для кнопки установки в AppBar чата с агентом"
+  },
+  "agentInstallStarting": "Начинаю установку {domainName}...",
+  "@agentInstallStarting": {
+    "description": "Сообщение при запуске установщика",
+    "placeholders": {
+      "domainName": {}
+    }
+  },
+  "agentInstallStepsFound": "Извлечено {count} шагов установки для {domainName}. Проверьте и выполните каждый шаг.",
+  "@agentInstallStepsFound": {
+    "description": "Сообщение после извлечения шагов из RAG",
+    "placeholders": {
+      "count": {},
+      "domainName": {}
+    }
+  },
+  "agentInstallTitle": "Шаги установки",
+  "@agentInstallTitle": {
+    "description": "Заголовок панели установщика"
+  },
+  "agentInstallExit": "Выйти",
+  "@agentInstallExit": {
+    "description": "Кнопка выхода из режима установки"
+  },
+  "agentInstallExecuteStep": "Выполнить",
+  "@agentInstallExecuteStep": {
+    "description": "Кнопка выполнения одного шага"
+  },
+  "agentInstallRetry": "Повтор",
+  "@agentInstallRetry": {
+    "description": "Кнопка повтора неудачного шага"
+  },
+  "agentInstallUpdate": "Обновить",
+  "@agentInstallUpdate": {
+    "description": "Кнопка обновления/переустановки выполненного шага"
+  },
+  "agentInstallDelete": "Удалить",
+  "@agentInstallDelete": {
+    "description": "Кнопка удаления компонентов шага"
+  },
+  "agentInstallSkip": "Пропустить",
+  "@agentInstallSkip": {
+    "description": "Кнопка пропуска неудачного шага"
+  },
+  "agentInstallStepCompleted": "Шаг {step}: {title} — выполнен успешно.",
+  "@agentInstallStepCompleted": {
+    "description": "Сообщение при завершении шага",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
+  },
+  "agentInstallStepSkippedAlreadyInstalled": "Шаг {step}: {title} — уже установлено, пропущено.",
+  "@agentInstallStepSkippedAlreadyInstalled": {
+    "description": "Сообщение при пропуске шага, так как уже установлено",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
+  },
+  "agentInstallResumeBanner": "Установка не завершена: {pendingCount} шаг(ов). Продолжить?",
+  "@agentInstallResumeBanner": {
+    "description": "Баннер для продолжения незавершённой установки",
+    "placeholders": {
+      "pendingCount": {}
+    }
+  },
+  "agentInstallResume": "Продолжить",
+  "@agentInstallResume": {
+    "description": "Кнопка продолжения установки"
+  },
+  "agentInstallClear": "Очистить",
+  "@agentInstallClear": {
+    "description": "Кнопка очистки сохранённого состояния"
+  },
+  "agentInstallStatusCompleted": "Выполнено",
+  "@agentInstallStatusCompleted": {
+    "description": "Метка статуса выполненного шага"
+  },
+  "agentInstallStatusFailed": "Ошибка",
+  "@agentInstallStatusFailed": {
+    "description": "Метка статуса ошибки"
+  },
+  "agentInstallStatusSkipped": "Пропущено",
+  "@agentInstallStatusSkipped": {
+    "description": "Метка статуса пропущенного шага"
+  },
+  "agentInstallStatusFixing": "LLM исправляет…",
+  "@agentInstallStatusFixing": {
+    "description": "Метка статуса исправления LLM"
+  },
+  "agentInstallStatusRetried": "Исправлено LLM",
+  "@agentInstallStatusRetried": {
+    "description": "Метка статуса шага, исправленного LLM"
+  },
+  "agentInstallRetryCommand": "Повтор: {command}",
+  "@agentInstallRetryCommand": {
+    "description": "Метка повторной команды после исправления LLM"
+  },
+  "agentInstallSkippedReason": "Пропущено: {reason}",
+  "@agentInstallSkippedReason": {
+    "description": "Метка пропущенного шага с причиной"
+  },
+  "agentInstallStoppedReason": "Остановлено: {reason}",
+  "@agentInstallStoppedReason": {
+    "description": "Метка шага, остановленного LLM"
+  },
+  "agentInstallLlmFixed": "LLM fix: {fixed_command}",
+  "@agentInstallLlmFixed": {
+    "description": "Запись лога предложения LLM fix"
+  },
+  "agentInstallShowAll": "Показать всё",
+  "@agentInstallShowAll": {
+    "description": "Кнопка разворачивания полного вывода"
+  },
+  "agentInstallCollapse": "Свернуть",
+  "@agentInstallCollapse": {
+    "description": "Кнопка сворачивания вывода"
+  },
+  "agentInstallOutputLabel": "Вывод:",
+  "@agentInstallOutputLabel": {
+    "description": "Метка секции вывода команды"
+  },
+  "agentInstallLogLabel": "Лог:",
+  "@agentInstallLogLabel": {
+    "description": "Метка секции лога"
+  },
+
+  "nopasswdCheckboxLabel": "Настроить беспарольный sudo (NOPASSWD)",
+  "@nopasswdCheckboxLabel": {
+    "description": "Метка чекбокса для настройки NOPASSWD sudo"
+  },
+  "nopasswdCheckboxSubtitle": "Позволяет выполнять команды через sudo без запроса пароля",
+  "@nopasswdCheckboxSubtitle": {
+    "description": "Пояснение к чекбоксу NOPASSWD"
+  },
+  "nopasswdSetupSuccess": "NOPASSWD sudo настроен успешно",
+  "@nopasswdSetupSuccess": {
+    "description": "Сообщение об успехе настройки NOPASSWD"
+  },
+  "nopasswdSetupError": "Не удалось настроить NOPASSWD: требуется sudo-пароль",
+  "@nopasswdSetupError": {
+    "description": "Ошибка настройки NOPASSWD — требуется пароль"
+  },
+  "nopasswdSkippedRoot": "NOPASSWD не нужен: вы под root",
+  "@nopasswdSkippedRoot": {
+    "description": "Сообщение что NOPASSWD пропущен для root"
+  },
+
+  "appUpdateCheckTitle": "Проверить обновления",
+  "@appUpdateCheckTitle": {
+    "description": "Заголовок карточки ручной проверки обновлений в справке"
+  },
+  "appUpdateCheckDesc": "Проверить GitHub releases на новую версию SolAgent",
+  "@appUpdateCheckDesc": {
+    "description": "Подзаголовок карточки ручной проверки обновлений"
+  },
+  "appUpdateChecking": "Проверка обновлений…",
+  "@appUpdateChecking": {
+    "description": "Показывается во время проверки обновлений"
+  },
+  "appUpdateUpToDate": "У вас последняя версия",
+  "@appUpdateUpToDate": {
+    "description": "Сообщение если обновлений нет"
+  },
+  "appUpdateStoreManaged": "Обновлениями управляет магазин приложений",
+  "@appUpdateStoreManaged": {
+    "description": "Сообщение если приложение установлено из Google Play или RuStore"
+  },
+  "appUpdateFailed": "Не удалось проверить обновления: {error}",
+  "@appUpdateFailed": {
+    "description": "Сообщение если проверка обновлений не удалась",
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "appUpdateAvailableTitle": "Доступно обновление",
+  "@appUpdateAvailableTitle": {
+    "description": "Заголовок диалога доступного обновления"
+  },
+  "appUpdateAvailableMessage": "Доступна версия {version} (установлена: {current}).",
+  "@appUpdateAvailableMessage": {
+    "description": "Текст диалога доступного обновления",
+    "placeholders": {
+      "version": {},
+      "current": {}
+    }
+  },
+  "appUpdateDownload": "Обновить",
+  "@appUpdateDownload": {
+    "description": "Кнопка открытия страницы последнего релиза"
+  },
+  "appUpdateLater": "Позже",
+  "@appUpdateLater": {
+    "description": "Кнопка напомнить позже"
+  },
+  "appUpdateSkip": "Пропустить эту версию",
+  "@appUpdateSkip": {
+    "description": "Кнопка пропустить версию"
+  }
+}

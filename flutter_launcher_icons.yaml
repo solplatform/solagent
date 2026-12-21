@@ -1,0 +1,12 @@
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "picture/premium-app-icon-2.jpg"
+
+  # Optional: Windows support
+  windows:
+    generate: false
+
+  # Optional: Linux support
+  linux:
+    generate: false

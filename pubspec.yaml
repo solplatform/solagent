@@ -1,0 +1,76 @@
+name: sol_agent
+description: "SolAgent — Universal RAG agent with your LLM keys."
+publish_to: 'none'
+
+version: 1.0.2+3
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # State management
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # Navigation
+  go_router: ^14.8.1
+
+  # HTTP client
+  dio: ^5.7.0
+  uuid: ^4.5.1
+
+  # Secure storage (API keys)
+  flutter_secure_storage: ^9.2.2
+
+  # Shared preferences (settings, theme)
+  shared_preferences: ^2.3.3
+
+  # Device hardware ID (unique per device, not per app)
+  device_info_plus: ^10.1.0
+
+  # Theming
+  flex_color_scheme: ^8.1.1
+
+  # File picker & PDF reading
+  file_selector: ^1.0.3
+  syncfusion_flutter_pdf: ^29.1.38
+
+  # Localizations
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  dartssh2: ^2.2.0
+  xterm: ^4.0.0
+  basic_utils: ^5.7.0
+  path_provider: ^2.1.5
+
+  # Crypto dependencies — pinenacl используется для генерации ключей,
+  # pointycastle — для fingerprint. dartssh2 зависит от pinenacl ^0.6.0,
+  # поэтому версия должна совпадать.
+  pinenacl: ^0.6.0
+  pointycastle: ^3.9.1
+  url_launcher: ^6.3.2
+  package_info_plus: ^9.0.1
+
+dev_dependencies:
+   flutter_test:
+     sdk: flutter
+   flutter_lints: ^5.0.0
+   build_runner: ^2.4.13
+   riverpod_generator: ^2.6.1
+   mocktail: ^1.0.4
+   integration_test:
+     sdk: flutter
+   flutter_launcher_icons: ^0.14.0
+
+flutter:
+  generate: true
+  uses-material-design: true
+
+  # Translations
+  assets:
+    - assets/translations/

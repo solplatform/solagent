@@ -1,0 +1,1345 @@
+{
+  "@@locale": "en",
+  "app_name": "SolAgent",
+  "@app_name": {
+    "description": "Application name"
+  },
+  "serversNavTitle": "Servers",
+  "@serversNavTitle": {
+    "description": "Navigation title for Servers screen from main app"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Settings screen title"
+  },
+  "chat": "Chat",
+  "@chat": {
+    "description": "Chat screen title"
+  },
+  "send": "Send",
+  "@send": {
+    "description": "Send button label"
+  },
+  "api_key": "API Key",
+  "@api_key": {
+    "description": "API key field label"
+  },
+  "api_key_hint": "Enter your API key",
+  "@api_key_hint": {
+    "description": "API key field hint"
+  },
+  "model": "Model",
+  "@model": {
+    "description": "Model field label"
+  },
+  "model_hint": "e.g. gpt-4o-mini, GigaChat",
+  "@model_hint": {
+    "description": "Model field hint"
+  },
+  "provider": "Provider",
+  "@provider": {
+    "description": "Provider field label"
+  },
+  "provider_gigachat": "GigaChat (Sber)",
+  "@provider_gigachat": {
+    "description": "GigaChat provider display name"
+  },
+  "provider_openai": "OpenAI",
+  "@provider_openai": {
+    "description": "OpenAI provider display name"
+  },
+  "provider_grok": "Grok (xAI)",
+  "@provider_grok": {
+    "description": "Grok provider display name"
+  },
+  "provider_openrouter": "OpenRouter",
+  "@provider_openrouter": {
+    "description": "OpenRouter provider display name"
+  },
+  "provider_custom": "Custom",
+  "@provider_custom": {
+    "description": "Custom provider display name"
+  },
+  "base_url": "Base URL",
+  "@base_url": {
+    "description": "Base URL field label"
+  },
+  "base_url_hint": "API endpoint",
+  "@base_url_hint": {
+    "description": "Base URL field hint"
+  },
+  "domain": "Domain",
+  "@domain": {
+    "description": "Domain field label"
+  },
+  "domain_hint": "Knowledge base domain",
+  "@domain_hint": {
+    "description": "Domain field hint"
+  },
+  "theme": "Theme",
+  "@theme": {
+    "description": "Theme setting label"
+  },
+  "locale_system": "System",
+  "@locale_system": {
+    "description": "System language option"
+  },
+  "theme_system": "System",
+  "@theme_system": {
+    "description": "System theme option"
+  },
+  "theme_light": "Light",
+  "@theme_light": {
+    "description": "Light theme option"
+  },
+  "theme_dark": "Dark",
+  "@theme_dark": {
+    "description": "Dark theme option"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Language setting label"
+  },
+  "english": "English",
+  "@english": {
+    "description": "English language option"
+  },
+  "russian": "Russian",
+  "@russian": {
+    "description": "Russian language option"
+  },
+  "enter_message": "Type a message...",
+  "@enter_message": {
+    "description": "Message input placeholder"
+  },
+  "no_messages": "No messages yet",
+  "@no_messages": {
+    "description": "Empty chat state text"
+  },
+  "start_conversation": "Start a conversation",
+  "@start_conversation": {
+    "description": "Chat start hint"
+  },
+  "error": "Error",
+  "@error": {
+    "description": "Error label"
+  },
+  "unknown_error": "Something went wrong",
+  "@unknown_error": {
+    "description": "Generic error message"
+  },
+  "invalid_api_key": "Invalid API key",
+  "@invalid_api_key": {
+    "description": "Invalid API key message"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Save button label"
+  },
+  "saved": "Saved",
+  "@saved": {
+    "description": "Saved confirmation"
+  },
+  "test_connection": "Test connection",
+  "@test_connection": {
+    "description": "Test connection button label"
+  },
+  "connection_ok": "Connection OK",
+  "@connection_ok": {
+    "description": "Connection successful message"
+  },
+  "connection_failed": "Connection failed",
+  "@connection_failed": {
+    "description": "Connection failed message"
+  },
+  "go_to_chat": "Go to Chat",
+  "@go_to_chat": {
+    "description": "Go to chat button label"
+  },
+  "chat_unavailable": "Configure API first",
+  "@chat_unavailable": {
+    "description": "Chat unavailable when API not configured"
+  },
+  "thinking": "Thinking...",
+  "@thinking": {
+    "description": "Loading indicator for LLM response"
+  },
+  "clear_chat": "Clear chat",
+  "@clear_chat": {
+    "description": "Clear chat button label"
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Delete button label"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Cancel button label"
+  },
+  "confirm": "Confirm",
+  "@confirm": {
+    "description": "Confirm button label"
+  },
+  "loading": "Loading...",
+  "@loading": {
+    "description": "Loading indicator"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Retry button label"
+  },
+  "api_configuration": "API Configuration",
+  "@api_configuration": {
+    "description": "API configuration section title"
+  },
+  "app_preferences": "App Preferences",
+  "@app_preferences": {
+    "description": "App preferences section title"
+  },
+  "configure_first": "Configure your LLM provider to start chatting",
+  "@configure_first": {
+    "description": "First-time setup hint"
+  },
+  "api_configured": "API Configured",
+  "@api_configured": {
+    "description": "API configured status"
+  },
+  "api_not_configured": "API Not Configured",
+  "@api_not_configured": {
+    "description": "API not configured status"
+  },
+  "ready_to_chat": "Ready to chat",
+  "@ready_to_chat": {
+    "description": "Ready to chat status"
+  },
+  "vpn_warning": "Possible VPN disconnect. Some providers are unavailable from Russia.",
+  "@vpn_warning": {
+    "description": "VPN warning message"
+  },
+  "copy": "Copy",
+  "@copy": {
+    "description": "Copy button label"
+  },
+  "copied_to_clipboard": "Copied to clipboard",
+  "@copied_to_clipboard": {
+    "description": "Copied confirmation"
+  },
+  "attach_file": "Attach file",
+  "@attach_file": {
+    "description": "Attach file button label"
+  },
+  "attached_file": "Attached file",
+  "@attached_file": {
+    "description": "Attached file label"
+  },
+  "file_read_error": "Could not read file",
+  "@file_read_error": {
+    "description": "File read error message"
+  },
+  "file_type_not_supported": "File type not supported",
+  "@file_type_not_supported": {
+    "description": "Unsupported file type message"
+  },
+  "backend_effective_url": "Backend URL",
+  "@backend_effective_url": {
+    "description": "Backend URL label"
+  },
+  "backend_mode_debug": "debug",
+  "@backend_mode_debug": {
+    "description": "Debug mode label"
+  },
+  "backend_mode_release": "release",
+  "@backend_mode_release": {
+    "description": "Release mode label"
+  },
+  "use_retrieval": "Use knowledge base (RAG)",
+  "@use_retrieval": {
+    "description": "RAG toggle label"
+  },
+  "use_retrieval_hint": "Fetch context from SolAgent backend before sending to LLM",
+  "@use_retrieval_hint": {
+    "description": "RAG toggle hint"
+  },
+
+  "serversTitle": "Servers",
+  "@serversTitle": {
+    "description": "Servers screen title"
+  },
+  "serversEmpty": "No servers",
+  "@serversEmpty": {
+    "description": "Empty servers list message"
+  },
+  "serversEmptyHint": "Add your first server by tapping +",
+  "@serversEmptyHint": {
+    "description": "Empty servers list hint"
+  },
+  "serversAddButton": "Add server",
+  "@serversAddButton": {
+    "description": "Add server FAB label"
+  },
+  "serversLabelField": "Label",
+  "@serversLabelField": {
+    "description": "Server label input hint"
+  },
+  "serversHostField": "Host",
+  "@serversHostField": {
+    "description": "Server host input hint"
+  },
+  "serversPortField": "Port",
+  "@serversPortField": {
+    "description": "Server port input hint"
+  },
+  "serversUsernameField": "Username",
+  "@serversUsernameField": {
+    "description": "Server username input hint"
+  },
+  "serversGenerateKeyButton": "Generate SSH key",
+  "@serversGenerateKeyButton": {
+    "description": "Generate SSH key button label"
+  },
+  "serversCopyPublicKeyButton": "Copy",
+  "@serversCopyPublicKeyButton": {
+    "description": "Copy public key button label"
+  },
+  "serversCopySuccess": "Public key copied",
+  "@serversCopySuccess": {
+    "description": "Public key copied confirmation"
+  },
+  "serversAuthorizedKeysHint": "Add this key to ~/.ssh/authorized_keys on the server:",
+  "@serversAuthorizedKeysHint": {
+    "description": "Instruction to add public key to authorized_keys"
+  },
+  "serversKeyGenerated": "SSH key generated",
+  "@serversKeyGenerated": {
+    "description": "Key generated dialog title"
+  },
+  "serversPublicKeyLabel": "Public key:",
+  "@serversPublicKeyLabel": {
+    "description": "Public key label in dialog"
+  },
+  "serversDone": "Done",
+  "@serversDone": {
+    "description": "Done button label"
+  },
+  "serversStorageError": "Storage error",
+  "@serversStorageError": {
+    "description": "Storage error dialog title"
+  },
+  "serversStorageErrorHint": "On Linux, libsecret (GNOME Keyring / KWallet) is required for secure storage.\nInstall: sudo apt install libsecret-1-dev",
+  "@serversStorageErrorHint": {
+    "description": "Linux libsecret requirement hint"
+  },
+  "serversGenerateError": "Failed to generate key: {error}",
+  "@serversGenerateError": {
+    "description": "Key generation error message",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "terminalConnecting": "Connecting...",
+  "@terminalConnecting": {
+    "description": "Terminal connecting status"
+  },
+  "terminalConnected": "Connected",
+  "@terminalConnected": {
+    "description": "Terminal connected status"
+  },
+  "terminalDisconnected": "Disconnected",
+  "@terminalDisconnected": {
+    "description": "Terminal disconnected status"
+  },
+  "terminalError": "Terminal error",
+  "@terminalError": {
+    "description": "Terminal error status"
+  },
+  "terminalRetryButton": "Retry",
+  "@terminalRetryButton": {
+    "description": "Terminal retry button label"
+  },
+  "terminalDisconnectButton": "Disconnect",
+  "@terminalDisconnectButton": {
+    "description": "Terminal disconnect button"
+  },
+  "terminalCopiedAll": "Output copied to clipboard",
+  "@terminalCopiedAll": {
+    "description": "Terminal output copied message"
+  },
+
+  "hostKeyDialogTitle": "Host key verification",
+  "@hostKeyDialogTitle": {
+    "description": "Host key verification dialog title"
+  },
+  "hostKeyDialogFingerprintLabel": "Fingerprint:",
+  "@hostKeyDialogFingerprintLabel": {
+    "description": "Host key fingerprint label in dialog"
+  },
+  "hostKeyDialogTrustButton": "Trust",
+  "@hostKeyDialogTrustButton": {
+    "description": "Trust host key button label"
+  },
+  "hostKeyDialogCancelButton": "Cancel",
+  "@hostKeyDialogCancelButton": {
+    "description": "Cancel host key dialog button label"
+  },
+
+  "errorHostKeyNotTrusted": "Host key not trusted",
+  "@errorHostKeyNotTrusted": {
+    "description": "Host key not trusted error"
+  },
+  "errorHostKeyMismatch": "Host key mismatch",
+  "@errorHostKeyMismatch": {
+    "description": "Host key mismatch error"
+  },
+  "errorConnectionFailed": "Connection failed",
+  "@errorConnectionFailed": {
+    "description": "Connection failed error"
+  },
+  "errorAuthFailed": "Authentication failed",
+  "@errorAuthFailed": {
+    "description": "Authentication failed error"
+  },
+  "errorKeyNotFound": "SSH key not found",
+  "@errorKeyNotFound": {
+    "description": "SSH key not found error"
+  },
+  "errorExternal": "{message}",
+  "@errorExternal": {
+    "description": "External error (message shown as-is)",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+
+  "serversDeleteConfirmTitle": "Delete server",
+  "@serversDeleteConfirmTitle": {
+    "description": "Delete server confirmation dialog title"
+  },
+  "serversDeleteConfirmButton": "Delete",
+  "@serversDeleteConfirmButton": {
+    "description": "Delete confirmation button label"
+  },
+  "serversDeleteCancelButton": "Cancel",
+  "@serversDeleteCancelButton": {
+    "description": "Delete cancellation button label"
+  },
+  "serverTerminalTooltip": "Open terminal",
+  "@serverTerminalTooltip": {
+    "description": "Terminal button tooltip"
+  },
+  "serversLoadError": "Failed to load server profiles: {error}",
+  "@serversLoadError": {
+    "description": "Server profiles load error",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "hostKeyDialogMessage": "This host key is not previously trusted. Do you want to trust it and connect?",
+  "@hostKeyDialogMessage": {
+    "description": "Host key verification dialog message"
+  },
+  "hostKeyDialogChangedMessage": "The host key has changed. This may indicate the server was reinstalled. Trust the new key?",
+  "@hostKeyDialogChangedMessage": {
+    "description": "Host key changed dialog message"
+  },
+  "deleteConfirmMessage": "Delete \"{label}\"? This will not remove the SSH key from secure storage.",
+  "@deleteConfirmMessage": {
+    "description": "Delete server confirmation message with label placeholder",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "toggleKeyVisible": "Show public key",
+  "@toggleKeyVisible": {
+    "description": "Button to show public key in add server dialog"
+  },
+  "toggleKeyHidden": "Hide key",
+  "@toggleKeyHidden": {
+    "description": "Button to hide public key in add server dialog"
+  },
+
+  "bootstrapPasswordLabel": "Server password",
+  "@bootstrapPasswordLabel": {
+    "description": "Password field label for bootstrap"
+  },
+  "bootstrapPasswordHint": "Password for SSH authentication (leave empty to use local SSH key ~/.ssh/id_*)",
+  "@bootstrapPasswordHint": {
+    "description": "Password field hint for bootstrap"
+  },
+  "bootstrapInstallKeyCheckbox": "Generate key and install on server",
+  "@bootstrapInstallKeyCheckbox": {
+    "description": "Checkbox label for bootstrap key installation"
+  },
+  "bootstrapInstalling": "Installing key on server...",
+  "@bootstrapInstalling": {
+    "description": "Status message during key installation"
+  },
+  "bootstrapVerifying": "Verifying key login...",
+  "@bootstrapVerifying": {
+    "description": "Status message during key verification"
+  },
+  "bootstrapSuccess": "Key installed successfully",
+  "@bootstrapSuccess": {
+    "description": "Success message after bootstrap"
+  },
+  "bootstrapFailedTitle": "Key installation failed",
+  "@bootstrapFailedTitle": {
+    "description": "Title for bootstrap failure dialog"
+  },
+  "bootstrapAuthFailedMessage": "Authentication failed. Check the password and try again.",
+  "@bootstrapAuthFailedMessage": {
+    "description": "Generic auth failed message for bootstrap"
+  },
+  "bootstrapVerifyFailedMessage": "Key login verification failed. The key may not have been installed correctly.",
+  "@bootstrapVerifyFailedMessage": {
+    "description": "Key verification failed message for bootstrap"
+  },
+  "bootstrapPasswordRequired": "Enter the server password or add a local SSH key (~/.ssh/id_*)",
+  "@bootstrapPasswordRequired": {
+    "description": "Error when password is empty for bootstrap"
+  },
+  "bootstrapRetryButton": "Retry",
+  "@bootstrapRetryButton": {
+    "description": "Retry button for bootstrap failure"
+  },
+  "bootstrapServerNoPasswordAuth": "This server does not support password authentication. Use manual key installation instead.",
+  "@bootstrapServerNoPasswordAuth": {
+    "description": "Message when server has PasswordAuthentication no"
+  },
+  "bootstrapHelpTooltip": "Why key installation fails",
+  "@bootstrapHelpTooltip": {
+    "description": "Tooltip for the (i) bootstrap help icon"
+  },
+  "bootstrapHelpTitle": "Key installation: why it fails",
+  "@bootstrapHelpTitle": {
+    "description": "Title of the bootstrap help dialog"
+  },
+  "bootstrapHelpClose": "Got it",
+  "@bootstrapHelpClose": {
+    "description": "Close button of the bootstrap help dialog"
+  },
+  "bootstrapAuthFailedHint": "Common cause: the user password is locked after a server reinstall. Tap ⓘ for details.",
+  "@bootstrapAuthFailedHint": {
+    "description": "Short hint on bootstrap auth failure"
+  },
+  "bootstrapHelpBody": "A password is needed only for the first login to append the app key to ~/.ssh/authorized_keys.\n\nMost common cause of password failure (SSHAuthFailError / All authentication methods failed):\n• The user password is locked after server/VM reinstall — on the server passwd -S <user> shows status L. Unlock: sudo passwd -u <user> (the password stays the same).\n• No password is set: sudo passwd <user>.\n• Wrong username: check the actual user (on a fresh Yandex Cloud VM it is often ubuntu or yc-user, not serj).\n• Password/PAM login is disabled: the server needs KbdInteractiveAuthentication yes or PasswordAuthentication yes (drop-in /etc/ssh/sshd_config.d/99-solagent.conf), then sudo sshd -t && sudo systemctl restart ssh.\n\nOpenSSH 10.2 usually does not offer the password method — the app automatically uses keyboard-interactive (PAM). This is normal.\n\nIf there is no password but you log in by SSH key from a desktop (Linux/macOS/Windows): leave the password field empty — the app will try local keys ~/.ssh/id_*.\n\nAndroid/iOS: there is no local ~/.ssh. If there is no password — set one (sudo passwd <user>) or add the app public key to ~/.ssh/authorized_keys (profile menu → Public key).\n\nCheck from a computer:\nssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive <user>@<host> true",
+  "@bootstrapHelpBody": {
+    "description": "Help text: bootstrap failure causes and fixes"
+  },
+  "reinstallKeyMenuItem": "Reinstall key",
+  "@reinstallKeyMenuItem": {
+    "description": "Menu item to reinstall SSH key on server"
+  },
+  "hitlConfirmTitle": "Confirm Dangerous Action",
+  "@hitlConfirmTitle": {
+    "description": "Title for HITL confirmation dialog"
+  },
+  "hitlApprove": "Approve",
+  "@hitlApprove": {
+    "description": "Approve button in HITL dialog"
+  },
+  "hitlReject": "Reject",
+  "@hitlReject": {
+    "description": "Reject button in HITL dialog"
+  },
+
+  "toolsDebugTitle": "Tools Debug",
+  "@toolsDebugTitle": {
+    "description": "Tools debug screen title"
+  },
+  "toolsExecuteButton": "Execute",
+  "@toolsExecuteButton": {
+    "description": "Execute button label for tools"
+  },
+  "toolsArgumentLabel": "Arguments",
+  "@toolsArgumentLabel": {
+    "description": "Arguments input label for tools"
+  },
+  "toolsResultLabel": "Result",
+  "@toolsResultLabel": {
+    "description": "Result label for tool execution"
+  },
+  "toolsExitCodeLabel": "Exit Code",
+  "@toolsExitCodeLabel": {
+    "description": "Exit code label for tool result"
+  },
+  "toolsDurationLabel": "Duration",
+  "@toolsDurationLabel": {
+    "description": "Duration label for tool result"
+  },
+  "hitlDialogTitle": "Confirm Dangerous Action",
+  "@hitlDialogTitle": {
+    "description": "Title for HITL confirmation dialog in tools"
+  },
+  "hitlDialogCommandLabel": "Command:",
+  "@hitlDialogCommandLabel": {
+    "description": "Command label in HITL dialog"
+  },
+  "hitlDialogExecuteButton": "Execute",
+  "@hitlDialogExecuteButton": {
+    "description": "Execute button in HITL dialog"
+  },
+  "hitlDialogCancelButton": "Cancel",
+  "@hitlDialogCancelButton": {
+    "description": "Cancel button in HITL dialog"
+  },
+  "toolsOpenButton": "Tools",
+  "@toolsOpenButton": {
+    "description": "Tooltip for opening tools debug screen"
+  },
+  "toolsRunning": "Running...",
+  "@toolsRunning": {
+    "description": "Label shown while a tool is executing"
+  },
+
+  "helpTitle": "Help",
+  "@helpTitle": {
+    "description": "Help screen title"
+  },
+  "helpWebsiteTitle": "Project website & support",
+  "@helpWebsiteTitle": {
+    "description": "Project website link title in help screen"
+  },
+  "helpWebsiteDesc": "Official SolPlatform website: apps, news and project support.",
+  "@helpWebsiteDesc": {
+    "description": "Project website link description"
+  },
+  "helpCloseButton": "Close",
+  "@helpCloseButton": {
+    "description": "Close button label on help screen"
+  },
+  "helpModesTitle": "Two Work Modes",
+  "@helpModesTitle": {
+    "description": "Section title for work modes"
+  },
+  "helpModesLlmTitle": "Chat with LLM",
+  "@helpModesLlmTitle": {
+    "description": "LLM chat mode title"
+  },
+  "helpModesLlmDesc": "Main screen for questions like \"what is\", \"how to configure\", and checking LLM and RAG. Works without a server or SSH.",
+  "@helpModesLlmDesc": {
+    "description": "LLM chat mode description"
+  },
+  "helpModesServersTitle": "Servers",
+  "@helpModesServersTitle": {
+    "description": "Servers mode title"
+  },
+  "helpModesServersDesc": "Connect to a server, use the terminal, and run tools via chat with the agent. Requires SSH and supports HITL.",
+  "@helpModesServersDesc": {
+    "description": "Servers mode description"
+  },
+  "helpAddServerTitle": "How to Add a Server",
+  "@helpAddServerTitle": {
+    "description": "Section title for adding a server"
+  },
+  "helpAddServerDesc": "Go to \"Servers\" → \"Add server\". Enter host/port/user + SSH key (or bootstrap with password). Save, then use the terminal icon or chat icon for the agent on this server.",
+  "@helpAddServerDesc": {
+    "description": "Description of adding a server"
+  },
+  "helpRagTitle": "What is RAG",
+  "@helpRagTitle": {
+    "description": "Section title for RAG explanation"
+  },
+  "helpRagDesc": "A knowledge base for your domain ({domain}). Answers \"how\", \"why\", and \"what is\" questions. Works in both regular chat and agent chat.",
+  "@helpRagDesc": {
+    "description": "RAG explanation",
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "helpToolsTitle": "What are Tools and HITL",
+  "@helpToolsTitle": {
+    "description": "Section title for tools and HITL"
+  },
+  "helpToolsDesc": "The agent can run commands on the server: read files, check service status, view logs. Dangerous actions (overwriting files, restarting services) require your confirmation (HITL).",
+  "@helpToolsDesc": {
+    "description": "Tools and HITL explanation"
+  },
+  "helpTroubleshootingTitle": "Troubleshooting",
+  "@helpTroubleshootingTitle": {
+    "description": "Section title for troubleshooting"
+  },
+  "helpTroubleshootingLlm": "LLM not working? Check your API settings in Settings.",
+  "@helpTroubleshootingLlm": {
+    "description": "LLM troubleshooting hint"
+  },
+  "helpTroubleshootingRag": "RAG empty? Try asking \"what is Flexisip\". If no result, the domain is not indexed yet.",
+  "@helpTroubleshootingRag": {
+    "description": "RAG troubleshooting hint"
+  },
+  "helpTroubleshootingSsh": "SSH not connecting? Check the terminal. If it fails, verify the SSH key and host.",
+
+  "agentChatTitle": "Agent Chat — {label}",
+  "@agentChatTitle": {
+    "description": "Chat screen title with server label",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "agentChatTooltip": "Chat with agent",
+  "@agentChatTooltip": {
+    "description": "Tooltip for chat icon in servers list"
+  },
+  "agentChatInputHint": "Ask the agent...",
+  "@agentChatInputHint": {
+    "description": "Input field placeholder"
+  },
+  "agentChatSendButton": "Send",
+  "@agentChatSendButton": {
+    "description": "Send button label"
+  },
+  "agentChatDisconnectButton": "Disconnect",
+  "@agentChatDisconnectButton": {
+    "description": "Disconnect button label"
+  },
+  "agentChatConnecting": "Connecting...",
+  "@agentChatConnecting": {
+    "description": "Connecting status"
+  },
+  "agentChatConnected": "Connected",
+  "@agentChatConnected": {
+    "description": "Connected status"
+  },
+  "agentChatDisconnected": "Disconnected",
+  "@agentChatDisconnected": {
+    "description": "Disconnected status"
+  },
+  "agentChatError": "Error",
+  "@agentChatError": {
+    "description": "Error status"
+  },
+  "agentToolCallMessage": "Calling {toolName}…",
+  "@agentToolCallMessage": {
+    "description": "Tool call message",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      }
+    }
+  },
+  "agentToolResultMessage": "{toolName} result:\n{result}",
+  "@agentToolResultMessage": {
+    "description": "Tool result message",
+    "placeholders": {
+      "toolName": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "agentHitlTitle": "Confirm Dangerous Action",
+  "@agentHitlTitle": {
+    "description": "HITL dialog title"
+  },
+  "agentHitlCommandLabel": "Command:",
+  "@agentHitlCommandLabel": {
+    "description": "HITL command label"
+  },
+  "agentHitlStepLabel": "Step:",
+  "@agentHitlStepLabel": {
+    "description": "HITL step label for installer mode"
+  },
+  "agentHitlExecuteButton": "Execute",
+  "@agentHitlExecuteButton": {
+    "description": "HITL execute button"
+  },
+  "agentHitlCancelButton": "Cancel",
+  "@agentHitlCancelButton": {
+    "description": "HITL cancel button"
+  },
+  "agentHitlCancelledMessage": "User cancelled",
+  "@agentHitlCancelledMessage": {
+    "description": "Cancelled message"
+  },
+  "agentFinalAnswerLabel": "Answer:",
+  "@agentFinalAnswerLabel": {
+    "description": "Final answer label"
+  },
+  "agentErrorPrefix": "Error",
+  "@agentErrorPrefix": {
+    "description": "Error prefix"
+  },
+
+  "showDetails": "Show details",
+  "@showDetails": {
+    "description": "Toggle to show collapsed tool result details"
+  },
+  "hideDetails": "Hide details",
+  "@hideDetails": {
+    "description": "Toggle to hide collapsed tool result details"
+  },
+
+  "logActionActionLabel": "Action",
+  "@logActionActionLabel": {
+    "description": "log_action tool: action field label"
+  },
+  "logActionCommandLabel": "Command",
+  "@logActionCommandLabel": {
+    "description": "log_action tool: command field label"
+  },
+  "logActionSummaryLabel": "Summary",
+  "@logActionSummaryLabel": {
+    "description": "log_action tool: summary field label"
+  },
+  "logActionDescription": "Log an action to the server's action journal (~/.solagent/actions.log). Use for recording important actions: package installations, configuration changes, service restarts.",
+  "@logActionDescription": {
+    "description": "log_action tool description for LLM function-calling"
+  },
+
+  "readActionsLogNLabel": "Number of entries",
+  "@readActionsLogNLabel": {
+    "description": "read_actions_log tool: n parameter label"
+  },
+  "readActionsLogDescription": "Read the last N entries from the server's action journal (~/.solagent/actions.log). Use at the start of a session to understand context of previous actions.",
+  "@readActionsLogDescription": {
+    "description": "read_actions_log tool description for LLM function-calling"
+  },
+
+  "clearScreen": "Clear screen",
+  "@clearScreen": {
+    "description": "Clear only the visible chat bubbles"
+  },
+  "clearHistory": "Clear chat history",
+  "@clearHistory": {
+    "description": "Clear all messages and delete stored history"
+  },
+  "clearHistoryConfirmTitle": "Clear chat history?",
+  "@clearHistoryConfirmTitle": {
+    "description": "Confirmation dialog title for clearing history"
+  },
+  "clearHistoryConfirmMessage": "Delete chat history for {label}? This cannot be undone.",
+  "@clearHistoryConfirmMessage": {
+    "description": "Confirmation dialog message with label placeholder",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "clearServerLog": "Clear server log",
+  "@clearServerLog": {
+    "description": "Clear the actions.log file on the remote server"
+  },
+  "clearServerLogConfirmTitle": "Clear server action log?",
+  "@clearServerLogConfirmTitle": {
+    "description": "Confirmation dialog title for clearing server log"
+  },
+  "clearServerLogConfirmMessage": "Delete the action journal on server {host}? The agent will lose context from previous sessions. This cannot be undone.",
+  "@clearServerLogConfirmMessage": {
+    "description": "Confirmation dialog message with host placeholder",
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "clearConfirm": "Clear",
+  "@clearConfirm": {
+    "description": "Confirmation button label"
+  },
+  "clearCancel": "Cancel",
+  "@clearCancel": {
+    "description": "Cancel button label"
+  },
+  "clearScreenTooltip": "Clear",
+  "@clearScreenTooltip": {
+    "description": "Tooltip for the clear popup menu icon"
+  },
+  "clearServerLogSuccess": "Server log cleared",
+  "@clearServerLogSuccess": {
+    "description": "Success snackbar after clearing server log"
+  },
+  "clearServerLogError": "Failed to clear server log: {error}",
+  "@clearServerLogError": {
+    "description": "Error snackbar after failing to clear server log",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+
+  "attachmentExpiredMessage": "File from history is no longer available (provider: {providerName}). Please attach the file again.",
+  "@attachmentExpiredMessage": {
+    "description": "Message about an expired file from chat history",
+    "placeholders": {
+      "providerName": {"type": "String"}
+    }
+  },
+
+  "settingsTabGeneral": "General",
+  "@settingsTabGeneral": {
+    "description": "Settings tab: General"
+  },
+  "settingsTabDomains": "Domains",
+  "@settingsTabDomains": {
+    "description": "Settings tab: Domains"
+  },
+  "settingsTabLlmProfiles": "LLM Profiles",
+  "@settingsTabLlmProfiles": {
+    "description": "Settings tab: LLM Profiles"
+  },
+
+  "domainsAddButton": "Add domain",
+  "@domainsAddButton": {
+    "description": "Add domain FAB label"
+  },
+  "domainsEditTitle": "Edit domain",
+  "@domainsEditTitle": {
+    "description": "Edit domain dialog title"
+  },
+  "domainsAddTitle": "Add domain",
+  "@domainsAddTitle": {
+    "description": "Add domain dialog title"
+  },
+  "domainsDeleteConfirm": "Delete domain \"{name}\"?",
+  "@domainsDeleteConfirm": {
+    "description": "Delete domain confirmation",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "domainsEdit": "Edit",
+  "@domainsEdit": {
+    "description": "Edit menu item for domain"
+  },
+  "domainsDelete": "Delete",
+  "@domainsDelete": {
+    "description": "Delete menu item for domain"
+  },
+  "domainsNameLabel": "Display name",
+  "@domainsNameLabel": {
+    "description": "Domain display name field label"
+  },
+  "domainsNameHint": "e.g. Flexisip",
+  "@domainsNameHint": {
+    "description": "Domain display name hint"
+  },
+  "domainsValueLabel": "Value (for /api/chat)",
+  "@domainsValueLabel": {
+    "description": "Domain value field label"
+  },
+  "domainsValueHint": "e.g. flexisip",
+  "@domainsValueHint": {
+    "description": "Domain value hint"
+  },
+  "domainsLlmProfileLabel": "LLM Profile",
+  "@domainsLlmProfileLabel": {
+    "description": "Domain LLM profile binding dropdown label"
+  },
+  "domainsLlmProfileNone": "None",
+  "@domainsLlmProfileNone": {
+    "description": "No LLM profile selected"
+  },
+  "domainsSetActive": "Set as active",
+  "@domainsSetActive": {
+    "description": "Set domain as active"
+  },
+  "domainsActiveLabel": "Active",
+  "@domainsActiveLabel": {
+    "description": "Active domain indicator"
+  },
+  "domainsNoDomains": "No domains yet",
+  "@domainsNoDomains": {
+    "description": "Empty domains list message"
+  },
+  "domainsNoDomainsHint": "Add a domain to start using RAG",
+  "@domainsNoDomainsHint": {
+    "description": "Empty domains list hint"
+  },
+  "domainSaved": "Domain saved",
+  "@domainSaved": {
+    "description": "SnackBar after saving a domain"
+  },
+
+  "llmProfilesAddButton": "Add profile",
+  "@llmProfilesAddButton": {
+    "description": "Add LLM profile FAB label"
+  },
+  "llmProfilesEditTitle": "Edit profile",
+  "@llmProfilesEditTitle": {
+    "description": "Edit LLM profile dialog title"
+  },
+  "llmProfilesAddTitle": "Add profile",
+  "@llmProfilesAddTitle": {
+    "description": "Add LLM profile dialog title"
+  },
+  "llmProfilesDeleteConfirm": "Delete profile \"{name}\"?",
+  "@llmProfilesDeleteConfirm": {
+    "description": "Delete LLM profile confirmation",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "llmProfilesEdit": "Edit",
+  "@llmProfilesEdit": {
+    "description": "Edit menu item for LLM profile"
+  },
+  "llmProfilesDelete": "Delete",
+  "@llmProfilesDelete": {
+    "description": "Delete menu item for LLM profile"
+  },
+  "llmProfilesDeleteInUse": "This profile is used by: {domains}. Deleting will not remove the profile from domains.",
+  "@llmProfilesDeleteInUse": {
+    "description": "Warning that profile is in use by domains",
+    "placeholders": {
+      "domains": {"type": "String"}
+    }
+  },
+  "profileSaved": "Profile saved",
+  "@profileSaved": {
+    "description": "SnackBar after saving an LLM profile"
+  },
+  "llmProfileNameLabel": "Profile name",
+  "@llmProfileNameLabel": {
+    "description": "LLM profile name field label"
+  },
+  "llmProfileNameHint": "e.g. GigaChat-3-Ultra",
+  "@llmProfileNameHint": {
+    "description": "LLM profile name field hint"
+  },
+  "llmProfileNameRequired": "Profile name is required",
+  "@llmProfileNameRequired": {
+    "description": "Validation error for empty profile name"
+  },
+  "llmProfileModelRequired": "Model is required",
+  "@llmProfileModelRequired": {
+    "description": "Validation error for empty model"
+  },
+  "llmProfileClientIdRequired": "Client ID is required",
+  "@llmProfileClientIdRequired": {
+    "description": "Validation error for empty Client ID"
+  },
+  "llmProfileClientSecretRequired": "Client Secret is required",
+  "@llmProfileClientSecretRequired": {
+    "description": "Validation error for empty Client Secret"
+  },
+  "llmProfileApiKeyRequired": "API key is required",
+  "@llmProfileApiKeyRequired": {
+    "description": "Validation error for empty API key"
+  },
+  "@llmProfileNameHint": {
+    "description": "LLM profile name hint"
+  },
+  "llmProfileProviderLabel": "Provider",
+  "@llmProfileProviderLabel": {
+    "description": "LLM profile provider dropdown label"
+  },
+  "llmProfileModelLabel": "Model",
+  "@llmProfileModelLabel": {
+    "description": "LLM profile model field label"
+  },
+  "llmProfileApiKeyLabel": "API Key",
+  "@llmProfileApiKeyLabel": {
+    "description": "LLM profile API key field label"
+  },
+  "llmProfileApiKeyHint": "sk-... or clientId:clientSecret for GigaChat",
+  "@llmProfileApiKeyHint": {
+    "description": "LLM profile API key hint"
+  },
+  "llmProfileGigaChatClientIdLabel": "Client ID",
+  "@llmProfileGigaChatClientIdLabel": {
+    "description": "GigaChat Client ID field label"
+  },
+  "llmProfileGigaChatClientSecretLabel": "Client Secret",
+  "@llmProfileGigaChatClientSecretLabel": {
+    "description": "GigaChat Client Secret field label"
+  },
+  "llmProfileBaseUrlLabel": "Base URL",
+  "@llmProfileBaseUrlLabel": {
+    "description": "LLM profile base URL field label"
+  },
+  "llmProfileUseRetrievalLabel": "Use retrieval (RAG)",
+  "@llmProfileUseRetrievalLabel": {
+    "description": "LLM profile retrieval toggle label"
+  },
+  "llmProfilesNoProfiles": "No profiles yet",
+  "@llmProfilesNoProfiles": {
+    "description": "Empty LLM profiles list message"
+  },
+  "llmProfilesNoProfilesHint": "Add an LLM profile to connect to a provider",
+  "@llmProfilesNoProfilesHint": {
+    "description": "Empty LLM profiles list hint"
+  },
+
+  "setupRequiredDomain": "No active domain selected",
+  "@setupRequiredDomain": {
+    "description": "Error when no active domain is set"
+  },
+  "setupRequiredProfile": "No LLM profile linked to domain",
+  "@setupRequiredProfile": {
+    "description": "Error when domain has no LLM profile"
+  },
+  "setupRequiredNoKey": "API key not configured — enter a key in LLM profile settings",
+  "@setupRequiredNoKey": {
+    "description": "Error when no API key is set"
+  },
+  "setupRequiredMessage": "Configure a domain and LLM profile in Settings before sending messages.",
+  "@setupRequiredMessage": {
+    "description": "General setup required error for chat"
+  },
+  "setupRequiredGoToSettings": "Go to Settings",
+
+  "refreshModelsTooltip": "Refresh models",
+  "@refreshModelsTooltip": {
+    "description": "Tooltip for the refresh models button"
+  },
+  "refreshModelsLoading": "Loading models...",
+  "@refreshModelsLoading": {
+    "description": "Loading indicator for model refresh"
+  },
+  "refreshModelsError": "Error loading models: {error}",
+  "@refreshModelsError": {
+    "description": "Error message when model refresh fails",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "refreshModelsNoKey": "Enter an API key to load the models list",
+  "@refreshModelsNoKey": {
+    "description": "Message when API key is empty"
+  },
+  "refreshModelsUnsupported": "Models list is unavailable for this provider, enter the model manually",
+
+  "activeDomainLabel": "Domain",
+  "@activeDomainLabel": {
+    "description": "Label for the active domain indicator in chat AppBar"
+  },
+  "selectDomain": "Select domain",
+  "@selectDomain": {
+    "description": "Text shown when no domain is selected"
+  },
+  "selectDomainTitle": "Select a domain",
+  "@selectDomainTitle": {
+    "description": "Title for the domain selection bottom sheet"
+  },
+  "noDomainsConfigured": "No domains configured. Create one in Settings.",
+  "@noDomainsConfigured": {
+    "description": "Message shown when there are no domains"
+  },
+  "noRagDomainName": "No RAG",
+  "@noRagDomainName": {
+    "description": "Name of the system domain without RAG"
+  },
+
+  "useRetrievalLabel": "Use knowledge base (RAG)",
+  "@useRetrievalLabel": {
+    "description": "Label for the useRetrieval toggle in LLM profile dialog"
+  },
+  "useRetrievalSubtitle": "Regular chat: injects KB context. Agent chat: LLM can call retrieve_knowledge. Disabled — no RAG anywhere, retrieve_knowledge unavailable in agent chat.",
+  "@useRetrievalSubtitle": {
+    "description": "Subtitle explaining the useRetrieval toggle behavior"
+  },
+  "agentInstallTooltip": "Install domain",
+  "@agentInstallTooltip": {
+    "description": "Tooltip for the install button in agent chat AppBar"
+  },
+  "agentInstallStarting": "Starting installation of {domainName}...",
+  "@agentInstallStarting": {
+    "description": "Message shown when installer starts",
+    "placeholders": {
+      "domainName": {}
+    }
+  },
+  "agentInstallStepsFound": "{count} installation steps extracted for {domainName}. Review and execute each step.",
+  "@agentInstallStepsFound": {
+    "description": "Message shown when steps are extracted from RAG",
+    "placeholders": {
+      "count": {},
+      "domainName": {}
+    }
+  },
+  "agentInstallTitle": "Installation Steps",
+  "@agentInstallTitle": {
+    "description": "Title of installer panel"
+  },
+  "agentInstallExit": "Exit",
+  "@agentInstallExit": {
+    "description": "Button to exit installer mode"
+  },
+  "agentInstallExecuteStep": "Execute",
+  "@agentInstallExecuteStep": {
+    "description": "Button to execute a single step"
+  },
+  "agentInstallRetry": "Retry",
+  "@agentInstallRetry": {
+    "description": "Button to retry a failed step"
+  },
+  "agentInstallUpdate": "Update",
+  "@agentInstallUpdate": {
+    "description": "Button to reinstall or update a completed step"
+  },
+  "agentInstallDelete": "Delete",
+  "@agentInstallDelete": {
+    "description": "Button to remove components installed by a step"
+  },
+  "agentInstallSkip": "Skip",
+  "@agentInstallSkip": {
+    "description": "Button to skip a failed step"
+  },
+  "agentInstallStepCompleted": "Step {step}: {title} — completed successfully.",
+  "@agentInstallStepCompleted": {
+    "description": "Message shown when a step is completed",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
+  },
+  "agentInstallStepSkippedAlreadyInstalled": "Step {step}: {title} — already installed, skipped.",
+  "@agentInstallStepSkippedAlreadyInstalled": {
+    "description": "Message shown when a step is skipped because it's already installed",
+    "placeholders": {
+      "step": {},
+      "title": {}
+    }
+  },
+  "agentInstallResumeBanner": "Installation incomplete: {pendingCount} step(s) remaining. Resume?",
+  "@agentInstallResumeBanner": {
+    "description": "Banner shown when there's a pending installation to resume",
+    "placeholders": {
+      "pendingCount": {}
+    }
+  },
+  "agentInstallResume": "Resume",
+  "@agentInstallResume": {
+    "description": "Button to resume installation"
+  },
+  "agentInstallClear": "Clear",
+  "@agentInstallClear": {
+    "description": "Button to clear persisted installer state"
+  },
+  "agentInstallStatusCompleted": "Completed",
+  "@agentInstallStatusCompleted": {
+    "description": "Status label for completed step"
+  },
+  "agentInstallStatusFailed": "Error",
+  "@agentInstallStatusFailed": {
+    "description": "Status label for failed step"
+  },
+  "agentInstallStatusSkipped": "Skipped",
+  "@agentInstallStatusSkipped": {
+    "description": "Status label for skipped step"
+  },
+  "agentInstallStatusFixing": "LLM fixing…",
+  "@agentInstallStatusFixing": {
+    "description": "Status label for LLM fixing in progress"
+  },
+  "agentInstallStatusRetried": "Fixed by LLM",
+  "@agentInstallStatusRetried": {
+    "description": "Status label for step fixed by LLM retry"
+  },
+  "agentInstallRetryCommand": "Retry: {command}",
+  "@agentInstallRetryCommand": {
+    "description": "Label for retried command after LLM fix"
+  },
+  "agentInstallSkippedReason": "Skipped: {reason}",
+  "@agentInstallSkippedReason": {
+    "description": "Label for skipped step with reason"
+  },
+  "agentInstallStoppedReason": "Stopped: {reason}",
+  "@agentInstallStoppedReason": {
+    "description": "Label for step stopped by LLM"
+  },
+  "agentInstallLlmFixed": "LLM fix: {fixed_command}",
+  "@agentInstallLlmFixed": {
+    "description": "Log entry for LLM fix suggestion"
+  },
+  "agentInstallShowAll": "Show all",
+  "@agentInstallShowAll": {
+    "description": "Button to expand full command output"
+  },
+  "agentInstallCollapse": "Collapse",
+  "@agentInstallCollapse": {
+    "description": "Button to collapse command output"
+  },
+  "agentInstallOutputLabel": "Output:",
+  "@agentInstallOutputLabel": {
+    "description": "Label for command output section"
+  },
+  "agentInstallLogLabel": "Log:",
+  "@agentInstallLogLabel": {
+    "description": "Label for command log section"
+  },
+
+  "nopasswdCheckboxLabel": "Configure passwordless sudo (NOPASSWD)",
+  "@nopasswdCheckboxLabel": {
+    "description": "Checkbox label for configuring NOPASSWD sudo"
+  },
+  "nopasswdCheckboxSubtitle": "Allows running commands via sudo without password prompt",
+  "@nopasswdCheckboxSubtitle": {
+    "description": "Subtitle explaining NOPASSWD checkbox"
+  },
+  "nopasswdSetupSuccess": "NOPASSWD sudo configured successfully",
+  "@nopasswdSetupSuccess": {
+    "description": "Success message after NOPASSWD configuration"
+  },
+  "nopasswdSetupError": "Failed to configure NOPASSWD: sudo password required",
+  "@nopasswdSetupError": {
+    "description": "Error message for NOPASSWD configuration failure"
+  },
+  "nopasswdSkippedRoot": "NOPASSWD not needed: running as root",
+  "@nopasswdSkippedRoot": {
+    "description": "Message indicating NOPASSWD skipped for root"
+  },
+
+  "appUpdateCheckTitle": "Check for updates",
+  "@appUpdateCheckTitle": {
+    "description": "Title of manual update check tile in Help"
+  },
+  "appUpdateCheckDesc": "Check GitHub releases for a new SolAgent version",
+  "@appUpdateCheckDesc": {
+    "description": "Subtitle of manual update check tile"
+  },
+  "appUpdateChecking": "Checking for updates…",
+  "@appUpdateChecking": {
+    "description": "Shown while update check is running"
+  },
+  "appUpdateUpToDate": "You have the latest version",
+  "@appUpdateUpToDate": {
+    "description": "Message when no update is available"
+  },
+  "appUpdateStoreManaged": "Updates are managed by the app store",
+  "@appUpdateStoreManaged": {
+    "description": "Message when installed from Google Play or RuStore"
+  },
+  "appUpdateFailed": "Failed to check for updates: {error}",
+  "@appUpdateFailed": {
+    "description": "Message when update check failed",
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "appUpdateAvailableTitle": "Update available",
+  "@appUpdateAvailableTitle": {
+    "description": "Title of update available dialog"
+  },
+  "appUpdateAvailableMessage": "Version {version} is available (installed: {current}).",
+  "@appUpdateAvailableMessage": {
+    "description": "Message of update available dialog",
+    "placeholders": {
+      "version": {},
+      "current": {}
+    }
+  },
+  "appUpdateDownload": "Update",
+  "@appUpdateDownload": {
+    "description": "Button to open the latest release download page"
+  },
+  "appUpdateLater": "Later",
+  "@appUpdateLater": {
+    "description": "Button to remind later"
+  },
+  "appUpdateSkip": "Skip this version",
+  "@appUpdateSkip": {
+    "description": "Button to skip this version"
+  }
+}
