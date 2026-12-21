@@ -34,5 +34,5 @@ Version comes from `pubspec.yaml` (`version: 1.0.2+3`). Release tags use `v<majo
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+GNU General Public License v3.0 — see [LICENSE](LICENSE).
 
