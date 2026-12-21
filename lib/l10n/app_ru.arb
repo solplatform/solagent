@@ -1286,5 +1286,57 @@
   "nopasswdSkippedRoot": "NOPASSWD не нужен: вы под root",
   "@nopasswdSkippedRoot": {
     "description": "Сообщение что NOPASSWD пропущен для root"
+  },
+
+  "appUpdateCheckTitle": "Проверить обновления",
+  "@appUpdateCheckTitle": {
+    "description": "Заголовок карточки ручной проверки обновлений в справке"
+  },
+  "appUpdateCheckDesc": "Проверить GitHub releases на новую версию SolAgent",
+  "@appUpdateCheckDesc": {
+    "description": "Подзаголовок карточки ручной проверки обновлений"
+  },
+  "appUpdateChecking": "Проверка обновлений…",
+  "@appUpdateChecking": {
+    "description": "Показывается во время проверки обновлений"
+  },
+  "appUpdateUpToDate": "У вас последняя версия",
+  "@appUpdateUpToDate": {
+    "description": "Сообщение если обновлений нет"
+  },
+  "appUpdateStoreManaged": "Обновлениями управляет магазин приложений",
+  "@appUpdateStoreManaged": {
+    "description": "Сообщение если приложение установлено из Google Play или RuStore"
+  },
+  "appUpdateFailed": "Не удалось проверить обновления: {error}",
+  "@appUpdateFailed": {
+    "description": "Сообщение если проверка обновлений не удалась",
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "appUpdateAvailableTitle": "Доступно обновление",
+  "@appUpdateAvailableTitle": {
+    "description": "Заголовок диалога доступного обновления"
+  },
+  "appUpdateAvailableMessage": "Доступна версия {version} (установлена: {current}).",
+  "@appUpdateAvailableMessage": {
+    "description": "Текст диалога доступного обновления",
+    "placeholders": {
+      "version": {},
+      "current": {}
+    }
+  },
+  "appUpdateDownload": "Обновить",
+  "@appUpdateDownload": {
+    "description": "Кнопка открытия страницы последнего релиза"
+  },
+  "appUpdateLater": "Позже",
+  "@appUpdateLater": {
+    "description": "Кнопка напомнить позже"
+  },
+  "appUpdateSkip": "Пропустить эту версию",
+  "@appUpdateSkip": {
+    "description": "Кнопка пропустить версию"
   }
 }

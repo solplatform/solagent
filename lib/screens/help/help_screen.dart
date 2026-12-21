@@ -4,6 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:sol_agent/l10n/app_localizations.dart';
 
+import '../../features/update/app_update_dialog.dart';
+import '../../services/app_update_service.dart';
+
 /// Help / About screen explaining the app's work modes, RAG, tools, and HITL.
 class HelpScreen extends ConsumerWidget {
   const HelpScreen({super.key});
@@ -93,6 +96,8 @@ class HelpScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 20),
+            const _UpdateCheckCard(),
             const SizedBox(height: 20),
             _Section(
               theme: theme,
@@ -186,6 +191,71 @@ class HelpScreen extends ConsumerWidget {
   }
 }
 
+/// Кнопка ручной проверки обновлений (force=true, 12-часовой интервал не учитывается).
+class _UpdateCheckCard extends StatefulWidget {
+  const _UpdateCheckCard();
+
+  @override
+  State<_UpdateCheckCard> createState() => _UpdateCheckCardState();
+}
+
+class _UpdateCheckCardState extends State<_UpdateCheckCard> {
+  bool _checking = false;
+
+  Future<void> _check() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    final result = await AppUpdateService.instance.check(force: true);
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (result.status == AppUpdateStatus.updateAvailable) {
+      await showAppUpdateAvailableDialog(context, result);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final message = switch (result.status) {
+      AppUpdateStatus.storeManaged => l10n.appUpdateStoreManaged,
+      AppUpdateStatus.upToDate => l10n.appUpdateUpToDate,
+      AppUpdateStatus.failed => l10n.appUpdateFailed(result.error ?? ''),
+      _ => l10n.appUpdateUpToDate,
+    };
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      elevation: 0,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading:
+            Icon(Icons.system_update_alt, color: theme.colorScheme.primary),
+        title: Text(
+          l10n.appUpdateCheckTitle,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(
+          _checking ? l10n.appUpdateChecking : l10n.appUpdateCheckDesc,
+        ),
+        trailing: _checking
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.chevron_right),
+        onTap: _checking ? null : _check,
+      ),
+    );
+  }
+}
+
 /// A collapsible section with a title and child widgets.
 class _Section extends StatefulWidget {
   final ThemeData theme;
@@ -202,7 +272,8 @@ class _Section extends StatefulWidget {
   State<_Section> createState() => _SectionState();
 }
 
-class _SectionState extends State<_Section> with SingleTickerProviderStateMixin {
+class _SectionState extends State<_Section>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _animation;
   bool _expanded = true;

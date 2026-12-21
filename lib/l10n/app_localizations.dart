@@ -1876,6 +1876,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'NOPASSWD not needed: running as root'**
   String get nopasswdSkippedRoot;
+
+  /// Title of manual update check tile in Help
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get appUpdateCheckTitle;
+
+  /// Subtitle of manual update check tile
+  ///
+  /// In en, this message translates to:
+  /// **'Check GitHub releases for a new SolAgent version'**
+  String get appUpdateCheckDesc;
+
+  /// Shown while update check is running
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get appUpdateChecking;
+
+  /// Message when no update is available
+  ///
+  /// In en, this message translates to:
+  /// **'You have the latest version'**
+  String get appUpdateUpToDate;
+
+  /// Message when installed from Google Play or RuStore
+  ///
+  /// In en, this message translates to:
+  /// **'Updates are managed by the app store'**
+  String get appUpdateStoreManaged;
+
+  /// Message when update check failed
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to check for updates: {error}'**
+  String appUpdateFailed(Object error);
+
+  /// Title of update available dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get appUpdateAvailableTitle;
+
+  /// Message of update available dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available (installed: {current}).'**
+  String appUpdateAvailableMessage(Object version, Object current);
+
+  /// Button to open the latest release download page
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get appUpdateDownload;
+
+  /// Button to remind later
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get appUpdateLater;
+
+  /// Button to skip this version
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this version'**
+  String get appUpdateSkip;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

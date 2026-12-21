@@ -946,4 +946,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nopasswdSkippedRoot => 'NOPASSWD not needed: running as root';
+
+  @override
+  String get appUpdateCheckTitle => 'Check for updates';
+
+  @override
+  String get appUpdateCheckDesc => 'Check GitHub releases for a new SolAgent version';
+
+  @override
+  String get appUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get appUpdateUpToDate => 'You have the latest version';
+
+  @override
+  String get appUpdateStoreManaged => 'Updates are managed by the app store';
+
+  @override
+  String appUpdateFailed(Object error) {
+    return 'Failed to check for updates: $error';
+  }
+
+  @override
+  String get appUpdateAvailableTitle => 'Update available';
+
+  @override
+  String appUpdateAvailableMessage(Object version, Object current) {
+    return 'Version $version is available (installed: $current).';
+  }
+
+  @override
+  String get appUpdateDownload => 'Update';
+
+  @override
+  String get appUpdateLater => 'Later';
+
+  @override
+  String get appUpdateSkip => 'Skip this version';
 }

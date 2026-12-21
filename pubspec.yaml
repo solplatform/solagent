@@ -2,7 +2,7 @@ name: sol_agent
 description: "SolAgent — Universal RAG agent with your LLM keys."
 publish_to: 'none'
 
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ^3.6.0
@@ -54,6 +54,7 @@ dependencies:
   pinenacl: ^0.6.0
   pointycastle: ^3.9.1
   url_launcher: ^6.3.2
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
    flutter_test:

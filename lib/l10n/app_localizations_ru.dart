@@ -946,4 +946,41 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get nopasswdSkippedRoot => 'NOPASSWD не нужен: вы под root';
+
+  @override
+  String get appUpdateCheckTitle => 'Проверить обновления';
+
+  @override
+  String get appUpdateCheckDesc => 'Проверить GitHub releases на новую версию SolAgent';
+
+  @override
+  String get appUpdateChecking => 'Проверка обновлений…';
+
+  @override
+  String get appUpdateUpToDate => 'У вас последняя версия';
+
+  @override
+  String get appUpdateStoreManaged => 'Обновлениями управляет магазин приложений';
+
+  @override
+  String appUpdateFailed(Object error) {
+    return 'Не удалось проверить обновления: $error';
+  }
+
+  @override
+  String get appUpdateAvailableTitle => 'Доступно обновление';
+
+  @override
+  String appUpdateAvailableMessage(Object version, Object current) {
+    return 'Доступна версия $version (установлена: $current).';
+  }
+
+  @override
+  String get appUpdateDownload => 'Обновить';
+
+  @override
+  String get appUpdateLater => 'Позже';
+
+  @override
+  String get appUpdateSkip => 'Пропустить эту версию';
 }

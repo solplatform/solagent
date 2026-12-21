@@ -1289,5 +1289,57 @@
   "nopasswdSkippedRoot": "NOPASSWD not needed: running as root",
   "@nopasswdSkippedRoot": {
     "description": "Message indicating NOPASSWD skipped for root"
+  },
+
+  "appUpdateCheckTitle": "Check for updates",
+  "@appUpdateCheckTitle": {
+    "description": "Title of manual update check tile in Help"
+  },
+  "appUpdateCheckDesc": "Check GitHub releases for a new SolAgent version",
+  "@appUpdateCheckDesc": {
+    "description": "Subtitle of manual update check tile"
+  },
+  "appUpdateChecking": "Checking for updates…",
+  "@appUpdateChecking": {
+    "description": "Shown while update check is running"
+  },
+  "appUpdateUpToDate": "You have the latest version",
+  "@appUpdateUpToDate": {
+    "description": "Message when no update is available"
+  },
+  "appUpdateStoreManaged": "Updates are managed by the app store",
+  "@appUpdateStoreManaged": {
+    "description": "Message when installed from Google Play or RuStore"
+  },
+  "appUpdateFailed": "Failed to check for updates: {error}",
+  "@appUpdateFailed": {
+    "description": "Message when update check failed",
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "appUpdateAvailableTitle": "Update available",
+  "@appUpdateAvailableTitle": {
+    "description": "Title of update available dialog"
+  },
+  "appUpdateAvailableMessage": "Version {version} is available (installed: {current}).",
+  "@appUpdateAvailableMessage": {
+    "description": "Message of update available dialog",
+    "placeholders": {
+      "version": {},
+      "current": {}
+    }
+  },
+  "appUpdateDownload": "Update",
+  "@appUpdateDownload": {
+    "description": "Button to open the latest release download page"
+  },
+  "appUpdateLater": "Later",
+  "@appUpdateLater": {
+    "description": "Button to remind later"
+  },
+  "appUpdateSkip": "Skip this version",
+  "@appUpdateSkip": {
+    "description": "Button to skip this version"
   }
 }

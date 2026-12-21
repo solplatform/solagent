@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/settings/settings_screen.dart';
@@ -18,8 +19,12 @@ final _profileStore = ServerProfileStore();
 
 /// Настройка навигации через GoRouter.
 abstract final class AppRouter {
-  static GoRouter create({bool openSettings = false}) {
+  static GoRouter create({
+    bool openSettings = false,
+    GlobalKey<NavigatorState>? navigatorKey,
+  }) {
     return GoRouter(
+      navigatorKey: navigatorKey,
       initialLocation: openSettings ? '/settings' : '/',
       redirect: (context, state) {
         // Если флаг открыт настроек — всегда настраиваемся при первой навигации на '/'
