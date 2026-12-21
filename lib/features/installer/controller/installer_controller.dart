@@ -54,6 +54,7 @@ class InstallerController extends ChangeNotifier {
   InstallerStepExecutor? _executor;
   ServerCommandRunner? _rootRunner;
   bool _isRoot = false;
+  bool _statusRevalidationStarted = false;
 
   InstallerController({
     required this.profile,
@@ -83,16 +84,21 @@ class InstallerController extends ChangeNotifier {
   void attachRunner(ServerCommandRunner? runner) {
     if (identical(_runner, runner)) return;
     _runner = runner;
+    _statusRevalidationStarted = false;
     _notify();
     if (runner != null) {
       // Pre-flight: собрать факты о среде до начала установки (цель — установка).
       unawaited(_refreshEnvironmentFacts(runner));
+      if (!_isLoading) {
+        unawaited(_revalidateStatusesIfNeeded());
+      }
     }
   }
 
   Future<void> initialize(Domain? requestedDomain) async {
     _loadError = null;
     _isLoading = true;
+    _statusRevalidationStarted = false;
     _notices.clear();
     _notify();
 
@@ -110,6 +116,9 @@ class InstallerController extends ChangeNotifier {
 
       if (_plan != null) {
         await _ensureDomainParam();
+        if (_isResumed) {
+          await _revalidateStatusesIfNeeded();
+        }
       }
     } catch (e) {
       _loadError = _cleanError(e);
@@ -170,10 +179,68 @@ class InstallerController extends ChangeNotifier {
 
       _plan = fresh.plan.copyWith(steps: mergedSteps);
       _progress = newProgress;
+      if (fresh.aboutText.isNotEmpty) {
+        _notices.insert(
+          0,
+          InstallerNotice(
+            kind: InstallerNoticeKind.info,
+            message: fresh.aboutText,
+          ),
+        );
+        _notify();
+      }
       await _saveState();
       debugPrint('[Installer] refreshed plan metadata on resume');
     } catch (e) {
       debugPrint('[Installer] refresh persisted plan failed: $e');
+    }
+  }
+
+  /// После возобновления сохранённой сессии проверяет статусы completed/skipped
+  /// на реальном сервере: если компонент не найден (например, подключились к
+  /// новой VM с тем же профилем/доменом), статус сбрасывается в pending.
+  Future<void> _revalidateStatusesIfNeeded() async {
+    if (_statusRevalidationStarted) return;
+    final runner = _runner;
+    final plan = _plan;
+    if (!_isResumed || runner == null || plan == null || _isExecuting) return;
+    _statusRevalidationStarted = true;
+    try {
+      final isRoot = await _resolveIsRoot(runner);
+      final executor = _executorFor(runner, plan);
+      var changed = false;
+      for (final step in plan.steps) {
+        final status = progressFor(step.step).status;
+        if (!status.isDone) continue;
+        if (step.checkCommand == null || step.checkCommand!.trim().isEmpty) {
+          continue;
+        }
+        final result = await executor.checkStep(step: step, isRoot: isRoot);
+        if (result.isAchieved) continue;
+        final reason = result.isCheckError
+            ? 'не удалось проверить на сервере'
+            : 'на сервере не найдено';
+        debugPrint(
+          '[Installer] Step ${step.step} persisted ${status.name} -> pending '
+          '($reason): ${result.describe()}',
+        );
+        _updateProgress(
+          step.step,
+          (p) => p.copyWith(
+            status: InstallerStepStatus.pending,
+            clearError: true,
+          ),
+        );
+        _addNotice(
+          'Шаг ${step.step}: ${step.title} — $reason, '
+          'статус сброшен в «Ожидает».',
+          InstallerNoticeKind.warning,
+        );
+        changed = true;
+      }
+      if (changed) await _saveState();
+    } catch (e) {
+      debugPrint('[Installer] status revalidation failed: $e');
     }
   }
 
@@ -418,6 +485,7 @@ class InstallerController extends ChangeNotifier {
     _loadError = null;
     _isResumed = false;
     _completionShown = false;
+    _statusRevalidationStarted = false;
     _executor = null;
     _executorRunner = null;
     _rootRunner = null;

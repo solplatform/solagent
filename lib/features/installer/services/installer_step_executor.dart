@@ -156,6 +156,27 @@ class InstallerStepExecutor {
     );
   }
 
+  /// Проверяет текущий статус шага на сервере (checkCommand в том же
+  /// privilege-контексте). Пустой checkCommand считается выполненным.
+  Future<CheckResult> checkStep({
+    required InstallerStep step,
+    required bool isRoot,
+  }) async {
+    final checkCommand = step.checkCommand;
+    if (checkCommand == null || checkCommand.trim().isEmpty) {
+      return CheckResult(
+        outcome: CheckOutcome.achieved,
+        command: '',
+        exitCode: 0,
+      );
+    }
+    final context = ExecutionContext(
+      isRoot: isRoot,
+      preparer: commandPreparer,
+    );
+    return _runCheck(checkCommand: checkCommand, context: context);
+  }
+
   /// Удаляет компоненты шага по командам из RAG (`quickstart/uninstall/`).
   Future<void> uninstallStep({
     required Domain domain,
