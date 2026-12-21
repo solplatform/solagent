@@ -1,19 +1,25 @@
-# sol_agent
+# SolAgent
 
-A new Flutter project.
+Universal RAG agent with your own LLM keys. Flutter application (Android/Linux/desktop) that helps install and manage Flexisip SIP/IM nodes and works together with [SolSIP](https://github.com/solplatform/solsips-android).
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- RAG chat over domain documentation (Flexisip quickstart, diagnostics, admin API)
+- Server install mode with per-step update/uninstall and RAG-driven verification
+- SSH access, agent tools with HITL confirmation, environment research
+- Installer source / version: updates from [GitHub Releases](https://github.com/solplatform/solagent/releases/latest)
+  - skipped when installed from Google Play or RuStore
+  - checked at most once per 12 hours; manual check in Help
+  - newer `vX.Y.Z` release tag offers an update dialog
 
-A few resources to get you started if this is your first Flutter project:
+## Build
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter pub get
+flutter build apk --release
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Version comes from `pubspec.yaml` (`version: 1.0.2+3`). Release tags use `v<major>.<minor>.<patch>` (e.g. `v1.0.2`).
 
 ## Guides
 
@@ -21,6 +27,12 @@ samples, guidance on mobile development, and a full API reference.
 - [Logging](docs/LOGGING.md) — how logging works, log prefixes, debugging "logs not visible"
 - [Installer Mode](docs/INSTALLER_MODE.md) — the "Install" button mode: execution vs Q&A, dynamic domain, HITL, error handling
 
-## Adding a New Tool
+## Related projects
 
-Tools are Flutter-side SSH command wrappers used by the agent for server administration. Each tool requires changes in 4 files: tool definition (`lib/tools/tool.dart`), executor (`lib/tools/tool_executor.dart`), prompts (`lib/prompts/agent_prompts.dart`), and optional debug UI (`lib/screens/tools/tools_debug_screen.dart`). Full guide: [docs/TOOLS.md](docs/TOOLS.md).
+- [SolSIP](https://github.com/solplatform/solsips-android) — SIP softphone for Android
+- [SolPlatform](https://solplatform.github.io) — project website
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).
+
