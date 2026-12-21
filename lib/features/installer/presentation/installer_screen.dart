@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_provider.dart';
+import '../../../core/theme/locale_provider.dart';
 import '../../../data/active_domain_store.dart';
 import '../../../data/domain_store.dart';
 import '../../../data/llm_profile_store.dart';
@@ -65,7 +66,10 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
     _installer = InstallerController(
       profile: widget.profile,
       stateStore: InstallerStateStore(),
-      planBuilder: InstallerPlanBuilder(sourceFactory: sourceFactory),
+      planBuilder: InstallerPlanBuilder(
+        sourceFactory: sourceFactory,
+        languageCode: _resolveLanguageCode(),
+      ),
       sourceFactory: sourceFactory,
       parameters: InstallerParameterService(
         requester: _requestParameter,
@@ -80,6 +84,17 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
 
     _connection.addListener(_syncRunner);
     _init();
+  }
+
+  String _resolveLanguageCode() {
+    final selected = ref.read(localeProvider)?.languageCode;
+    if (selected == 'ru' || selected == 'en') return selected!;
+    for (final locale in WidgetsBinding.instance.platformDispatcher.locales) {
+      if (locale.languageCode == 'ru' || locale.languageCode == 'en') {
+        return locale.languageCode;
+      }
+    }
+    return 'en';
   }
 
   Future<void> _init() async {

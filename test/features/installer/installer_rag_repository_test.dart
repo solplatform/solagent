@@ -71,6 +71,21 @@ void main() {
     expect(await rag.completionText(domain), 'first\n\n---\n\nsecond');
   });
 
+  test('aboutText passes UI language code to RAG', () async {
+    final source = _RecordingRagSource([
+      const RagDocument(
+        source: '00-about.ru.md',
+        text: 'Сайт: https://solplatform.github.io/',
+      ),
+    ]);
+    final rag = InstallerRagRepository(source);
+
+    final text = await rag.aboutText(domain, languageCode: 'ru');
+
+    expect(text, contains('https://solplatform.github.io/'));
+    expect(source.questions.single, contains('lang=ru'));
+  });
+
   test('uninstallDocuments asks RAG for remove commands of the step', () async {
     final source = _RecordingRagSource([
       const RagDocument(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../domain_ops/presentation/linkified_text.dart';
+import '../../../../l10n/l10n.dart';
 import '../../models/installer_notice.dart';
 
 /// Панель сообщений установщика: about, ход шагов, LLM-fix, финальная справка.
@@ -9,10 +11,26 @@ class InstallerNoticesPanel extends StatelessWidget {
 
   const InstallerNoticesPanel({super.key, required this.notices});
 
+  Future<void> _copyNotice(
+    BuildContext context,
+    AppLocalizations l10n,
+    String text,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(l10n.copied_to_clipboard),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (notices.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return ExpansionTile(
       initiallyExpanded: true,
@@ -34,7 +52,8 @@ class InstallerNoticesPanel extends StatelessWidget {
                 color: _background(notice.kind, theme),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: _foreground(notice.kind, theme).withValues(alpha: 0.25),
+                  color:
+                      _foreground(notice.kind, theme).withValues(alpha: 0.25),
                 ),
               ),
               child: Row(
@@ -54,6 +73,22 @@ class InstallerNoticesPanel extends StatelessWidget {
                         height: 1.35,
                         color: theme.colorScheme.onSurface,
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: l10n.copy,
+                    onPressed: () => _copyNotice(
+                      context,
+                      l10n,
+                      notice.message,
+                    ),
+                    icon: const Icon(Icons.copy, size: 15),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
                     ),
                   ),
                 ],

@@ -24,20 +24,26 @@ class InstallerPlanBuildResult {
 class InstallerPlanBuilder {
   final RagDocumentsSource Function(String backendUrl) _sourceFactory;
   final InstallerPlanParser _planParser;
+  final String? languageCode;
 
   InstallerPlanBuilder({
     required RagDocumentsSource Function(String backendUrl) sourceFactory,
     InstallerPlanParser? planParser,
+    this.languageCode,
   })  : _sourceFactory = sourceFactory,
         _planParser = planParser ?? InstallerPlanParser();
 
   Future<InstallerPlanBuildResult> build(Domain domain) async {
-    final backendUrl = domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
+    final backendUrl =
+        domain.backendUrl ?? SettingsNotifier.effectiveBackendUrl;
     final repository = InstallerRagRepository(_sourceFactory(backendUrl));
 
     var aboutText = '';
     try {
-      aboutText = await repository.aboutText(domain);
+      aboutText = await repository.aboutText(
+        domain,
+        languageCode: languageCode,
+      );
     } catch (e) {
       debugPrint('[Installer] about RAG failed: $e');
     }

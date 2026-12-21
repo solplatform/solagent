@@ -8,10 +8,13 @@ class InstallerRagRepository {
 
   InstallerRagRepository(this._source);
 
-  Future<String> aboutText(Domain domain) async {
+  Future<String> aboutText(Domain domain, {String? languageCode}) async {
+    final lang =
+        (languageCode == null || languageCode.isEmpty) ? 'en' : languageCode;
     final docs = await _source.retrieve(
       domain: domain.value,
-      question: 'about overview what is ${domain.name} purpose links',
+      question:
+          'about overview what is ${domain.name} purpose links lang=$lang',
       k: 1,
     );
     return _joinText(docs);
