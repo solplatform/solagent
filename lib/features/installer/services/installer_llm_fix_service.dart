@@ -73,7 +73,7 @@ class InstallerLlmFixService implements LlmFixService {
         {'role': 'user', 'content': 'Analyze the error and suggest a fix.'},
       ],
       apiKey: apiKey,
-      model: profile.model.isEmpty ? 'gpt-4o' : profile.model,
+      model: profile.model.trim().isEmpty ? preset.defaultModel : profile.model,
       baseUrl: preset.baseUrl,
       providerId: profile.providerId,
     ).timeout(const Duration(seconds: 90));

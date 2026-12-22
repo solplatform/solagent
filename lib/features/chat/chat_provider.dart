@@ -293,7 +293,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       final response = await _chatService.sendMessage(
         messages: history,
         apiKey: apiKey,
-        model: profile.model.isEmpty ? 'gpt-4o' : profile.model,
+        model: profile.model.trim().isEmpty ? preset.defaultModel : profile.model,
         baseUrl: effectiveBaseUrl,
         providerId: profile.providerId,
       );

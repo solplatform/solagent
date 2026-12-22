@@ -114,6 +114,57 @@ class ChatService {
     }
   }
 
+  /// Собрать тело запроса `POST /chat/completions` для провайдера.
+  ///
+  /// Формат OpenAI-совместимый, но с учётом различий провайдеров:
+  /// - `tool_choice` отправляется только вместе с `tools` — OpenAI (а за ним
+  ///   и OpenRouter/xAI) возвращает 400, если `tool_choice` есть без `tools`;
+  /// - legacy `functions`/`function_call` — только для GigaChat: там
+  ///   `function_call: auto` нужен для активации function-calling, а
+  ///   `get_file_content` в `functions` — для чтения вложений;
+  /// - пустая модель заменяется на `defaultModel` пресета.
+  @visibleForTesting
+  static Map<String, dynamic> buildRequestBody({
+    required String providerId,
+    required String model,
+    required List<Map<String, dynamic>> messages,
+    List<Map<String, dynamic>>? tools,
+  }) {
+    final isGigaChat = providerId == 'gigachat';
+    final body = <String, dynamic>{
+      'model': model,
+      'messages': messages,
+      'stream': false,
+    };
+
+    // GigaChat требует function_call: auto для активации get_file_content
+    // и function-calling. Без этого поля модель игнорирует файлы и может
+    // не вызывать tools. Ставим всегда для GigaChat.
+    if (isGigaChat) {
+      body['function_call'] = 'auto';
+      body['tool_choice'] = 'auto';
+    }
+
+    // tools и tool_choice — парой. GigaChat-3 понимает и tools
+    // (OpenAI-совместимый), и functions (legacy): для GigaChat-3-Lightning
+    // функции работают стабильнее, поэтому для него шлём оба формата.
+    if (tools != null && tools.isNotEmpty) {
+      body['tools'] = tools;
+      body['tool_choice'] = 'auto';
+      if (isGigaChat) {
+        final functions = tools.map((t) => t['function']).toList();
+        // GigaChat: если есть attachments, добавляем get_file_content
+        if (_hasAttachment(messages)) {
+          functions.add({'name': 'get_file_content'});
+          debugPrint('[ChatService] Added get_file_content to functions (attachments present)');
+        }
+        body['functions'] = functions;
+      }
+    }
+
+    return body;
+  }
+
   /// Отправка сообщения на LLM-провайдер с историей
   ///
   /// [tools] — массив tool definitions для function-calling (OpenAI-совместимый формат).
@@ -138,42 +189,17 @@ class ChatService {
     final chatEndpoint = preset.chatEndpoint ?? '/chat/completions';
     final url = '$cleanBaseUrl$chatEndpoint';
 
-    // Формируем тело запроса в формате OpenAI (совместимо с GigaChat, OpenAI, Grok, DeepSeek, OpenRouter)
-    final Map<String, dynamic> body = {
-      'model': model,
-      'messages': messages,
-      'stream': false,
-      'tool_choice': 'auto',
-    };
-
-    // GigaChat требует function_call: auto для активации get_file_content
-    // и function-calling. Без этого поля модель игнорирует файлы и может
-    // не вызывать tools. Ставим всегда для GigaChat.
+    // Если модель не задана — берём defaultModel пресета провайдера
+    final effectiveModel = model.trim().isEmpty ? preset.defaultModel : model;
     final isGigaChat = providerId == 'gigachat';
-    if (isGigaChat) {
-      body['function_call'] = 'auto';
-      debugPrint('[ChatService] function_call: auto (GigaChat)');
-    }
 
-    // Добавляем tools если переданы (function-calling)
-    //
-    // GigaChat-3 понимает и tools (OpenAI-совместимый), и functions (legacy).
-    // Для GigaChat-3-Lightning функции работают стабильнее, поэтому отправляем
-    // оба формата. Если модель начнёт игнорировать tools — закомментировать
-    // строку ниже (body['tools'] = tools;) и оставить только functions.
-    //
-    // ВАЖНО: если есть attachments, нужно добавить get_file_content в functions,
-    // иначе модель не вызовет встроенную функцию для чтения файлов.
-    if (tools != null && tools.isNotEmpty) {
-      body['tools'] = tools;
-      final functions = tools.map((t) => t['function']).toList();
-      // GigaChat: если есть attachments, добавляем get_file_content в functions
-      if (_hasAttachment(messages)) {
-        functions.add({'name': 'get_file_content'});
-        debugPrint('[ChatService] Added get_file_content to functions (attachments present)');
-      }
-      body['functions'] = functions;
-    }
+    // Тело запроса в формате OpenAI (GigaChat, OpenAI, Grok, DeepSeek, OpenRouter)
+    final body = buildRequestBody(
+      providerId: providerId,
+      model: effectiveModel,
+      messages: messages,
+      tools: tools,
+    );
 
     // Формируем заголовки авторизации
     final Map<String, String> headers = {
@@ -183,7 +209,9 @@ class ChatService {
 
     // GigaChat: X-Client-ID — идентификатор клиента для привязки файлов
     // (файлы, загруженные без X-Client-ID, могут не быть видны в generation)
-    headers['X-Client-ID'] = _clientId;
+    if (isGigaChat) {
+      headers['X-Client-ID'] = _clientId;
+    }
 
     String? token;
     switch (preset.authProtocol) {
@@ -255,9 +283,7 @@ class ChatService {
         return Exception('The server took too long to respond.');
       case DioExceptionType.badResponse:
         final statusCode = e.response?.statusCode;
-        final detail = e.response?.data is Map
-            ? (e.response?.data['detail'] ?? e.response?.data.toString())
-            : e.response?.data?.toString();
+        final detail = _extractErrorDetail(e.response?.data);
 
         if (statusCode == 401 || statusCode == 403) {
           // При 401 сбрасываем кэш токена — следующий запрос получит новый
@@ -278,6 +304,26 @@ class ChatService {
         final message = e.message?.isNotEmpty == true ? e.message : 'Unknown network error';
         return Exception(message!);
     }
+  }
+
+  /// Достать человекочитаемое сообщение об ошибке из тела ответа провайдера.
+  ///
+  /// Форматы различаются:
+  /// - OpenAI / Grok / OpenRouter / DeepSeek: `{"error": {"message": "..."}}`
+  ///   (иногда `error` — просто строка);
+  /// - GigaChat / бэкенд: `{"detail": "..."}` или `{"message": "..."}`;
+  /// - иначе — как есть строкой.
+  static String? _extractErrorDetail(dynamic data) {
+    if (data == null) return null;
+    if (data is Map) {
+      final err = data['error'];
+      if (err is Map && err['message'] != null) return err['message'].toString();
+      if (err is String && err.isNotEmpty) return err;
+      if (data['detail'] != null) return data['detail'].toString();
+      if (data['message'] != null) return data['message'].toString();
+      return data.toString();
+    }
+    return data.toString();
   }
 
   /// Сериализовать body в pretty JSON (без токенов в заголовках)

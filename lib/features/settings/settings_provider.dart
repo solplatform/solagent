@@ -107,8 +107,10 @@ const builtInPresets = <ProviderPreset>[
   ProviderPreset(
     id: 'grok',
     displayName: 'Grok (xAI)',
-    defaultModel: 'grok-3',
-    baseUrl: 'https://api.x.ai/v1',
+    // Актуальная модель и base URL по докам xAI (chat/completions у них
+    // legacy, но поддерживается; /models отдаёт список, auth — Bearer).
+    defaultModel: 'grok-4.7',
+    baseUrl: 'https://api.grok.com/v1',
     authProtocol: AuthProtocol.bearer,
     verified: false,
     modelsEndpoint: '/models',

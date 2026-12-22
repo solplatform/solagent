@@ -10,6 +10,25 @@ import '../models/llm_profile.dart';
 /// Ключ для хранения профилей LLM в SharedPreferences
 const _llmProfilesKey = 'llm_profiles';
 
+/// Заменить устаревший ID модели на актуальный.
+///
+/// Провайдеры выводят старые модели из эксплуатации: например, у xAI/Grok
+/// `grok-3`/`grok-2`/`grok-beta` уже не доступны, актуальная — `grok-4.7`
+/// (см. docs.x.ai). Без миграции старый сохранённый профиль падает с 400/404.
+@visibleForTesting
+String migrateLegacyModelId(String providerId, String model) {
+  if (providerId == 'grok') {
+    final m = model.trim().toLowerCase();
+    if (m == 'grok-beta' ||
+        m.startsWith('grok-1') ||
+        m.startsWith('grok-2') ||
+        m.startsWith('grok-3')) {
+      return 'grok-4.7';
+    }
+  }
+  return model;
+}
+
 /// Префикс ключей API-ключей в secure storage
 const _apiKeySecurePrefix = 'api_key_';
 
@@ -48,6 +67,10 @@ class LlmProfileStore {
       final List<dynamic> jsonList = jsonDecode(raw) as List<dynamic>;
       return jsonList
           .map((e) => LlmProfile.fromJson(e as Map<String, dynamic>))
+          .map((p) {
+            final migrated = migrateLegacyModelId(p.providerId, p.model);
+            return migrated == p.model ? p : p.copyWith(model: migrated);
+          })
           .toList();
     } catch (e) {
       return [];

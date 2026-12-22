@@ -28,6 +28,67 @@ import 'tool.dart';
 import 'tool_executor.dart';
 import 'trajectory_logger.dart';
 
+/// Собрать пару сообщений истории «вызов инструмента → результат» в формате
+/// конкретного провайдера.
+///
+/// - GigaChat (`legacyFunctionCall: true`): `assistant.function_call` +
+///   `role: function` — проверенный формат GigaChat-3 (`arguments` — объект,
+///   результат — JSON-строка);
+/// - OpenAI / Grok / OpenRouter / DeepSeek: стандартный OpenAI tool-calling —
+///   `assistant.tool_calls` (`arguments` — JSON-строка) + `role: tool`
+///   с `tool_call_id`. Legacy-формат `role: function` эти провайдеры
+///   не принимают (а `function_call.arguments` обязан быть строкой).
+@visibleForTesting
+List<Map<String, dynamic>> buildToolHistoryMessages({
+  required bool legacyFunctionCall,
+  required String id,
+  required String name,
+  required Map<String, dynamic> arguments,
+  required Object result,
+}) {
+  final resultContent = result is String ? result : jsonEncode(result);
+  if (legacyFunctionCall) {
+    return [
+      {
+        'role': 'assistant',
+        'function_call': {
+          'id': id,
+          'name': name,
+          'arguments': arguments,
+        },
+      },
+      {
+        'role': 'function',
+        'name': name,
+        'content': resultContent,
+      },
+    ];
+  }
+  return [
+    {
+      'role': 'assistant',
+      // Пустой content допустим вместе с tool_calls (OpenAI/DeepSeek/xAI),
+      // но некоторые провайдеры требуют само поле — поэтому ставим ''.
+      'content': '',
+      'tool_calls': [
+        {
+          'id': id,
+          'type': 'function',
+          'function': {
+            'name': name,
+            'arguments': jsonEncode(arguments),
+          },
+        },
+      ],
+    },
+    {
+      'role': 'tool',
+      'tool_call_id': id,
+      'content': resultContent,
+    },
+  ];
+}
+
 /// Простой хеш для аргументов инструмента.
 String _argsHash(Map<String, dynamic> args) {
   final sorted = args.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
@@ -311,21 +372,16 @@ class AgentProvider {
           toolCallResults.add(noDomainResult);
 
           final ragToolCallId = const Uuid().v4();
-          messages.add({
-            'role': 'assistant',
-            'function_call': {
-              'id': ragToolCallId,
-              'name': 'retrieve_knowledge',
-              'arguments': {'domain': '', 'question': question},
+          _appendToolHistory(
+            messages,
+            id: ragToolCallId,
+            name: 'retrieve_knowledge',
+            arguments: {'domain': '', 'question': question},
+            result: {
+              'result':
+                  'No active domain selected. Please select a domain in settings.',
             },
-          });
-          messages.add({
-            'role': 'function',
-            'name': 'retrieve_knowledge',
-            'content': jsonEncode({
-              'result': 'No active domain selected. Please select a domain in settings.',
-            }),
-          });
+          );
           debugPrint(
             '[Agent] Forced retrieve_knowledge skipped: no active domain',
           );
@@ -346,23 +402,17 @@ class AgentProvider {
 
         // Добавляем как function call/result в историю
         final ragToolCallId = const Uuid().v4();
-        messages.add({
-          'role': 'assistant',
-          'function_call': {
-            'id': ragToolCallId,
-            'name': 'retrieve_knowledge',
-            'arguments': {'domain': activeDomainValue, 'question': question},
-          },
-        });
-        messages.add({
-          'role': 'function',
-          'name': 'retrieve_knowledge',
-          'content': jsonEncode({
+        _appendToolHistory(
+          messages,
+          id: ragToolCallId,
+          name: 'retrieve_knowledge',
+          arguments: {'domain': activeDomainValue, 'question': question},
+          result: {
             'result': ragResult.success
                 ? ragResult.output
                 : 'Error: ${ragResult.error ?? "unknown"}',
-          }),
-        });
+          },
+        );
         debugPrint(
           '[Agent] Forced retrieve_knowledge on iteration 1: domain="$activeDomainValue" success=${ragResult.success}',
         );
@@ -385,7 +435,9 @@ class AgentProvider {
         response = await _chatService.sendMessage(
           messages: messages,
           apiKey: _apiKey,
-          model: _profile.model.isEmpty ? 'gpt-4o' : _profile.model,
+          model: _profile.model.trim().isEmpty
+              ? preset.defaultModel
+              : _profile.model,
           baseUrl: preset.baseUrl,
           providerId: _profile.providerId,
           tools: tools,
@@ -429,19 +481,13 @@ class AgentProvider {
                 'Identical call ${toolCall.name}(${toolCall.arguments}) was already executed ${callCount - 1} times. Change the approach or conclude.';
             debugPrint('[Agent] Repeat limit hit: $repeatedError');
             final toolCallId = _ensureToolCallId(toolCall.id);
-            messages.add({
-              'role': 'assistant',
-              'function_call': {
-                'id': toolCallId,
-                'name': toolCall.name,
-                'arguments': toolCall.arguments,
-              },
-            });
-            messages.add({
-              'role': 'function',
-              'name': toolCall.name,
-              'content': jsonEncode({'error': repeatedError}),
-            });
+            _appendToolHistory(
+              messages,
+              id: toolCallId,
+              name: toolCall.name,
+              arguments: toolCall.arguments,
+              result: {'error': repeatedError},
+            );
             continue;
           }
 
@@ -510,27 +556,20 @@ class AgentProvider {
               consecutiveErrorCount = 0;
             }
 
-            // Добавляем результат в историю
-            // GigaChat-3 требует: assistant message с function_call, потом function result
-            // Если GigaChat не вернул id — генерируем UUID
+            // Добавляем результат в историю (формат зависит от провайдера).
+            // Если провайдер не вернул id — генерируем UUID.
             final toolCallId = _ensureToolCallId(toolCall.id);
-            messages.add({
-              'role': 'assistant',
-              'function_call': {
-                'id': toolCallId,
-                'name': toolCall.name,
-                'arguments': toolCall.arguments,
-              },
-            });
-            messages.add({
-              'role': 'function',
-              'name': toolCall.name,
-              'content': jsonEncode({
+            _appendToolHistory(
+              messages,
+              id: toolCallId,
+              name: toolCall.name,
+              arguments: toolCall.arguments,
+              result: {
                 'result': ragResult.success ? ragResult.output : '',
                 if (!ragResult.success)
                   'error': ragResult.error ?? ragResult.output,
-              }),
-            });
+              },
+            );
             continue;
           }
 
@@ -549,21 +588,14 @@ class AgentProvider {
 
             // Неизвестный инструмент — возвращаем ошибку модели, не рушим цикл.
             debugPrint('[Agent] Unknown tool requested: ${toolCall.name}');
-            // GigaChat-3 требует: assistant message с function_call, потом function result
             final toolCallId = _ensureToolCallId(toolCall.id);
-            messages.add({
-              'role': 'assistant',
-              'function_call': {
-                'id': toolCallId,
-                'name': toolCall.name,
-                'arguments': toolCall.arguments,
-              },
-            });
-            messages.add({
-              'role': 'function',
-              'name': toolCall.name,
-              'content': jsonEncode({'error': errResult.error!}),
-            });
+            _appendToolHistory(
+              messages,
+              id: toolCallId,
+              name: toolCall.name,
+              arguments: toolCall.arguments,
+              result: {'error': errResult.error!},
+            );
             continue;
           }
 
@@ -603,21 +635,14 @@ class AgentProvider {
 
               // HITL rejection сбрасывает счётчик ошибок (не ошибка сервиса)
               consecutiveErrorCount = 0;
-              // GigaChat-3 требует: assistant message с function_call, потом function result
               final toolCallId = _ensureToolCallId(toolCall.id);
-              messages.add({
-                'role': 'assistant',
-                'function_call': <String, dynamic>{
-                  'id': toolCallId,
-                  'name': toolCall.name,
-                  'arguments': toolCall.arguments,
-                },
-              });
-              messages.add({
-                'role': 'function',
-                'name': toolCall.name,
-                'content': jsonEncode({'error': rejectedResult.error!}),
-              });
+              _appendToolHistory(
+                messages,
+                id: toolCallId,
+                name: toolCall.name,
+                arguments: toolCall.arguments,
+                result: {'error': rejectedResult.error!},
+              );
               continue;
             }
           }
@@ -690,31 +715,24 @@ class AgentProvider {
             ));
           }
 
-          // GigaChat-3 требует: сначала assistant message с function_call, потом function result
+          // Результат tool call в историю — формат зависит от провайдера:
+          // GigaChat — function_call/role:function, остальные — tool_calls/role:tool.
           final toolCallId = _ensureToolCallId(toolCall.id);
-          debugPrint('[Agent] Adding to history: role=assistant, function_call={id=$toolCallId, name=${toolCall.name}}');
-          debugPrint('[Agent] Adding to history: role=function, name=${toolCall.name}, content=${toolExecResult.output.substring(0, toolExecResult.output.length > 80 ? 80 : toolExecResult.output.length)}');
-          messages.add({
-            'role': 'assistant',
-            'function_call': <String, dynamic>{
-              'id': toolCallId,
-              'name': toolCall.name,
-              'arguments': toolCall.arguments,
-            },
-          });
-          // Добавляем результат в историю (GigaChat-3 требует JSON-строку).
+          debugPrint('[Agent] Adding to history: tool=${toolCall.name}, id=$toolCallId, legacy=$_isGigaChat');
           // ВАЖНО: передаём exitCode и stderr — без них модель не видит,
           // что команда упала, и не может строить гипотезы.
-          messages.add({
-            'role': 'function',
-            'name': toolCall.name,
-            'content': jsonEncode({
+          _appendToolHistory(
+            messages,
+            id: toolCallId,
+            name: toolCall.name,
+            arguments: toolCall.arguments,
+            result: {
               'result': _truncateToolOutput(toolExecResult.output),
               'stderr': _truncateToolOutput(toolExecResult.error ?? ''),
               'exitCode': toolExecResult.exitCode,
               'success': toolExecResult.success,
-            }),
-          });
+            },
+          );
         }
 
         // Продолжаем цикл — LLM увидит результаты tools
@@ -837,6 +855,29 @@ class AgentProvider {
         'parameters': tool.parameters,
       },
     }).toList();
+  }
+
+  /// GigaChat принимает только свой legacy-формат истории вызовов
+  /// (`function_call` + `role: function`), остальные провайдеры —
+  /// стандартный OpenAI tool-calling (`tool_calls` + `role: tool`).
+  bool get _isGigaChat => _profile.providerId == 'gigachat';
+
+  /// Добавить в историю пару «вызов инструмента → результат» в формате
+  /// текущего провайдера (см. [buildToolHistoryMessages]).
+  void _appendToolHistory(
+    List<Map<String, dynamic>> messages, {
+    required String id,
+    required String name,
+    required Map<String, dynamic> arguments,
+    required Object result,
+  }) {
+    messages.addAll(buildToolHistoryMessages(
+      legacyFunctionCall: _isGigaChat,
+      id: id,
+      name: name,
+      arguments: arguments,
+      result: result,
+    ));
   }
 
   /// Сгенерировать tool_call_id, если GigaChat не вернул id.
