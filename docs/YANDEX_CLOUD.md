@@ -102,6 +102,25 @@ Linux/macOS/Windows):
 
 Что проверить:
 
+0. **Пароль пользователя может быть заблокирован (частый случай на свежей VM).**
+   Cloud-init создаёт пользователя с `lock_passwd: true` — в `/etc/shadow` хэш с префиксом `!`,
+   `passwd -S <user>` показывает статус `L`. При этом PAM отклоняет **любой** пароль:
+   в `/var/log/auth.log` будет `pam_unix(sshd:auth): authentication failure ... user=<user>`
+   и **ни одного** `Accepted keyboard-interactive/pam` (все успешные входы — только
+   `Accepted publickey`). Приложение тут ни при чём.
+   ```bash
+   sudo passwd -S <user>    # P = пароль активен, L = заблокирован, NP = не задан
+   sudo passwd -u <user>    # разблокировать, пароль остаётся прежним
+   sudo passwd <user>       # или задать пароль заново (тоже снимает блокировку)
+   ```
+
+   > **Почему «на Linux в приложении работает, а на телефоне нет».** На desktop
+   > bootstrap сначала тоже получает отказ по паролю (`bootstrapAuthFailed`), но затем
+   > срабатывает fallback на локальные ключи `~/.ssh/id_*` (шаг 1b) — и ключ
+   > устанавливается (`Accepted publickey` вместо `keyboard-interactive`). На Android/iOS
+   > локальных `~/.ssh` нет, поэтому ошибка пароля видна как есть. Если на Linux «работает»,
+   > это не значит, что пароль принят сервером — проверьте `passwd -S <user>` и `auth.log`.
+
 1. **Логин и пароль.** На свежей VM Yandex Cloud пользователь может называться
    `ubuntu`/`yc-user`, а не `serj`. В консоли Yandex Cloud:
    ```bash

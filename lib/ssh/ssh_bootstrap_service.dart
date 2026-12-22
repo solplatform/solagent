@@ -597,9 +597,11 @@ SshBootstrapResult classifyBootstrapError(
       code: SshErrorCode.bootstrapAuthFailed,
       message: 'Сервер отклонил пароль или не пустил пользователя «$user» '
           '(${error.toString()}). Проверьте: пользователь существует и ему '
-          'задан пароль (на сервере: sudo passwd $user), вход по паролю/PAM '
-          'разрешён (PasswordAuthentication / KbdInteractiveAuthentication). '
-          'Проверка с ПК: ssh -o PubkeyAuthentication=no '
+          'задан пароль (на сервере: sudo passwd $user), пароль не заблокирован '
+          '(passwd -S $user → L: разблокировать sudo passwd -u $user), вход '
+          'по паролю/PAM разрешён (PasswordAuthentication / '
+          'KbdInteractiveAuthentication). Проверка с ПК: ssh -o '
+          'PubkeyAuthentication=no '
           '-o PreferredAuthentications=keyboard-interactive $user@$host true',
     );
   }

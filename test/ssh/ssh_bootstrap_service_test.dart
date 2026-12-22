@@ -153,6 +153,8 @@ void main() {
       expect(r.errorCode, SshErrorCode.bootstrapAuthFailed);
       expect(r.errorMessage, contains('serj'));
       expect(r.errorMessage, contains('sudo passwd'));
+      expect(r.errorMessage, contains('passwd -S'));
+      expect(r.errorMessage, contains('sudo passwd -u'));
       expect(r.errorMessage, contains('keyboard-interactive'));
     });
 

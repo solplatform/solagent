@@ -322,8 +322,6 @@ class _ServersScreenState extends State<ServersScreen> {
                   const SizedBox(height: 8),
                   Text(l10n.bootstrapAuthFailedHint, style: const TextStyle(fontSize: 12, color: Colors.blueGrey)),
                 ],
-                const SizedBox(height: 12),
-                Text(l10n.bootstrapServerNoPasswordAuth, style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),

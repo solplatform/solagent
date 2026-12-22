@@ -510,7 +510,7 @@ SSH-модуль не использует английские строки в 
 
 | `SshErrorCode` | Когда | UI-сообщение |
 |----------------|-------|--------------|
-| `bootstrapAuthFailed` | Неверный пароль или сервер не принимает пароль (`SSHAuthFailError`) | "Ошибка аутентификации. Проверьте пароль и попробуйте снова." |
+| `bootstrapAuthFailed` | Неверный пароль, пароль заблокирован (`passwd -S` → `L`) или сервер не принимает пароль (`SSHAuthFailError`) | "Ошибка аутентификации. Проверьте пароль и попробуйте снова." |
 | `bootstrapVerifyFailed` | Вход по ключу не удался (`SSHAuthFailError`/`SSHError` на шаге проверки) | "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно." |
 | `bootstrapFailed` | Сеть/DNS/таймаут/ошибка записи `authorized_keys` (`exitCode != 0`) | "Не удалось установить ключ" + rawMessage |
 
@@ -580,6 +580,19 @@ SSH-модуль не использует английские строки в 
    на свежей Ubuntu OpenSSH 10.2 предлагает `publickey,keyboard-interactive` вместо `password`;
    IP может смениться после stop/start, если не зарезервирован; нужна Security Group с ingress TCP 22.
    Подробный чеклист и команды проверки — в [YANDEX_CLOUD.md](YANDEX_CLOUD.md).
+10. **Заблокированный пароль = `SSHAuthFailError`, и desktop это маскирует fallback'ом.**
+    На свежих VM (Yandex Cloud / cloud-init `lock_passwd: true`) в `/etc/shadow` хэш с
+    префиксом `!`, `passwd -S <user>` → `L`, и PAM отклоняет любой пароль
+    (`pam_unix(sshd:auth): authentication failure` в `auth.log`, ни одного
+    `Accepted keyboard-interactive/pam`). Разблокировка: `sudo passwd -u <user>`
+    (пароль остаётся прежним) или `sudo passwd <user>`.
+    На Linux/macOS desktop после `bootstrapAuthFailed` срабатывает шаг 1b — установка
+    локальным ключом `~/.ssh/id_*`, поэтому «в приложении на Linux работает, а на
+    телефоне нет» — это не про приложение, а про заблокированный пароль (на Android/iOS
+    локальных `~/.ssh` нет). Симптом в логе: `[Bootstrap] Step 1b: install public key via
+    local SSH keys`, `[Bootstrap] key install (local key) SUCCESS`.
+    Сообщение `bootstrapAuthFailed` и справка (ⓘ) теперь прямо подсказывают
+    `passwd -S` / `sudo passwd -u`.
 
 **UI (ServersScreen):**
 
