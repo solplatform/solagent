@@ -55,3 +55,6 @@ id_*
 
 # Diagnostic / temporary scripts
 tool/
+
+# Release artifacts (APK собирается локально и загружается в GitHub Releases)
+/dist/
