@@ -226,6 +226,32 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serversUsernameField => 'Имя пользователя';
 
   @override
+  String get serversSshCommandField => 'Команда SSH (вставить)';
+
+  @override
+  String get serversSshCommandHint => 'ssh -l user 1.2.3.4';
+
+  @override
+  String get serversSshCommandPasteTooltip => 'Вставить из буфера';
+
+  @override
+  String get serversSshCommandParseError => 'Не удалось разобрать команду SSH';
+
+  @override
+  String get serversSshCommandNotSsh => 'Не найдена команда ssh (пример: ssh -l user 1.2.3.4)';
+
+  @override
+  String get serversSshCommandNoHost => 'В команде SSH не найден хост';
+
+  @override
+  String get serversSshCommandBadPort => 'Неверный порт в команде SSH';
+
+  @override
+  String serversSshCommandIgnoredOptions(String options) {
+    return 'Неподдерживаемые опции пропущены: $options';
+  }
+
+  @override
   String get serversGenerateKeyButton => 'Сгенерировать SSH-ключ';
 
   @override

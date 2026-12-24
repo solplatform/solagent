@@ -19,25 +19,33 @@ class LocalSshKeysLoader {
     'id_rsa',
   ];
 
-  /// Загрузить все читаемые незашифрованные приватные ключи из `~/.ssh`.
+  /// Загрузить читаемые незашифрованные приватные ключи.
   ///
   /// [homeDir] — переопределение домашнего каталога (для тестов).
-  static Future<List<SSHKeyPair>> load({String? homeDir}) async {
+  /// [extraPaths] — дополнительные файлы ключей (например из `ssh -i <file>`;
+  ///   `~` раскрывается через домашний каталог). Пробуются ПЕРЕД ключами
+  ///   `~/.ssh`. На Android/iOS загружаются только [extraPaths] (локального
+  ///   `~/.ssh` там нет).
+  static Future<List<SSHKeyPair>> load({
+    String? homeDir,
+    List<String> extraPaths = const [],
+  }) async {
     if (kIsWeb) return const [];
-    if (homeDir == null) {
-      if (!Platform.isLinux && !Platform.isMacOS && !Platform.isWindows) {
-        return const [];
-      }
-    }
+
+    final home = homeDir ??
+        Platform.environment['HOME'] ??
+        Platform.environment['USERPROFILE'];
+    final desktop = homeDir != null ||
+        Platform.isLinux ||
+        Platform.isMacOS ||
+        Platform.isWindows;
 
     try {
-      final home = homeDir ??
-          Platform.environment['HOME'] ??
-          Platform.environment['USERPROFILE'];
-      if (home == null || home.isEmpty) return const [];
+      final keyPairs = await _loadExtra(extraPaths, home);
+      if (!desktop || home == null || home.isEmpty) return keyPairs;
 
       final sshDir = Directory('$home/.ssh');
-      if (!await sshDir.exists()) return const [];
+      if (!await sshDir.exists()) return keyPairs;
 
       // Собираем кандидатов: сначала предпочтительные, затем остальные
       // id_* (без .pub) — например, кастомные id_ed25519_solplatform.
@@ -59,7 +67,6 @@ class LocalSshKeysLoader {
         }
       }
 
-      final keyPairs = <SSHKeyPair>[];
       for (final name in names) {
         final file = File('${sshDir.path}/$name');
         if (!await file.exists()) continue;
@@ -80,5 +87,46 @@ class LocalSshKeysLoader {
       debugPrint('[LocalSshKeys] load failed: $e');
       return const [];
     }
+  }
+
+  /// Загрузить ключи по явным путям (`-i` / `-o IdentityFile=...`).
+  static Future<List<SSHKeyPair>> _loadExtra(
+    List<String> paths,
+    String? home,
+  ) async {
+    final keyPairs = <SSHKeyPair>[];
+    for (final raw in paths) {
+      final resolved = _expandHome(raw.trim(), home);
+      if (resolved == null || resolved.isEmpty) continue;
+      try {
+        final file = File(resolved);
+        if (!await file.exists()) {
+          debugPrint('[LocalSshKeys] extra key not found: $resolved');
+          continue;
+        }
+        final pem = await file.readAsString();
+        if (!pem.contains('PRIVATE KEY')) continue;
+        final pairs = SSHKeyPair.fromPem(pem);
+        if (pairs.isEmpty) continue;
+        keyPairs.addAll(pairs);
+        debugPrint(
+          '[LocalSshKeys] loaded extra $resolved (${pairs.length} key pair(s))',
+        );
+      } catch (e) {
+        debugPrint('[LocalSshKeys] skip extra $resolved: $e');
+      }
+    }
+    return keyPairs;
+  }
+
+  /// `~/foo` / `~\foo` → `<home>/foo`; абсолютные пути без изменений.
+  static String? _expandHome(String path, String? home) {
+    if (path.isEmpty) return null;
+    if (path == '~' || path.startsWith('~/') || path.startsWith('~\\')) {
+      if (home == null || home.isEmpty) return null;
+      if (path == '~') return home;
+      return '$home/${path.substring(2)}';
+    }
+    return path;
   }
 }

@@ -180,6 +180,7 @@ class _ServersScreenState extends State<ServersScreen> {
         password: result.password ?? '',
         publicKey: result.sshKey.publicKeyAuthorizedKeys,
         keyId: result.keyId,
+        extraIdentityPaths: result.identityFiles,
       );
       debugPrint('[ServersScreen] Bootstrap done: success=${bootstrapResult.success}');
 
@@ -236,6 +237,7 @@ class _ServersScreenState extends State<ServersScreen> {
       password: password,
       publicKey: result.sshKey.publicKeyAuthorizedKeys,
       keyId: result.keyId,
+      extraIdentityPaths: result.identityFiles,
     );
     if (!mounted) return;
     if (!bootstrapResult.success) {

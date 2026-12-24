@@ -293,6 +293,43 @@
   "@serversUsernameField": {
     "description": "Подсказка поля имени пользователя"
   },
+  "serversSshCommandField": "Команда SSH (вставить)",
+  "@serversSshCommandField": {
+    "description": "Метка поля вставки SSH-команды подключения"
+  },
+  "serversSshCommandHint": "ssh -l user 1.2.3.4",
+  "@serversSshCommandHint": {
+    "description": "Пример SSH-команды подключения"
+  },
+  "serversSshCommandPasteTooltip": "Вставить из буфера",
+  "@serversSshCommandPasteTooltip": {
+    "description": "Подсказка кнопки вставки SSH-команды"
+  },
+  "serversSshCommandParseError": "Не удалось разобрать команду SSH",
+  "@serversSshCommandParseError": {
+    "description": "Ошибка разбора SSH-команды (синтаксис)"
+  },
+  "serversSshCommandNotSsh": "Не найдена команда ssh (пример: ssh -l user 1.2.3.4)",
+  "@serversSshCommandNotSsh": {
+    "description": "Ошибка разбора: в тексте нет команды ssh"
+  },
+  "serversSshCommandNoHost": "В команде SSH не найден хост",
+  "@serversSshCommandNoHost": {
+    "description": "Ошибка разбора: не указан хост"
+  },
+  "serversSshCommandBadPort": "Неверный порт в команде SSH",
+  "@serversSshCommandBadPort": {
+    "description": "Ошибка разбора: некорректный порт"
+  },
+  "serversSshCommandIgnoredOptions": "Неподдерживаемые опции пропущены: {options}",
+  "@serversSshCommandIgnoredOptions": {
+    "description": "Предупреждение о пропущенных опциях ssh",
+    "placeholders": {
+      "options": {
+        "type": "String"
+      }
+    }
+  },
   "serversGenerateKeyButton": "Сгенерировать SSH-ключ",
   "@serversGenerateKeyButton": {
     "description": "Метка кнопки генерации SSH-ключа"

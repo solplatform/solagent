@@ -49,11 +49,15 @@ class ServerKeyService {
   }
 
   /// Bootstrap-установка ключа на сервер по паролю
+  ///
+  /// [extraIdentityPaths] — пути из `ssh -i` (пользовательская команда
+  /// подключения), используются как локальные ключи для bootstrap.
   Future<BootstrapResult> installKeyOnServer({
     required ServerProfile profile,
     required String password,
     required String publicKey,
     required String keyId,
+    List<String> extraIdentityPaths = const [],
   }) async {
     SshSessionPasswordCache.put(
       host: profile.host,
@@ -70,6 +74,7 @@ class ServerKeyService {
         keyStorage: keyStorage,
         newKeyId: keyId,
         deviceId: deviceId,
+        extraIdentityPaths: extraIdentityPaths,
       );
       if (result.success) {
         return const BootstrapResult.success();

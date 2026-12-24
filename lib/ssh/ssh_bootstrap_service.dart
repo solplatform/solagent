@@ -31,6 +31,8 @@ class SshBootstrapService {
   /// [keyStorage] — хранилище приватных ключей
   /// [newKeyId] — id нового ключа, уже сохранённого в keyStorage
   /// [deviceId] — уникальный идентификатор устройства (для идентификации ключей)
+  /// [extraIdentityPaths] — дополнительные файлы ключей (из `ssh -i <file>`
+  ///   пользовательской SSH-команды); пробуются вместе с `~/.ssh/id_*`.
   Future<SshBootstrapResult> installKey({
     required ServerProfile profile,
     required String password,
@@ -38,6 +40,7 @@ class SshBootstrapService {
     required SshKeyStorage keyStorage,
     required String newKeyId,
     required String deviceId,
+    List<String> extraIdentityPaths = const [],
   }) async {
     try {
       SshBootstrapResult? installResult;
@@ -68,7 +71,9 @@ class SshBootstrapService {
       final needLocalKeys = installResult == null ||
           installResult.errorCode == SshErrorCode.bootstrapAuthFailed;
       if (needLocalKeys) {
-        final localKeys = await LocalSshKeysLoader.load();
+        final localKeys = await LocalSshKeysLoader.load(
+          extraPaths: extraIdentityPaths,
+        );
         if (localKeys.isNotEmpty) {
           debugPrint(
             '[Bootstrap] Step 1b: install public key via local SSH keys '

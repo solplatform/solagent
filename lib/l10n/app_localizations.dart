@@ -533,6 +533,54 @@ abstract class AppLocalizations {
   /// **'Username'**
   String get serversUsernameField;
 
+  /// Label for pasted ssh connection command field
+  ///
+  /// In en, this message translates to:
+  /// **'SSH command (paste)'**
+  String get serversSshCommandField;
+
+  /// Hint for ssh connection command field (example)
+  ///
+  /// In en, this message translates to:
+  /// **'ssh -l user 1.2.3.4'**
+  String get serversSshCommandHint;
+
+  /// Tooltip for paste SSH command button
+  ///
+  /// In en, this message translates to:
+  /// **'Paste from clipboard'**
+  String get serversSshCommandPasteTooltip;
+
+  /// SSH command parse error (generic syntax)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not parse SSH command'**
+  String get serversSshCommandParseError;
+
+  /// SSH command parse error: text does not contain ssh command
+  ///
+  /// In en, this message translates to:
+  /// **'No ssh command found (example: ssh -l user 1.2.3.4)'**
+  String get serversSshCommandNotSsh;
+
+  /// SSH command parse error: host is missing
+  ///
+  /// In en, this message translates to:
+  /// **'No host found in SSH command'**
+  String get serversSshCommandNoHost;
+
+  /// SSH command parse error: port is not valid
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid port in SSH command'**
+  String get serversSshCommandBadPort;
+
+  /// Warning about ignored ssh options
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported options ignored: {options}'**
+  String serversSshCommandIgnoredOptions(String options);
+
   /// Generate SSH key button label
   ///
   /// In en, this message translates to:

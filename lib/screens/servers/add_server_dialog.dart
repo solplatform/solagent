@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../l10n/l10n.dart';
 import '../../ssh/key_generator.dart';
 import '../../ssh/key_storage.dart';
+import '../../ssh/ssh_command_parser.dart';
 import '../../ssh/ssh_session_password_cache.dart';
 import '../../models/server_profile.dart';
 import 'bootstrap_help_dialog.dart';
@@ -17,6 +18,10 @@ class AddServerResult {
   final bool installKey;
   final bool configureNopasswd;
 
+  /// Пути к ключам из `ssh -i ...` пользовательской команды подключения
+  /// (используются как локальные ключи при bootstrap).
+  final List<String> identityFiles;
+
   const AddServerResult({
     required this.profile,
     required this.sshKey,
@@ -24,6 +29,7 @@ class AddServerResult {
     this.password,
     required this.installKey,
     required this.configureNopasswd,
+    this.identityFiles = const [],
   });
 }
 
@@ -52,6 +58,11 @@ class _AddServerDialogState extends State<AddServerDialog> {
   final _portCtrl = TextEditingController(text: '22');
   final _userCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _commandCtrl = TextEditingController();
+
+  final List<String> _identityFiles = [];
+  String? _commandError;
+  List<String> _commandWarnings = const [];
 
   bool _showKeyPreview = false;
   bool _bootstrapEnabled = true;
@@ -85,7 +96,70 @@ class _AddServerDialogState extends State<AddServerDialog> {
     _portCtrl.dispose();
     _userCtrl.dispose();
     _passwordCtrl.dispose();
+    _commandCtrl.dispose();
     super.dispose();
+  }
+
+  /// Разобрать пользовательскую SSH-команду и заполнить поля подключения.
+  ///
+  /// Поддерживает формат облачных консолей: `ssh -l serj 153.51.189.196`,
+  /// а также `-p`, `-i`, `user@host`, `ssh://user@host:port`.
+  void _applySshCommand(String value) {
+    final l10n = AppLocalizations.of(context);
+    final text = value.trim();
+    if (text.isEmpty) {
+      setState(() {
+        _commandError = null;
+        _commandWarnings = const [];
+        _identityFiles.clear();
+      });
+      return;
+    }
+
+    try {
+      final target = SshCommandParser.parse(text);
+      setState(() {
+        _hostCtrl.text = target.host;
+        _portCtrl.text = target.port.toString();
+        final user = target.username;
+        if (user != null && user.isNotEmpty) {
+          _userCtrl.text = user;
+        }
+        _identityFiles
+          ..clear()
+          ..addAll(target.identityFiles);
+        _commandError = null;
+        _commandWarnings = target.ignoredOptions;
+      });
+    } on SshCommandParseException catch (e) {
+      setState(() {
+        _commandError = _commandErrorText(l10n, e.error);
+        _commandWarnings = const [];
+        _identityFiles.clear();
+      });
+    }
+  }
+
+  Future<void> _pasteSshCommand() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text ?? '';
+    if (!mounted || text.trim().isEmpty) return;
+    _commandCtrl.text = text.trim();
+    _applySshCommand(text);
+  }
+
+  String _commandErrorText(AppLocalizations l10n, SshCommandError error) {
+    switch (error) {
+      case SshCommandError.empty:
+      case SshCommandError.notSsh:
+        return l10n.serversSshCommandNotSsh;
+      case SshCommandError.noHost:
+        return l10n.serversSshCommandNoHost;
+      case SshCommandError.invalidPort:
+        return l10n.serversSshCommandBadPort;
+      case SshCommandError.invalidCommand:
+        return l10n.serversSshCommandParseError;
+    }
   }
 
   void _submit() {
@@ -130,6 +204,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
       password: _passwordCtrl.text,
       installKey: _bootstrapEnabled,
       configureNopasswd: _nopasswdEnabled,
+      identityFiles: List<String>.unmodifiable(_identityFiles),
     );
 
     Navigator.of(context).pop<AddServerResult>(result);
@@ -142,11 +217,13 @@ class _AddServerDialogState extends State<AddServerDialog> {
     TextInputType? keyboardType,
     Widget? suffixIcon,
     bool obscure = false,
+    ValueChanged<String>? onChanged,
   }) {
     return TextField(
       controller: controller,
       obscureText: obscure,
       keyboardType: keyboardType,
+      onChanged: onChanged,
       decoration: InputDecoration(
         labelText: labelText,
         hintText: hintText,
@@ -170,6 +247,32 @@ class _AddServerDialogState extends State<AddServerDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _textField(
+              controller: _commandCtrl,
+              labelText: l10n.serversSshCommandField,
+              hintText: l10n.serversSshCommandHint,
+              onChanged: _applySshCommand,
+              suffixIcon: IconButton(
+                tooltip: l10n.serversSshCommandPasteTooltip,
+                icon: const Icon(Icons.content_paste, size: 20),
+                onPressed: _pasteSshCommand,
+              ),
+            ),
+            if (_commandError != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _commandError!,
+                style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+              ),
+            ],
+            if (_commandWarnings.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.serversSshCommandIgnoredOptions(_commandWarnings.join('; ')),
+                style: TextStyle(color: Colors.orange.shade800, fontSize: 12),
+              ),
+            ],
+            const SizedBox(height: 12),
             _textField(controller: _labelCtrl, labelText: l10n.serversLabelField),
             const SizedBox(height: 12),
             _textField(controller: _hostCtrl, labelText: l10n.serversHostField, hintText: '192.168.1.1'),

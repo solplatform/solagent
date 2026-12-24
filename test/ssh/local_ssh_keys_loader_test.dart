@@ -38,5 +38,31 @@ void main() {
       final pairs = await LocalSshKeysLoader.load(homeDir: tempDir.path);
       expect(pairs, isEmpty);
     });
+
+    test('loads key from extraPaths (ssh -i) and expands ~', () async {
+      final generated = SshKeyGenerator.generateEd25519(comment: 'extra@local');
+      final keysDir = Directory('${tempDir.path}/keys')
+        ..createSync(recursive: true);
+      File('${keysDir.path}/custom_key')
+          .writeAsStringSync(generated.privateKeyPem);
+
+      final pairs = await LocalSshKeysLoader.load(
+        homeDir: tempDir.path,
+        extraPaths: ['~/keys/custom_key'],
+      );
+      expect(pairs, hasLength(1));
+    });
+
+    test('ignores missing and broken extraPaths', () async {
+      final sshDir = Directory('${tempDir.path}/.ssh')
+        ..createSync(recursive: true);
+      File('${sshDir.path}/not_a_key').writeAsStringSync('garbage');
+
+      final pairs = await LocalSshKeysLoader.load(
+        homeDir: tempDir.path,
+        extraPaths: ['~/missing_key', '${sshDir.path}/not_a_key'],
+      );
+      expect(pairs, isEmpty);
+    });
   });
 }

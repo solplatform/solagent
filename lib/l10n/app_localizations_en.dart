@@ -226,6 +226,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serversUsernameField => 'Username';
 
   @override
+  String get serversSshCommandField => 'SSH command (paste)';
+
+  @override
+  String get serversSshCommandHint => 'ssh -l user 1.2.3.4';
+
+  @override
+  String get serversSshCommandPasteTooltip => 'Paste from clipboard';
+
+  @override
+  String get serversSshCommandParseError => 'Could not parse SSH command';
+
+  @override
+  String get serversSshCommandNotSsh => 'No ssh command found (example: ssh -l user 1.2.3.4)';
+
+  @override
+  String get serversSshCommandNoHost => 'No host found in SSH command';
+
+  @override
+  String get serversSshCommandBadPort => 'Invalid port in SSH command';
+
+  @override
+  String serversSshCommandIgnoredOptions(String options) {
+    return 'Unsupported options ignored: $options';
+  }
+
+  @override
   String get serversGenerateKeyButton => 'Generate SSH key';
 
   @override

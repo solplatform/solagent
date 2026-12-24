@@ -293,6 +293,43 @@
   "@serversUsernameField": {
     "description": "Server username input hint"
   },
+  "serversSshCommandField": "SSH command (paste)",
+  "@serversSshCommandField": {
+    "description": "Label for pasted ssh connection command field"
+  },
+  "serversSshCommandHint": "ssh -l user 1.2.3.4",
+  "@serversSshCommandHint": {
+    "description": "Hint for ssh connection command field (example)"
+  },
+  "serversSshCommandPasteTooltip": "Paste from clipboard",
+  "@serversSshCommandPasteTooltip": {
+    "description": "Tooltip for paste SSH command button"
+  },
+  "serversSshCommandParseError": "Could not parse SSH command",
+  "@serversSshCommandParseError": {
+    "description": "SSH command parse error (generic syntax)"
+  },
+  "serversSshCommandNotSsh": "No ssh command found (example: ssh -l user 1.2.3.4)",
+  "@serversSshCommandNotSsh": {
+    "description": "SSH command parse error: text does not contain ssh command"
+  },
+  "serversSshCommandNoHost": "No host found in SSH command",
+  "@serversSshCommandNoHost": {
+    "description": "SSH command parse error: host is missing"
+  },
+  "serversSshCommandBadPort": "Invalid port in SSH command",
+  "@serversSshCommandBadPort": {
+    "description": "SSH command parse error: port is not valid"
+  },
+  "serversSshCommandIgnoredOptions": "Unsupported options ignored: {options}",
+  "@serversSshCommandIgnoredOptions": {
+    "description": "Warning about ignored ssh options",
+    "placeholders": {
+      "options": {
+        "type": "String"
+      }
+    }
+  },
   "serversGenerateKeyButton": "Generate SSH key",
   "@serversGenerateKeyButton": {
     "description": "Generate SSH key button label"
