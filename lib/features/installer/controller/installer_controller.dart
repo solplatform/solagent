@@ -410,6 +410,10 @@ class InstallerController extends ChangeNotifier {
         maxFactsChars: 12000,
         maxReportChars: 6000,
       ),
+      ragDocsLoader: (domain, step) async {
+        final docs = await rag.stepDocuments(domain, step);
+        return docs.map((d) => d.text).join('\n\n---\n\n');
+      },
     );
     _executorRunner = runner;
     _executor = executor;

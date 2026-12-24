@@ -37,6 +37,7 @@ class InstallerLlmFixService implements LlmFixService {
     List<String> previousCommands = const [],
     String? stepTitle,
     String diagnostics = '',
+    String ragDocuments = '',
   }) async {
     final profileId = domain.llmProfileId;
     if (profileId == null) return null;
@@ -63,6 +64,7 @@ class InstallerLlmFixService implements LlmFixService {
       previousCommands: previousCommands,
       stepTitle: stepTitle,
       diagnostics: diagnostics,
+      ragDocuments: ragDocuments,
     );
 
     debugPrint(

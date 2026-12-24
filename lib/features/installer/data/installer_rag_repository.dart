@@ -33,10 +33,13 @@ class InstallerRagRepository {
     Domain domain,
     InstallerStep step,
   ) {
+    // Docker-шаг и другие сложные шаги требуют больше документов (k=10),
+    // чтобы LLM видел полную последовательность: очистка → ключ → репозиторий → установка → проверка
+    final k = (step.step == 1) ? 10 : 4;
     return _source.retrieve(
       domain: domain.value,
       question: 'commands for step ${step.step}: ${step.title}',
-      k: 4,
+      k: k,
     );
   }
 

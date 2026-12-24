@@ -15,5 +15,6 @@ abstract class LlmFixService {
     List<String> previousCommands,
     String? stepTitle,
     String diagnostics,
+    String ragDocuments,
   });
 }

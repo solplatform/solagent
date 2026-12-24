@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain_ops/data/rag_documents_source.dart';
 import '../../../domain_ops/execution/check_result.dart';
 import '../../../domain_ops/execution/command_preparer.dart';
 import '../../../domain_ops/execution/execution_context.dart';
 import '../../../domain_ops/execution/failure_diagnostics.dart';
 import '../../../domain_ops/execution/server_command_runner.dart';
 import '../../../models/domain.dart';
+import '../data/installer_rag_repository.dart';
 import '../models/installer_notice.dart';
 import '../models/installer_step.dart';
 import '../models/installer_step_status.dart';
@@ -13,6 +15,9 @@ import '../models/llm_fix_decision.dart';
 import 'installer_parameter_service.dart';
 import 'installer_step_command_provider.dart';
 import 'llm_fix_service.dart';
+
+/// Максимальное количество попыток LLM-исправления ошибки шага.
+const kMaxLlmFixAttempts = 10;
 
 /// Колбэки, через которые исполнитель шага сообщает о ходе выполнения.
 class InstallerStepExecutionHooks {
@@ -54,6 +59,9 @@ class InstallerStepExecutor {
   final Map<int, Set<String>> _triedCommands = {};
   final Set<int> _fixedSteps = {};
 
+  /// Загрузчик RAG-документов для передачи LLM при фиксе.
+  final Future<String> Function(Domain, InstallerStep)? ragDocsLoader;
+
   InstallerStepExecutor({
     required this.runner,
     required this.commandProvider,
@@ -61,6 +69,7 @@ class InstallerStepExecutor {
     required this.llmFixService,
     CommandPreparer? commandPreparer,
     this.researchContextLoader,
+    this.ragDocsLoader,
   }) : commandPreparer = commandPreparer ?? CommandPreparer();
 
   void resetRetryCounts() => _retryCounts.clear();
@@ -485,12 +494,12 @@ class InstallerStepExecutor {
     final retryCounts = _retryCounts.putIfAbsent(step.step, () => {});
     final totalRetries =
         retryCounts.values.fold<int>(0, (sum, count) => sum + count);
-    if (totalRetries >= 3) {
-      final message = 'LLM fix: исчерпан лимит 3 попыток исправления. '
+    if (totalRetries >= kMaxLlmFixAttempts) {
+      final message = 'LLM fix: исчерпан лимит $kMaxLlmFixAttempts попыток исправления. '
           'Последняя ошибка: ${_short(output)}. '
           'Исправьте вручную или нажмите «Повтор».';
       debugPrint('[Installer] Step ${step.step} total retry limit reached (3)');
-      hooks.onFixInfo('action=stop, reason=3 total retries exhausted');
+      hooks.onFixInfo('action=stop, reason=$kMaxLlmFixAttempts total retries exhausted');
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
@@ -498,8 +507,8 @@ class InstallerStepExecutor {
     }
 
     // Диагностика окружения (кто мы, sudo, права на пути из команды) +
-    // сохранённый результат исследования среды (ServerResearchStore) —
-    // чтобы LLM видел реальную картину сервера, а не только текст ошибки.
+    // сохранённый результат исследования среды (ServerResearchStore) +
+    // RAG-документы шага — чтобы LLM видел инструкцию, а не только ошибку.
     final baseDiagnostics = await FailureDiagnostics(runner).collect(
       command: command,
       output: output,
@@ -513,6 +522,17 @@ class InstallerStepExecutor {
         }
       } catch (e) {
         debugPrint('[Installer] research context load failed: $e');
+      }
+    }
+    // Добавляем RAG-документы шага — LLM должен видеть инструкцию, а не только ошибку
+    if (ragDocsLoader != null) {
+      try {
+        final ragDocs = await ragDocsLoader!(domain, step);
+        if (ragDocs.isNotEmpty) {
+          diagnostics = '$diagnostics\n\n<RAG_DOCUMENTS>\n$ragDocs\n</RAG_DOCUMENTS>';
+        }
+      } catch (e) {
+        debugPrint('[Installer] RAG docs load failed: $e');
       }
     }
     if (diagnostics.length > 16000) {
@@ -538,6 +558,9 @@ class InstallerStepExecutor {
         previousCommands: previousCommands,
         stepTitle: step.title,
         diagnostics: diagnostics,
+        ragDocuments: diagnostics.contains('<RAG_DOCUMENTS>')
+            ? diagnostics.split('<RAG_DOCUMENTS>')[1].split('</RAG_DOCUMENTS>')[1].trim()
+            : '',
       );
     } catch (e) {
       final message = 'LLM fix недоступен: ${_short(e.toString())}. '
