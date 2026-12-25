@@ -141,6 +141,21 @@ void main() {
     });
   });
 
+  group('passwordRequiredMessage', () {
+    test('desktop suggests the password or local ~/.ssh keys', () {
+      final msg = passwordRequiredMessage();
+      expect(msg, contains('~/.ssh/id_*'));
+      expect(msg, isNot(contains('Публичный ключ')));
+    });
+
+    test('mobile has no local ~/.ssh keys and points to manual public key', () {
+      final msg = passwordRequiredMessage(mobile: true);
+      expect(msg, contains('пароль'));
+      expect(msg, contains('«Публичный ключ»'));
+      expect(msg, isNot(contains('~/.ssh/id_*')));
+    });
+  });
+
   group('classifyBootstrapError', () {
     test('SSHAuthFailError -> bootstrapAuthFailed with hints', () {
       final r = classifyBootstrapError(

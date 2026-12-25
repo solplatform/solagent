@@ -401,6 +401,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bootstrapPasswordRequired => 'Введите пароль сервера или добавьте локальный SSH-ключ (~/.ssh/id_*)';
 
   @override
+  String get bootstrapPasswordRequiredMobile => 'Введите пароль сервера или добавьте публичный ключ вручную';
+
+  @override
+  String get bootstrapPasswordRequiredHintMobile => 'На телефоне нет локальных SSH-ключей (~/.ssh). Если пароля нет — добавьте публичный ключ приложения на сервер вручную: меню сервера → «Публичный ключ» → скопировать и дописать в ~/.ssh/authorized_keys.';
+
+  @override
+  String get bootstrapPasswordHintMobile => 'Пароль пользователя сервера (на телефоне без пароля ключ не установить — добавьте публичный ключ вручную)';
+
+  @override
   String get bootstrapRetryButton => 'Повторить';
 
   @override

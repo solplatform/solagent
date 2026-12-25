@@ -863,6 +863,24 @@ abstract class AppLocalizations {
   /// **'Enter the server password or add a local SSH key (~/.ssh/id_*)'**
   String get bootstrapPasswordRequired;
 
+  /// Bootstrap password-required title on Android/iOS (no local ~/.ssh keys)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server password or add the app public key manually'**
+  String get bootstrapPasswordRequiredMobile;
+
+  /// Hint under the bootstrap error dialog on Android/iOS
+  ///
+  /// In en, this message translates to:
+  /// **'A phone has no local SSH keys (~/.ssh). If the user has no password, add the app public key on the server manually: server menu → \"Public key\" → copy it into ~/.ssh/authorized_keys.'**
+  String get bootstrapPasswordRequiredHintMobile;
+
+  /// Password field hint for bootstrap on Android/iOS
+  ///
+  /// In en, this message translates to:
+  /// **'Server user password (on a phone the key cannot be installed without a password — add the public key manually)'**
+  String get bootstrapPasswordHintMobile;
+
   /// Retry button for bootstrap failure
   ///
   /// In en, this message translates to:

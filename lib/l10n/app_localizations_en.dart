@@ -401,6 +401,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootstrapPasswordRequired => 'Enter the server password or add a local SSH key (~/.ssh/id_*)';
 
   @override
+  String get bootstrapPasswordRequiredMobile => 'Enter the server password or add the app public key manually';
+
+  @override
+  String get bootstrapPasswordRequiredHintMobile => 'A phone has no local SSH keys (~/.ssh). If the user has no password, add the app public key on the server manually: server menu → \"Public key\" → copy it into ~/.ssh/authorized_keys.';
+
+  @override
+  String get bootstrapPasswordHintMobile => 'Server user password (on a phone the key cannot be installed without a password — add the public key manually)';
+
+  @override
   String get bootstrapRetryButton => 'Retry';
 
   @override

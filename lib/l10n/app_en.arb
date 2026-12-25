@@ -544,6 +544,18 @@
   "@bootstrapPasswordRequired": {
     "description": "Error when password is empty for bootstrap"
   },
+  "bootstrapPasswordRequiredMobile": "Enter the server password or add the app public key manually",
+  "@bootstrapPasswordRequiredMobile": {
+    "description": "Bootstrap password-required title on Android/iOS (no local ~/.ssh keys)"
+  },
+  "bootstrapPasswordRequiredHintMobile": "A phone has no local SSH keys (~/.ssh). If the user has no password, add the app public key on the server manually: server menu → \"Public key\" → copy it into ~/.ssh/authorized_keys.",
+  "@bootstrapPasswordRequiredHintMobile": {
+    "description": "Hint under the bootstrap error dialog on Android/iOS"
+  },
+  "bootstrapPasswordHintMobile": "Server user password (on a phone the key cannot be installed without a password — add the public key manually)",
+  "@bootstrapPasswordHintMobile": {
+    "description": "Password field hint for bootstrap on Android/iOS"
+  },
   "bootstrapRetryButton": "Retry",
   "@bootstrapRetryButton": {
     "description": "Retry button for bootstrap failure"

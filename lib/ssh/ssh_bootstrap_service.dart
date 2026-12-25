@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
@@ -103,8 +104,7 @@ class SshBootstrapService {
         final failure = installResult ??
             SshBootstrapResult.failure(
               code: SshErrorCode.passwordRequired,
-              message: 'Введите пароль сервера или добавьте локальный SSH-ключ '
-                  '(~/.ssh/id_*) — вход по паролю не выполнялся.',
+              message: passwordRequiredMessage(mobile: _isMobilePlatform),
             );
         debugPrint(
           '[Bootstrap] Step 1 FAILED: code=${failure.errorCode} '
@@ -512,6 +512,23 @@ class SshBootstrapService {
       } catch (_) {}
     }
   }
+}
+
+/// На Android/iOS нет локальных `~/.ssh/id_*` — без пароля bootstrap ключ
+/// не установить, поэтому подсказка отличается от desktop.
+bool get _isMobilePlatform => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+/// Текст ошибки, когда ни пароль, ни локальные ключи не дали установить ключ.
+@visibleForTesting
+String passwordRequiredMessage({bool mobile = false}) {
+  if (mobile) {
+    return 'Введите пароль пользователя сервера: на телефоне нет локальных '
+        'SSH-ключей (~/.ssh). Либо добавьте публичный ключ приложения на сервер '
+        'вручную (меню сервера → «Публичный ключ»). Вход по паролю не '
+        'выполнялся.';
+  }
+  return 'Введите пароль сервера или добавьте локальный SSH-ключ '
+      '(~/.ssh/id_*) — вход по паролю не выполнялся.';
 }
 
 /// Проверить, что публичный ключ — одна строка в формате OpenSSH.

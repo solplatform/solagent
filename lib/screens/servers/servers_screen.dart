@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -46,6 +48,9 @@ class _ServersScreenState extends State<ServersScreen> {
   String? _loadError;
   bool _isGenerating = false;
   bool _isBootstrapLoading = false;
+
+  /// На Android/iOS нет локальных `~/.ssh/id_*` — подсказки про них не нужны.
+  bool get _isMobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   @override
   void initState() {
@@ -288,7 +293,9 @@ class _ServersScreenState extends State<ServersScreen> {
           title = l10n.bootstrapFailedTitle;
           break;
         case SshErrorCode.passwordRequired:
-          title = l10n.bootstrapPasswordRequired;
+          title = _isMobile
+              ? l10n.bootstrapPasswordRequiredMobile
+              : l10n.bootstrapPasswordRequired;
           break;
         case SshErrorCode.bootstrapServerNoPasswordAuth:
           title = l10n.bootstrapServerNoPasswordAuth;
@@ -323,6 +330,10 @@ class _ServersScreenState extends State<ServersScreen> {
                 if (result.errorCode == SshErrorCode.bootstrapAuthFailed) ...[
                   const SizedBox(height: 8),
                   Text(l10n.bootstrapAuthFailedHint, style: const TextStyle(fontSize: 12, color: Colors.blueGrey)),
+                ],
+                if (result.errorCode == SshErrorCode.passwordRequired && _isMobile) ...[
+                  const SizedBox(height: 8),
+                  Text(l10n.bootstrapPasswordRequiredHintMobile, style: const TextStyle(fontSize: 12, color: Colors.blueGrey)),
                 ],
               ],
             ),
@@ -517,7 +528,8 @@ class _ServersScreenState extends State<ServersScreen> {
                 controller: passwordCtrl,
                 obscureText: !pwVisible,
                 decoration: InputDecoration(
-                  labelText: l10n.bootstrapPasswordLabel, hintText: l10n.bootstrapPasswordHint,
+                  labelText: l10n.bootstrapPasswordLabel,
+                  hintText: _isMobile ? l10n.bootstrapPasswordHintMobile : l10n.bootstrapPasswordHint,
                   border: const OutlineInputBorder(), filled: true,
                   fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   suffixIcon: Row(

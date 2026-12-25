@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -68,6 +71,9 @@ class _AddServerDialogState extends State<AddServerDialog> {
   bool _bootstrapEnabled = true;
   bool _nopasswdEnabled = true;
   bool _passwordVisible = false;
+
+  /// На Android/iOS нет локальных `~/.ssh/id_*` — подсказка про них не нужна.
+  bool get _isMobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   @override
   void initState() {
@@ -283,7 +289,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
             const SizedBox(height: 16),
             _textField(
               controller: _passwordCtrl, labelText: l10n.bootstrapPasswordLabel,
-              hintText: l10n.bootstrapPasswordHint, obscure: !_passwordVisible,
+              hintText: _isMobile ? l10n.bootstrapPasswordHintMobile : l10n.bootstrapPasswordHint, obscure: !_passwordVisible,
               suffixIcon: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

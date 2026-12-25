@@ -544,6 +544,18 @@
   "@bootstrapPasswordRequired": {
     "description": "Ошибка когда пароль пуст для bootstrap"
   },
+  "bootstrapPasswordRequiredMobile": "Введите пароль сервера или добавьте публичный ключ вручную",
+  "@bootstrapPasswordRequiredMobile": {
+    "description": "Заголовок ошибки «нужен пароль» на Android/iOS (локальных ключей ~/.ssh нет)"
+  },
+  "bootstrapPasswordRequiredHintMobile": "На телефоне нет локальных SSH-ключей (~/.ssh). Если пароля нет — добавьте публичный ключ приложения на сервер вручную: меню сервера → «Публичный ключ» → скопировать и дописать в ~/.ssh/authorized_keys.",
+  "@bootstrapPasswordRequiredHintMobile": {
+    "description": "Подсказка под диалогом ошибки bootstrap на Android/iOS"
+  },
+  "bootstrapPasswordHintMobile": "Пароль пользователя сервера (на телефоне без пароля ключ не установить — добавьте публичный ключ вручную)",
+  "@bootstrapPasswordHintMobile": {
+    "description": "Подсказка поля пароля bootstrap на Android/iOS"
+  },
   "bootstrapRetryButton": "Повторить",
   "@bootstrapRetryButton": {
     "description": "Кнопка повторить для ошибки bootstrap"
