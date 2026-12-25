@@ -36,9 +36,11 @@ class InstallerRagRepository {
     // Docker-шаг и другие сложные шаги требуют больше документов (k=10),
     // чтобы LLM видел полную последовательность: очистка → ключ → репозиторий → установка → проверка
     final k = (step.step == 1) ? 10 : 4;
+    // Используем номер шага как префикс файла (01-1-docker-all.md, 01-2-go.md)
+    final stepPrefix = step.step.toString().padLeft(2, '0');
     return _source.retrieve(
       domain: domain.value,
-      question: 'commands for step ${step.step}: ${step.title}',
+      question: 'shell commands $stepPrefix- quickstart $step.title',
       k: k,
     );
   }

@@ -815,6 +815,27 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.orange.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, color: Colors.orange.shade700, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.llmProfileGigaChatModelWarning,
+                              style: TextStyle(fontSize: 12, color: Colors.orange.shade900),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ] else ...[
                     TextField(
                       controller: _apiKeyCtrl,

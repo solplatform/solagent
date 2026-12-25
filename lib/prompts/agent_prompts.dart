@@ -206,20 +206,19 @@ $titleBlock
 <output>$safeOutput</output>$diagnosticsBlock
 $ragBlock
 $historyBlock<rules>
-1. CRITICAL: <installation_instructions> contains the EXACT commands to run. COPY them verbatim into "fixed_command". DO NOT modify, shorten, or paraphrase any command. Even a single character typo (e.g. "keyrnings" instead of "keyrings") will cause failure.
-2. If the failed command is one of the RAG commands, the fix is to re-run the FULL RAG sequence from step 1 to the end. Do NOT try to "fix" just the failed line.
-3. Return ONLY a JSON object — no other text, no markdown, no explanation.
-4. Format: {"action": "retry"|"skip"|"stop", "fixed_command": "<shell script>", "reason": "<explanation>"}.
-5. "retry": provide a complete fix in "fixed_command". It may contain MULTIPLE lines (e.g. fix permissions, then rerun the failed part). It is executed as one shell script. Include sudo where needed. Do NOT return the same command that failed; change the approach if needed.
-6. "skip": only if this step is not needed for the goal. "fixed_command": "".
-7. "stop": only if the problem is truly environmental/impossible (disk full, no network, unsupported OS, ...). "fixed_command": "".
-8. "reason" MUST be in Russian and clearly explain what happened, why it is not fixed automatically (if stop/skip), and what the user should do next. Keep it specific, not generic.
-9. Never repeat a command from retry_history. If you cannot make progress — choose "stop" and explain exactly what is blocking.
-10. Prefer "retry" when a concrete fix is visible from the diagnostics (permissions, missing package, wrong path, missing sudo, wrong flag, running service, etc.).
-11. JSON strings must be valid: escape quotes inside fixed_command or use single quotes in shell. Prefer simple, robust shell.
-12. Commands run with stdin closed (EOF). NEVER use interactive commands; use non-interactive flags: unzip -o, apt-get -y, rm -f, curl -fsSL, wget -q -O.
-13. Diagnostics shows whoami and ls -ld for paths from the command. If a directory is owned by another user or not writable by whoami, run write/move/unzip operations into it with sudo (or sudo chown first). Do not assume sudo from one line applies to other lines.
-14. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password> EXACTLY as written — the app substitutes them at execution time.
+1. Use the command, output AND environment diagnostics to find the real cause.
+2. Return ONLY a JSON object — no other text, no markdown, no explanation.
+3. Format: {"action": "retry"|"skip"|"stop", "fixed_command": "<shell script>", "reason": "<explanation>"}.
+4. "retry": provide a complete fix in "fixed_command". It may contain MULTIPLE lines (e.g. fix permissions, then rerun the failed part). It is executed as one shell script. Include sudo where needed. Do NOT return the same command that failed; change the approach if needed.
+5. "skip": only if this step is not needed for the goal. "fixed_command": "".
+6. "stop": only if the problem is truly environmental/impossible (disk full, no network, unsupported OS, ...). "fixed_command": "".
+7. "reason" MUST be in Russian and clearly explain what happened, why it is not fixed automatically (if stop/skip), and what the user should do next. Keep it specific, not generic.
+8. Never repeat a command from retry_history. If you cannot make progress — choose "stop" and explain exactly what is blocking.
+9. Prefer "retry" when a concrete fix is visible from the diagnostics (permissions, missing package, wrong path, missing sudo, wrong flag, running service, etc.).
+10. JSON strings must be valid: escape quotes inside fixed_command or use single quotes in shell. Prefer simple, robust shell.
+11. Commands run with stdin closed (EOF). NEVER use interactive commands; use non-interactive flags: unzip -o, apt-get -y, rm -f, curl -fsSL, wget -q -O.
+12. Diagnostics shows whoami and ls -ld for paths from the command. If a directory is owned by another user or not writable by whoami, run write/move/unzip operations into it with sudo (or sudo chown first). Do not assume sudo from one line applies to other lines.
+13. Keep placeholders like <domain>, <public-ip>, <app-password>, <flexisip-password>, <admin-password> EXACTLY as written — the app substitutes them at execution time.
 </rules>''';
   }
 

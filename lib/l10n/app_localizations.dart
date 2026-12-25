@@ -1595,11 +1595,17 @@ abstract class AppLocalizations {
   /// **'Client ID'**
   String get llmProfileGigaChatClientIdLabel;
 
-  /// GigaChat Client Secret field label
+  /// Client Secret field label for GigaChat
   ///
   /// In en, this message translates to:
   /// **'Client Secret'**
   String get llmProfileGigaChatClientSecretLabel;
+
+  /// Warning about GigaChat model selection for installer
+  ///
+  /// In en, this message translates to:
+  /// **'⚠️ For server installation (installer) use GigaChat-3-Pro or GigaChat-3-Ultra. Lightning models work unreliably with tools (tools) — may introduce typos in commands.'**
+  String get llmProfileGigaChatModelWarning;
 
   /// LLM profile base URL field label
   ///

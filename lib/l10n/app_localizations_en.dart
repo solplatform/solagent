@@ -792,6 +792,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get llmProfileGigaChatClientSecretLabel => 'Client Secret';
 
   @override
+  String get llmProfileGigaChatModelWarning => '⚠️ For server installation (installer) use GigaChat-3-Pro or GigaChat-3-Ultra. Lightning models work unreliably with tools (tools) — may introduce typos in commands.';
+
+  @override
   String get llmProfileBaseUrlLabel => 'Base URL';
 
   @override

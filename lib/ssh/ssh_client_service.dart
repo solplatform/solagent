@@ -295,12 +295,14 @@ class SshClientService {
   ///
   /// [cmd] — команда для выполнения.
   /// [idleTimeout] — максимальное время бездействия (сбрасывается при каждом
-  ///   выводе в stdout/stderr). По умолчанию 30 секунд.
+  ///   выводе в stdout/stderr). По умолчанию 300 секунд: долгие операции
+  ///   (скачивание образов/архивов, apt install) могут не печатать вывод
+  ///   десятки секунд, и прежние 60 с их обрывали.
   /// Если в течение [idleTimeout] нет вывода — сессия закрывается и
   /// выбрасывается [SshConnectionException] с кодом [SshErrorCode.timeout].
   Future<SshCommandResult> runCommand(
     String cmd, {
-    Duration idleTimeout = const Duration(seconds: 60),
+    Duration idleTimeout = const Duration(seconds: 300),
   }) async {
     if (_client == null || _state != SshConnectionState.connected) {
       throw SshConnectionException(

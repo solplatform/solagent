@@ -65,6 +65,7 @@ class _NoopLlmFixService implements LlmFixService {
     List<String> previousCommands = const [],
     String? stepTitle,
     String diagnostics = '',
+    String ragDocuments = '',
   }) async =>
       null;
 }

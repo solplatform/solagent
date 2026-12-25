@@ -1088,6 +1088,10 @@
   "@llmProfileGigaChatClientSecretLabel": {
     "description": "Метка поля Client Secret для GigaChat"
   },
+  "llmProfileGigaChatModelWarning": "⚠️ Для установки серверов (installer) используйте GigaChat-3-Pro или GigaChat-3-Ultra. Модели Lightning не надёжно работают с инструментами (tools) — могут допускать опечатки в командах.",
+  "@llmProfileGigaChatModelWarning": {
+    "description": "Предупреждение о выборе модели GigaChat для installer"
+  },
   "llmProfileBaseUrlLabel": "Base URL",
   "@llmProfileBaseUrlLabel": {
     "description": "Метка поля Base URL LLM-профиля"

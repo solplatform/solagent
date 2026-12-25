@@ -41,6 +41,7 @@ class _FakeLlmFixService implements LlmFixService {
     List<String> previousCommands = const [],
     String? stepTitle,
     String diagnostics = '',
+    String ragDocuments = '',
   }) async {
     commands.add(command);
     return decision;
@@ -271,33 +272,62 @@ void main() {
     expect(hooks.notices.single, contains('проверка невыполнима'));
   });
 
-  test('failed install command still goes to LLM, not checkCommand', () async {
+  test('failed install command re-runs RAG commands (no LLM, not checkCommand)',
+      () async {
+    var checkCalls = 0;
+    var installCalls = 0;
     final runner = _FakeRunner((command, _) {
       if (command.contains('docker ps')) {
-        return const CommandResult(stdout: '', stderr: '', exitCode: 1);
+        checkCalls++;
+        return checkCalls == 1
+            ? const CommandResult(stdout: '', stderr: '', exitCode: 1)
+            : const CommandResult(
+                stdout: 'xmobile-flexisip\n',
+                stderr: '',
+                exitCode: 0,
+              );
       }
-      return const CommandResult(
-        stdout: '',
-        stderr: 'docker: Error response from daemon: Conflict',
-        exitCode: 125,
-      );
+      if (command.contains('docker run')) {
+        installCalls++;
+        return installCalls == 1
+            ? const CommandResult(
+                stdout: '',
+                stderr: 'docker: Error response from daemon: Conflict',
+                exitCode: 125,
+              )
+            : const CommandResult(stdout: 'ok\n', stderr: '', exitCode: 0);
+      }
+      return const CommandResult(stdout: '', stderr: 'unexpected', exitCode: 1);
     });
-    final llm = _FakeLlmFixService()
-      ..decision = const LlmFixDecision(
-        action: LlmFixAction.skip,
-        fixedCommand: '',
-        reason: 'test',
-      );
+    final llm = _FakeLlmFixService();
     final hooks = _Hooks();
+    const ragSource = _DocsRagSource([
+      RagDocument(
+        source: 'quickstart/04-2-run.md',
+        text: '```bash\nsudo docker run -d --name xmobile-flexisip '
+            'etnperlong/flexisip:latest\n```',
+      ),
+    ]);
 
-    await _run(_executor(runner: runner, llm: llm), _step(), hooks);
-
-    expect(llm.commands, hasLength(1));
-    expect(
-      llm.commands.single,
-      'sudo docker run -d --name xmobile-flexisip etnperlong/flexisip:latest',
+    await _executor(runner: runner, llm: llm, ragSource: ragSource)
+        .executeStep(
+      domain: _domain(),
+      step: _step(),
+      isRoot: false,
+      hooks: hooks.hooks,
     );
-    expect(llm.commands.single, isNot(contains('docker ps')));
+
+    expect(llm.commands, isEmpty);
+    expect(
+      runner.commands,
+      [
+        'sudo docker ps | grep xmobile-flexisip',
+        'sudo docker run -d --name xmobile-flexisip etnperlong/flexisip:latest',
+        'sudo docker run -d --name xmobile-flexisip etnperlong/flexisip:latest',
+        'sudo docker ps | grep xmobile-flexisip',
+      ],
+    );
+    expect(hooks.statuses.last, InstallerStepStatus.retried);
   });
 
   test('forced update bypasses achieved precheck and reruns install commands',
@@ -415,5 +445,104 @@ void main() {
     expect(llm.commands, isEmpty);
     expect(hooks.statuses.last, InstallerStepStatus.failed);
     expect(hooks.notices.last, contains('ошибка удаления'));
+  });
+
+  test('retryAfterFailure + achieved precheck -> completed, not skipped',
+      () async {
+    final runner = _FakeRunner((command, _) {
+      if (command.contains('docker ps')) {
+        return const CommandResult(
+          stdout: 'xmobile-flexisip\n',
+          stderr: '',
+          exitCode: 0,
+        );
+      }
+      return const CommandResult(stdout: '', stderr: 'unexpected', exitCode: 1);
+    });
+    final llm = _FakeLlmFixService();
+    final hooks = _Hooks();
+
+    await _executor(runner: runner, llm: llm).executeStep(
+      domain: _domain(),
+      step: _step(),
+      isRoot: false,
+      hooks: hooks.hooks,
+      retryAfterFailure: true,
+    );
+
+    expect(runner.commands, ['sudo docker ps | grep xmobile-flexisip']);
+    expect(hooks.statuses, isNot(contains(InstallerStepStatus.skipped)));
+    expect(hooks.statuses.last, InstallerStepStatus.completed);
+    expect(hooks.notices.single, contains('проверка цели пройдена'));
+  });
+
+  test('retryAfterFailure + NotAchieved precheck runs install commands',
+      () async {
+    var checkCalls = 0;
+    final runner = _FakeRunner((command, _) {
+      if (command.contains('docker ps')) {
+        checkCalls++;
+        if (checkCalls == 1) {
+          return const CommandResult(stdout: '', stderr: '', exitCode: 1);
+        }
+        return const CommandResult(
+          stdout: 'xmobile-flexisip\n',
+          stderr: '',
+          exitCode: 0,
+        );
+      }
+      return const CommandResult(stdout: 'ok\n', stderr: '', exitCode: 0);
+    });
+    final llm = _FakeLlmFixService();
+    final hooks = _Hooks();
+
+    await _executor(runner: runner, llm: llm).executeStep(
+      domain: _domain(),
+      step: _step(),
+      isRoot: false,
+      hooks: hooks.hooks,
+      retryAfterFailure: true,
+    );
+
+    expect(
+      runner.commands.where((c) => c.contains('docker run')),
+      isNotEmpty,
+      reason: 'goal not achieved — step must run install commands',
+    );
+    expect(hooks.statuses.last, InstallerStepStatus.completed);
+  });
+
+  test('retry loop catches exceptions and stops at attempt limit', () async {
+    var calls = 0;
+    final runner = _FakeRunner((command, _) {
+      calls++;
+      if (command.contains('docker ps')) {
+        return const CommandResult(stdout: '', stderr: '', exitCode: 1);
+      }
+      throw Exception('SSH timeout');
+    });
+    final llm = _FakeLlmFixService();
+    final hooks = _Hooks();
+    const ragSource = _DocsRagSource([
+      RagDocument(
+        source: 'quickstart/04-2-run.md',
+        text: '```bash\nsudo docker run -d xmobile-flexisip\n```',
+      ),
+    ]);
+
+    await _executor(runner: runner, llm: llm, ragSource: ragSource)
+        .executeStep(
+      domain: _domain(),
+      step: _step(commands: const []),
+      isRoot: false,
+      hooks: hooks.hooks,
+    );
+
+    expect(calls, greaterThan(1));
+    expect(hooks.statuses.last, InstallerStepStatus.failed);
+    expect(
+      hooks.notices.last,
+      contains('исчерпан лимит $kMaxLlmFixAttempts попыток'),
+    );
   });
 }

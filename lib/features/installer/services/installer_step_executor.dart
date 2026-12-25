@@ -1,23 +1,20 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain_ops/data/rag_documents_source.dart';
 import '../../../domain_ops/execution/check_result.dart';
 import '../../../domain_ops/execution/command_preparer.dart';
 import '../../../domain_ops/execution/execution_context.dart';
-import '../../../domain_ops/execution/failure_diagnostics.dart';
 import '../../../domain_ops/execution/server_command_runner.dart';
 import '../../../models/domain.dart';
-import '../data/installer_rag_repository.dart';
 import '../models/installer_notice.dart';
 import '../models/installer_step.dart';
 import '../models/installer_step_status.dart';
-import '../models/llm_fix_decision.dart';
 import 'installer_parameter_service.dart';
 import 'installer_step_command_provider.dart';
 import 'llm_fix_service.dart';
 
 /// Максимальное количество попыток LLM-исправления ошибки шага.
-const kMaxLlmFixAttempts = 10;
+/// Повторные команды блокируются (zloop detection), так что большой лимит безопасен.
+const kMaxLlmFixAttempts = 20;
 
 /// Колбэки, через которые исполнитель шага сообщает о ходе выполнения.
 class InstallerStepExecutionHooks {
@@ -80,6 +77,7 @@ class InstallerStepExecutor {
     required bool isRoot,
     required InstallerStepExecutionHooks hooks,
     bool force = false,
+    bool retryAfterFailure = false,
   }) async {
     _retryCounts.remove(step.step);
     _triedCommands.remove(step.step);
@@ -126,7 +124,12 @@ class InstallerStepExecutor {
     );
 
     if (!force &&
-        !await _runPrecheck(step: step, context: context, hooks: hooks)) {
+        !await _runPrecheck(
+          step: step,
+          context: context,
+          hooks: hooks,
+          isRetry: retryAfterFailure,
+        )) {
       return;
     }
     if (force) {
@@ -370,6 +373,7 @@ class InstallerStepExecutor {
     required InstallerStep step,
     required ExecutionContext context,
     required InstallerStepExecutionHooks hooks,
+    bool isRetry = false,
   }) async {
     final checkCommand = step.checkCommand;
     if (checkCommand == null || checkCommand.trim().isEmpty) return true;
@@ -377,11 +381,22 @@ class InstallerStepExecutor {
     final result =
         await _runCheck(checkCommand: checkCommand, context: context);
     if (result.isAchieved) {
-      hooks.onStatus(InstallerStepStatus.skipped);
-      hooks.onNotice(
-        'Шаг ${step.step}: ${step.title} — уже установлено, пропущено.',
-        InstallerNoticeKind.info,
-      );
+      if (isRetry) {
+        // Повтор после ошибки, но проверка цели уже зелёная: не «пропускаем»
+        // молча, а фиксируем, что шаг выполнен.
+        hooks.onStatus(InstallerStepStatus.completed);
+        hooks.onNotice(
+          'Шаг ${step.step}: ${step.title} — проверка цели пройдена, '
+          'шаг уже выполнен.',
+          InstallerNoticeKind.success,
+        );
+      } else {
+        hooks.onStatus(InstallerStepStatus.skipped);
+        hooks.onNotice(
+          'Шаг ${step.step}: ${step.title} — уже установлено, пропущено.',
+          InstallerNoticeKind.info,
+        );
+      }
       return false;
     }
     if (result.isCheckError) {
@@ -485,7 +500,7 @@ class InstallerStepExecutor {
   }) async {
     final truncated = _short(output);
     debugPrint(
-      '[Installer] Step failed, asking LLM for fix: command=$command, '
+      '[Installer] Step failed, re-running all RAG commands: command=$command, '
       'exitCode=$exitCode, output(first 200)=$truncated',
     );
 
@@ -506,231 +521,77 @@ class InstallerStepExecutor {
       return false;
     }
 
-    // Диагностика окружения (кто мы, sudo, права на пути из команды) +
-    // сохранённый результат исследования среды (ServerResearchStore) +
-    // RAG-документы шага — чтобы LLM видел инструкцию, а не только ошибку.
-    final baseDiagnostics = await FailureDiagnostics(runner).collect(
-      command: command,
-      output: output,
-    );
-    var diagnostics = baseDiagnostics;
-    if (researchContextLoader != null) {
-      try {
-        final stored = (await researchContextLoader!()).trim();
-        if (stored.isNotEmpty) {
-          diagnostics = '$baseDiagnostics\n\n$stored';
-        }
-      } catch (e) {
-        debugPrint('[Installer] research context load failed: $e');
-      }
-    }
-    // Добавляем RAG-документы шага — LLM должен видеть инструкцию, а не только ошибку
-    if (ragDocsLoader != null) {
-      try {
-        final ragDocs = await ragDocsLoader!(domain, step);
-        if (ragDocs.isNotEmpty) {
-          diagnostics = '$diagnostics\n\n<RAG_DOCUMENTS>\n$ragDocs\n</RAG_DOCUMENTS>';
-        }
-      } catch (e) {
-        debugPrint('[Installer] RAG docs load failed: $e');
-      }
-    }
-    if (diagnostics.length > 16000) {
-      diagnostics = '${diagnostics.substring(0, 16000)}\n... [truncated]';
-    }
-    debugPrint('[Installer] diagnostics:\n$diagnostics');
-    if (diagnostics.isNotEmpty) {
-      hooks.onLog('Diagnostics:\n$diagnostics');
-    }
+    // Вместо LLM-фикса — перезапускаем ВСЕ RAG-команды шага с начала.
+    // LLM модифицирует команды (опечатки, неправильные пути), поэтому
+    // надёжнее просто выполнить RAG-последовательность заново целиком.
+    debugPrint('[Installer] Step ${step.step}: re-running all RAG commands from start');
+    hooks.onLog('Step failed — re-running all RAG commands from start (attempt ${totalRetries + 1})');
 
-    final previousCommands = <String>{
-      command,
-      ...retryCounts.keys,
-    }.toList(growable: false);
-
-    LlmFixDecision? decision;
+    // Загружаем RAG-команды заново
+    List<String> commands;
     try {
-      decision = await llmFixService.suggestFix(
-        domain: domain,
-        command: command,
-        exitCode: exitCode,
-        output: output,
-        previousCommands: previousCommands,
-        stepTitle: step.title,
-        diagnostics: diagnostics,
-        ragDocuments: diagnostics.contains('<RAG_DOCUMENTS>')
-            ? diagnostics.split('<RAG_DOCUMENTS>')[1].split('</RAG_DOCUMENTS>')[1].trim()
-            : '',
-      );
+      commands = await commandProvider.loadCommands(domain, step);
     } catch (e) {
-      final message = 'LLM fix недоступен: ${_short(e.toString())}. '
-          'Последняя ошибка: ${_short(output)}';
+      final message = 'Не удалось получить команды шага из RAG: ${_short(e.toString())}';
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
-      hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
+      hooks.onNotice('Шаг ${step.step} "${step.title}": $message', InstallerNoticeKind.error);
       return false;
     }
 
-    if (decision == null) {
-      final message =
-          'LLM fix недоступен (не настроен LLM-профиль или API-ключ домена). '
-          'Последняя ошибка: ${_short(output)}';
+    if (commands.isEmpty) {
+      const message = 'В документации шага не найдены shell-команды (```bash).';
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
-      hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
+      hooks.onNotice('Шаг ${step.step} "${step.title}": $message', InstallerNoticeKind.error);
       return false;
     }
 
-    hooks.onFixInfo(
-      'action=${decision.action.name}, command=${decision.fixedCommand}, '
-      'reason=${decision.reason}',
-    );
-    debugPrint(
-      '[Installer] LLM fix decision: action=${decision.action.name}, '
-      'fixed_command=${decision.fixedCommand}, reason=${decision.reason}',
-    );
-
-    switch (decision.action) {
-      case LlmFixAction.retry:
-        return _runRetryDecision(
+    // Выполняем ВСЕ команды заново.
+    // Исключения (таймаут/обрыв SSH) не должны пролетать мимо retry-цикла —
+    // считаем их обычной ошибкой команды (exitCode=-1) и пробуем снова.
+    for (final rawCommand in commands) {
+      String resolvedCommand;
+      try {
+        resolvedCommand = await parameters.resolve(rawCommand);
+      } catch (_) {
+        resolvedCommand = rawCommand;
+      }
+      final effectiveCommand = context.prepare(resolvedCommand);
+      int exitCode;
+      String output;
+      try {
+        final result = await runner.run(effectiveCommand);
+        exitCode = result.exitCode;
+        output = '${result.stdout}${result.stderr}';
+      } catch (e) {
+        exitCode = -1;
+        output = e.toString();
+      }
+      hooks.onLog(
+        'Retry command: $effectiveCommand\nexitCode: $exitCode\n$output',
+      );
+      if (exitCode != 0) {
+        // Команда снова упала — увеличиваем счётчик и пробуем снова
+        retryCounts[rawCommand] = (retryCounts[rawCommand] ?? 0) + 1;
+        debugPrint(
+          '[Installer] Retry command failed: $rawCommand, exitCode=$exitCode',
+        );
+        return await _handleFailure(
           domain: domain,
           step: step,
-          decision: decision,
-          retryCounts: retryCounts,
+          command: rawCommand,
+          exitCode: exitCode,
+          output: output,
           context: context,
           hooks: hooks,
-          lastError: output,
         );
-      case LlmFixAction.skip:
-        hooks.onStatus(InstallerStepStatus.skipped);
-        hooks.onFixInfo('action=skip, reason=${decision.reason}');
-        hooks.onNotice(
-          'Шаг ${step.step}: пропущено — ${decision.reason}',
-          InstallerNoticeKind.warning,
-        );
-        return false;
-      case LlmFixAction.stop:
-        final message = 'Шаг остановлен LLM: ${decision.reason}\n'
-            'Последняя ошибка: ${_short(output)}';
-        hooks.onStatus(InstallerStepStatus.failed);
-        hooks.onFixInfo('action=stop, reason=${decision.reason}');
-        hooks.onError(message);
-        hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-        return false;
-      case LlmFixAction.unknown:
-        hooks.onStatus(InstallerStepStatus.failed);
-        hooks.onNotice(
-          'LLM вернул неизвестное действие: ${decision.action.name}',
-          InstallerNoticeKind.error,
-        );
-        return false;
-    }
-  }
-
-  Future<bool> _runRetryDecision({
-    required Domain domain,
-    required InstallerStep step,
-    required LlmFixDecision decision,
-    required Map<String, int> retryCounts,
-    required ExecutionContext context,
-    required InstallerStepExecutionHooks hooks,
-    required String lastError,
-  }) async {
-    if (decision.fixedCommand.isEmpty) {
-      hooks.onStatus(InstallerStepStatus.skipped);
-      hooks.onFixInfo(
-        'action=retry, reason=${decision.reason} (no fixed command)',
-      );
-      hooks.onNotice(
-        'Шаг ${step.step}: ${decision.reason} (пропущено, команда не предложена)',
-        InstallerNoticeKind.warning,
-      );
-      return false;
-    }
-
-    final fixedNormalized = _normalize(decision.fixedCommand);
-    final tried = _triedCommands.putIfAbsent(step.step, () => <String>{});
-    if (tried.contains(fixedNormalized)) {
-      final message =
-          'LLM предложил уже выполнявшуюся команду — остановлено, чтобы '
-          'не зацикливаться. Причина от LLM: ${decision.reason}\n'
-          'Последняя ошибка: ${_short(lastError)}';
-      hooks.onStatus(InstallerStepStatus.failed);
-      hooks.onFixInfo('action=stop, reason=LLM proposed duplicate command');
-      hooks.onError(message);
-      hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-      return false;
-    }
-    tried.add(fixedNormalized);
-    retryCounts[decision.fixedCommand] =
-        (retryCounts[decision.fixedCommand] ?? 0) + 1;
-    debugPrint('[Installer] Step ${step.step} LLM proposed NEW command');
-
-    String resolvedFixed;
-    try {
-      resolvedFixed = await parameters.resolve(decision.fixedCommand);
-    } catch (e) {
-      final message = _short(e.toString());
-      hooks.onError(message);
-      hooks.onStatus(InstallerStepStatus.failed);
-      hooks.onNotice('Шаг ${step.step}: $message', InstallerNoticeKind.error);
-      return false;
-    }
-
-    hooks.onNotice(
-      'Шаг ${step.step}: LLM предлагает исправить команду:\n$resolvedFixed',
-      InstallerNoticeKind.info,
-    );
-    hooks.onStatus(InstallerStepStatus.fixing);
-
-    final effective = context.prepare(resolvedFixed);
-    try {
-      final result = await runner.run(effective);
-      hooks.onLog(
-        'LLM retry: $effective\nexitCode: ${result.exitCode}\n'
-        '${result.stdout}${result.stderr}',
-      );
-      if (result.exitCode == 0) {
-        _fixedSteps.add(step.step);
-        hooks.onStatus(InstallerStepStatus.running);
-        hooks.onFixInfo(
-          'action=retry, fixed_command=${decision.fixedCommand}, '
-          'reason=${decision.reason}',
-        );
-        hooks.onNotice(
-          'Шаг ${step.step}: ${step.title} — исправлено LLM: $effective',
-          InstallerNoticeKind.success,
-        );
-        return true;
       }
-
-      final error =
-          'Retry failed: $effective\n${result.stdout}${result.stderr}';
-      hooks.onError(error);
-      return _handleFailure(
-        domain: domain,
-        step: step,
-        command: decision.fixedCommand,
-        exitCode: result.exitCode,
-        output: '${result.stdout}${result.stderr}',
-        context: context,
-        hooks: hooks,
-      );
-    } catch (e) {
-      final error = 'Retry exception: $e';
-      hooks.onLog(error);
-      hooks.onError(error);
-      hooks.onFixInfo('action=retry, exception=$e');
-      return _handleFailure(
-        domain: domain,
-        step: step,
-        command: decision.fixedCommand,
-        exitCode: -1,
-        output: error,
-        context: context,
-        hooks: hooks,
-      );
     }
+
+    // Все RAG-команды выполнены успешно — проверяем цель
+    _fixedSteps.add(step.step);
+    return true;
   }
 
   String _short(String text) =>

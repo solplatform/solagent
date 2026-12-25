@@ -1089,7 +1089,11 @@
   },
   "llmProfileGigaChatClientSecretLabel": "Client Secret",
   "@llmProfileGigaChatClientSecretLabel": {
-    "description": "GigaChat Client Secret field label"
+    "description": "Client Secret field label for GigaChat"
+  },
+  "llmProfileGigaChatModelWarning": "⚠️ For server installation (installer) use GigaChat-3-Pro or GigaChat-3-Ultra. Lightning models work unreliably with tools (tools) — may introduce typos in commands.",
+  "@llmProfileGigaChatModelWarning": {
+    "description": "Warning about GigaChat model selection for installer"
   },
   "llmProfileBaseUrlLabel": "Base URL",
   "@llmProfileBaseUrlLabel": {

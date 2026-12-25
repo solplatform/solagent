@@ -298,12 +298,17 @@ class InstallerController extends ChangeNotifier {
       // Всегда перечитываем команды шага из свежей документации при запуске
       // (повтор/перезапуск подхватывает актуальные инструкции).
       final stepToRun = step.copyWith(commands: const []);
+      // Повтор упавшего шага: если проверка цели уже зелёная, не помечаем
+      // шаг как «пропущено», а фиксируем выполнение (completed).
+      final wasFailed =
+          _progress[step.step]?.status == InstallerStepStatus.failed;
       await executor.executeStep(
         domain: currentPlan.domain,
         step: stepToRun,
         isRoot: isRoot,
         hooks: hooks,
         force: force,
+        retryAfterFailure: wasFailed && !force,
       );
     } catch (e) {
       final message = _cleanError(e);
