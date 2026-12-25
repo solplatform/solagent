@@ -65,5 +65,46 @@ void main() {
       expect(InstallerParameterCatalog.isValidAddress('public-ip', resolved),
           isTrue);
     });
+
+    test('values survive screen/controller recreation (same profileId)',
+        () async {
+      final firstAsked = <String>[];
+      final first = InstallerParameterService(
+        profileId: 'profile-session-cache-test',
+        requester: (request) async {
+          firstAsked.add(request.name);
+          if (request.name == 'domain') return 'sip.example.com';
+          if (request.name == 'flexisip-password') return 'secret';
+          return null;
+        },
+      );
+      await first.resolve('<domain> <flexisip-password>');
+      expect(firstAsked, ['domain', 'flexisip-password']);
+
+      final secondAsked = <String>[];
+      final second = InstallerParameterService(
+        profileId: 'profile-session-cache-test',
+        requester: (request) async {
+          secondAsked.add(request.name);
+          return null;
+        },
+      );
+      final resolved = await second.resolve('<domain> <flexisip-password>');
+      expect(resolved, 'sip.example.com secret');
+      expect(secondAsked, isEmpty);
+
+      await second.clear();
+      final thirdAsked = <String>[];
+      final third = InstallerParameterService(
+        profileId: 'profile-session-cache-test',
+        requester: (request) async {
+          thirdAsked.add(request.name);
+          if (request.name == 'domain') return 'other.example.com';
+          return null;
+        },
+      );
+      expect(await third.resolve('<domain>'), 'other.example.com');
+      expect(thirdAsked, ['domain']);
+    });
   });
 }

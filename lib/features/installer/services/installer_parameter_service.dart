@@ -14,7 +14,14 @@ typedef InstallerParameterRequester = Future<String?> Function(
 /// Хранит значения параметров установки ТОЛЬКО в памяти на сессию и подставляет
 /// их в команды/тексты. Ничего не сохраняется на диск: на чистом сервере
 /// (и для корректного TLS-домена) параметры запрашиваются заново.
+///
+/// При этом значения переживают пересоздание экрана/контроллера внутри одного
+/// запуска приложения (статический кэш по профилю, как `SshSessionPasswordCache`):
+/// иначе при возврате на экран установки домен/пароли спрашивались бы снова.
 class InstallerParameterService {
+  /// Значения на время жизни процесса приложения (по profileId).
+  static final Map<String, Map<String, String>> _sessionValues = {};
+
   final InstallerParameterRequester _requester;
   final PlaceholderResolver _resolver;
   final String? profileId;
@@ -26,7 +33,23 @@ class InstallerParameterService {
     PlaceholderResolver? resolver,
     this.profileId,
   })  : _requester = requester,
-        _resolver = resolver ?? PlaceholderResolver();
+        _resolver = resolver ?? PlaceholderResolver() {
+    final key = _sessionKey;
+    final cached = key == null ? null : _sessionValues[key];
+    if (cached != null) {
+      _values.addAll(cached);
+    }
+  }
+
+  /// Кэш живёт только для профиля (в приложении profileId всегда задан).
+  String? get _sessionKey => profileId;
+
+  void _remember(String name, String value) {
+    _values[name] = value;
+    final key = _sessionKey;
+    if (key == null) return;
+    _sessionValues.putIfAbsent(key, () => {})[name] = value;
+  }
 
   Map<String, String> get values => Map.unmodifiable(_values);
 
@@ -57,6 +80,8 @@ class InstallerParameterService {
 
   Future<void> clear() async {
     _values.clear();
+    final key = _sessionKey;
+    if (key != null) _sessionValues.remove(key);
     if (profileId == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -82,7 +107,11 @@ class InstallerParameterService {
             InstallerParameterCatalog.isValidAddress(name, cached))) {
       return cached;
     }
-    if (cached != null) _values.remove(name);
+    if (cached != null) {
+      _values.remove(name);
+      final key = _sessionKey;
+      if (key != null) _sessionValues[key]?.remove(name);
+    }
 
     // Публичный адрес по умолчанию совпадает с identity-доменом: A-запись
     // домена указывает на сервер, а скрипты резолвят домен в IPv4. Это не
@@ -90,7 +119,7 @@ class InstallerParameterService {
     if (name == 'public-ip') {
       final domain = _values['domain'];
       if (domain != null && domain.isNotEmpty) {
-        _values[name] = domain;
+        _remember(name, domain);
         debugPrint('[Installer] param public-ip=$domain (from domain)');
         return domain;
       }
@@ -118,7 +147,7 @@ class InstallerParameterService {
           : 'IPv4-адрес (например, 153.51.182.155)';
       throw Exception('Параметр <$name> должен быть: $expected; получено: $trimmed');
     }
-    _values[name] = trimmed;
+    _remember(name, trimmed);
     debugPrint(
       '[Installer] param $name=${request.isPassword ? '***' : trimmed}',
     );
