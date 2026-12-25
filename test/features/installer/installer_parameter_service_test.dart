@@ -26,6 +26,29 @@ void main() {
       expect(service.values['public-ip'], 'sip.solplatform.pro');
     });
 
+    test('sip-domain/admin-host aliases use cached domain without prompt',
+        () async {
+      final requested = <String>[];
+      final service = InstallerParameterService(
+        requester: (request) async {
+          requested.add(request.name);
+          if (request.name == 'domain') return 'sip.solplatform.pro';
+          return null;
+        },
+      );
+
+      await service.ensureDomain();
+      final resolved = await service.resolve(
+        'https://<admin-host>:8092/health <sip-domain>',
+      );
+
+      expect(
+        resolved,
+        'https://sip.solplatform.pro:8092/health sip.solplatform.pro',
+      );
+      expect(requested, ['domain']);
+    });
+
     test('public-ip is still asked when domain is unknown', () async {
       final requested = <String>[];
       final service = InstallerParameterService(

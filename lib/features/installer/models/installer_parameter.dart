@@ -20,6 +20,8 @@ class InstallerParameterRequest {
 class InstallerParameterCatalog {
   static const _aliases = <String, String>{
     'identity-domain': 'domain',
+    'sip-domain': 'domain',
+    'admin-host': 'domain',
     'password': 'admin-password',
     'xmobile-admin-password': 'admin-password',
   };
