@@ -51,7 +51,7 @@ void main() async {
     print('\n--- Подключение к серверу ---');
   try {
     final socket = await SSHSocket.connect(
-      'PLACEHOLDER_PROD_SERVER',
+      'PLACEHOLDER_DEV_LAN_IP',
       22,
       timeout: const Duration(seconds: 15),
     );
