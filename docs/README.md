@@ -399,6 +399,23 @@ python scripts/index_domain.py --domain flexisip --path /path/to/docs
 
 > **Важно:** файлы, прикреплённые через фронт-енд, НЕ отправляются на бэкенд — они вставляются в промпт LLM напрямую. Для RAG-индексации используйте `scripts/index_domain.py`.
 
+### Агент в чате с сервером (KB-first)
+
+- `AgentChatScreen` → `AgentProvider` (режим `consultant`, лимит итераций 12).
+- На 1-й итерации `retrieve_knowledge` вызывается **принудительно** (не съедая итерацию), если
+  `isKnowledgeQuestion(question)` (`lib/tools/agent_provider.dart`) — how-to/установка/настройка
+  **или симптом/ошибка** («не могу», «не работает», «пароль», «логин», «401/403/404»,
+  «diagnos»/«troubleshoot»). Без этого модель перебирала команды наугад и упиралась
+  в «Превышен лимит итераций агента», так и не обратившись к RAG.
+- Вопросы про вход/пароль `admin` бэкенд отдаёт детерминированно: `00-diagnostics.md`
+  (проверка строки `accounts`/хеша, фикс, curl-проверка `/v1/admin/login`)
+  + `quickstart/06-3b-admin-user.md` (SQL-upsert пароля).
+- В промпте (`AgentPrompts.systemPrompt`) правило: при проблеме/ошибке СНАЧАЛА
+  `retrieve_knowledge` с формулировкой симптома, затем проверка фактов на сервере и
+  применение рецепта из базы знаний; плейсхолдеры (`<domain>`, `<admin-password>`)
+  спрашивать через `request_user_input`, не запускать как есть.
+- Подробнее: [RESEARCH_DIAGNOSTICS.md](RESEARCH_DIAGNOSTICS.md).
+
 ## SSH-модуль
 
 ### Генерация ключей
