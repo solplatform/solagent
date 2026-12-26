@@ -19,13 +19,14 @@ flutter pub get
 flutter build apk --release
 ```
 
-Version comes from `pubspec.yaml` (`version: 1.0.2+3`). Release tags use `v<major>.<minor>.<patch>` (e.g. `v1.0.2`).
+Version comes from `pubspec.yaml` (`version: 1.0.4+5`). Release tags use `v<major>.<minor>.<patch>` (e.g. `v1.0.4`).
 
 ## Guides
 
 - [Adding a New Tool](docs/TOOLS.md) — how to add tools for the agent
 - [Logging](docs/LOGGING.md) — how logging works, log prefixes, debugging "logs not visible"
-- [Installer Mode](docs/INSTALLER_MODE.md) — the "Install" button mode: execution vs Q&A, dynamic domain, HITL, error handling
+- [Installer Mode](docs/INSTALLER_MODE.md) — the deterministic installer: RAG plan and step commands, three-state checks (`CheckResult`), privileged execution context, retries and resume
+- [Research & Diagnostics](docs/RESEARCH_DIAGNOSTICS.md) — environment facts, agent modes, prompt budgets, RAG routes
 
 ## Related projects
 
