@@ -105,6 +105,15 @@
 
 - `app/rag/engine.py`: `RESEARCH_QUERY_RE` → `00-research.md`,
   `DIAGNOSTICS_QUERY_RE` → `00-diagnostics.md` (проверяются раньше `about/plan`).
+- Отдельный детерминированный маршрут `ADMIN_LOGIN_QUERY_RE` (проверяется раньше
+  `DIAGNOSTICS_QUERY_RE`): вопросы про вход/пароль `admin` («не могу зайти под admin,
+  логин или пароль неверные», «reset admin password») возвращают `00-diagnostics.md`
+  + `quickstart/06-3b-admin-user.md` (проверка строки `accounts` и SQL-upsert пароля).
+- `isKnowledgeQuestion()` (`lib/tools/agent_provider.dart`) — в `consultant`-чате на 1-й
+  итерации принудительно вызывает `retrieve_knowledge` не только для how-to/установки,
+  но и для симптомов/ошибок («не могу», «не работает», «пароль», «логин», «401/403/404»,
+  «diagnos»/«troubleshoot»): иначе модель перебирает команды наугад и упирается в лимит
+  итераций, так и не обратившись к RAG.
 - Документы домена: `domains/<name>/00-research.md`, `00-diagnostics.md`
   (≤600 символов — требование валидатора `scripts/check_domain_docs.py`).
 - После изменения документов: `python scripts/check_domain_docs.py` и

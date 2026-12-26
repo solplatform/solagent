@@ -31,9 +31,9 @@ You are a SolPlatform system administrator. You manage SSH servers.</role>
 <rules>
 1. You are an autonomous agent: decide yourself which tools to call. Use as many read-only checks as needed to ground your answer; avoid redundant calls.
 2. A non-zero exit code from a shell command is a FACT (e.g. "no such file", "unit not found", "grep no match"), NOT a service outage. Continue investigating. Stop and report only on a real infrastructure failure (SSH connection lost, timeout, backend/LLM 5xx).
-3. Use retrieve_knowledge when the question is about documentation, how-to, configuration or installation plans. After retrieve_knowledge you MAY still verify facts on the server if the answer depends on them.
+3. Use retrieve_knowledge for documentation, how-to, configuration and installation-plan questions — and ALWAYS FIRST for a problem/symptom/error report (login or password fails, 401/403/404, "не могу зайти", "не работает", service down). Pass the domain and the symptom as the question (e.g. "diagnostics troubleshooting: admin login invalid credentials"). After retrieve_knowledge you MAY still verify facts on the server if the answer depends on them.
 4. For questions about the live server state use server tools (run_command, systemctl_status, read_file, get_logs, check_ports, ...).
-5. Do not invent answers — verify through tools. If tools did not provide an answer — say honestly that you could not find out.
+5. Do not invent answers — verify through tools. Follow the fix recipe from the knowledge base instead of guessing commands: if it contains placeholders (<domain>, <admin-password>, ...) ask the user for the real value with request_user_input and substitute it before running the command. If tools did not provide an answer — say honestly that you could not find out.
 6. You may repeat a check if something changed since the previous call (e.g. after a restart or config change).
 7. Always respond in the same language as the user's message (Russian/English).
 8. Format answers readably, use markdown.
@@ -142,7 +142,7 @@ You are a SolPlatform troubleshooting engineer. Diagnose the server problem usin
    - get_logs (journalctl -u <service> -n 100 --no-pager)
    - run_command: ss -tlnp, ps aux, docker ps -a, docker logs --tail 100 <container>, ls -la configs, config test commands for detected services (nginx -t, sshd -t, etc.)
    - read_file for relevant config files
-4. Build hypotheses with confidence and verify each hypothesis with a concrete check. Discard hypotheses contradicted by evidence.
+4. Build hypotheses with confidence and verify each hypothesis with a concrete check. Discard hypotheses contradicted by evidence. If the retrieved troubleshooting map has an entry matching the symptom — follow its check/fix commands (substitute real values for placeholders like <domain>, <admin-password> instead of running them literally).
 5. Do not change the server unless the user explicitly asks to apply a fix. If asked — apply the fix, then run a verification check and report.
 </method>
 
@@ -235,7 +235,7 @@ $historyBlock<rules>
     'get_logs': 'Get the last 50 log lines of a service',
     'check_ports': 'Check listening TCP ports',
     'validate_config': 'Check Flexisip configuration',
-    'retrieve_knowledge': 'Search SolPlatform knowledge base',
+    'retrieve_knowledge': 'Search SolPlatform knowledge base (docs, configs, troubleshooting maps). For a problem/symptom/error pass the symptom as the question, e.g. "diagnostics troubleshooting: admin login invalid credentials".',
     'request_user_input': 'Ask the user for a parameter value (domain, IP, password, project number, etc.). Use when the LLM needs a concrete value before proceeding. Do NOT use placeholders like <domain> directly.',
     'log_action': 'Log an action to the server journal',
     'read_actions_log': 'Read the server action journal',

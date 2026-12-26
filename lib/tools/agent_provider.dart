@@ -96,6 +96,31 @@ String _argsHash(Map<String, dynamic> args) {
   return parts.join('|');
 }
 
+/// Признак «вопроса о знаниях»: для таких вопросов в consultant-чате
+/// принудительно вызывается retrieve_knowledge на 1-й итерации (не съедая
+/// итерацию цикла).
+///
+/// Кроме how-to/установки/настройки сюда входят симптомы и ошибки
+/// («не могу зайти под admin, логин или пароль неверные», «не работает»):
+/// без RAG модель начинает перебирать команды наугад и упирается в лимит
+/// итераций вместо того, чтобы взять рецепт из базы знаний домена.
+@visibleForTesting
+bool isKnowledgeQuestion(String q) {
+  final lower = q.toLowerCase();
+  const markers = <String>[
+    // how-to / установка / настройка / документация
+    'установ', 'настрой', 'план', 'как ', 'install', 'setup', 'configure',
+    'configur', 'knowledge', 'документ',
+    // симптомы / ошибки / диагностика
+    'не могу', 'не работает', 'не запуска', 'не отвеча', 'не подходит',
+    'ошибка', 'проблем', 'неверн', 'почему', 'почин', 'исправ', 'сброс',
+    'reset', 'пароль', 'логин', 'войти', 'зайти', 'вход', 'доступ',
+    'диагност', 'diagnos', 'troubleshoot', 'error', 'fail',
+    '401', '403', '404',
+  ];
+  return markers.any(lower.contains);
+}
+
 /// Результат выполнения одного tool call
 class ToolCallResult {
   final String toolCallId;
@@ -327,22 +352,10 @@ class AgentProvider {
       effectiveSshService = sshServiceOverride;
     }
 
-    // Принудительный вызов retrieve_knowledge для вопросов о знаниях.
-    // Если RAG включён и вопрос содержит ключевые слова, но LLM на 1-й итерации
-    // не вызвал retrieve_knowledge — вызываем его сами, чтобы LLM увидел chunks.
-    bool isKnowledgeQuestion(String q) {
-      final lower = q.toLowerCase();
-      return lower.contains('установ') ||
-          lower.contains('настрой') ||
-          lower.contains('план') ||
-          lower.contains('как ') ||
-          lower.contains('install') ||
-          lower.contains('setup') ||
-          lower.contains('configure') ||
-          lower.contains('configur') ||
-          lower.contains('knowledge') ||
-          lower.contains('документ');
-    }
+    // Принудительный вызов retrieve_knowledge для вопросов о знаниях
+    // (how-to/установка/настройка и симптомы/ошибки — см. isKnowledgeQuestion).
+    // Если RAG включён, а LLM на 1-й итерации сам не вызвал retrieve_knowledge —
+    // вызываем его сами, чтобы LLM увидел chunks базы знаний домена.
 
     while (iteration < maxIterations) {
       iteration++;
