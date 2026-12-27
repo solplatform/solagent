@@ -3,9 +3,11 @@ flutter_launcher_icons:
   ios: true
   image_path: "picture/premium-app-icon-2.jpg"
 
-  # Optional: Windows support
+  # Windows: иконка для windows/runner/resources/app_icon.ico
   windows:
-    generate: false
+    generate: true
+    image_path: "picture/premium-app-icon-2.jpg"
+    icon_size: 48
 
   # Optional: Linux support
   linux:

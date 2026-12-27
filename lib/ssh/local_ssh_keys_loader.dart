@@ -32,9 +32,7 @@ class LocalSshKeysLoader {
   }) async {
     if (kIsWeb) return const [];
 
-    final home = homeDir ??
-        Platform.environment['HOME'] ??
-        Platform.environment['USERPROFILE'];
+    final home = homeDir ?? _homeDirectory();
     final desktop = homeDir != null ||
         Platform.isLinux ||
         Platform.isMacOS ||
@@ -87,6 +85,32 @@ class LocalSshKeysLoader {
       debugPrint('[LocalSshKeys] load failed: $e');
       return const [];
     }
+  }
+
+  /// Домашний каталог текущего пользователя из переменных окружения.
+  static String? _homeDirectory() => resolveHomeDir(
+        isWindows: Platform.isWindows,
+        environment: Platform.environment,
+      );
+
+  /// Выбор домашнего каталога по переменным окружения.
+  ///
+  /// На Windows приоритет у `USERPROFILE`: в Git Bash `HOME` может прийти в
+  /// MSYS-виде (`/c/Users/<user>`), и `~/.ssh` по такому пути не находится.
+  /// На Linux/macOS приоритет у `HOME`. Вынесено для тестов.
+  @visibleForTesting
+  static String? resolveHomeDir({
+    required bool isWindows,
+    required Map<String, String> environment,
+  }) {
+    final candidates = isWindows
+        ? const ['USERPROFILE', 'HOME']
+        : const ['HOME', 'USERPROFILE'];
+    for (final name in candidates) {
+      final value = environment[name];
+      if (value != null && value.isNotEmpty) return value;
+    }
+    return null;
   }
 
   /// Загрузить ключи по явным путям (`-i` / `-o IdentityFile=...`).

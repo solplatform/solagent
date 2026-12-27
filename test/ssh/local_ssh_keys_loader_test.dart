@@ -64,5 +64,68 @@ void main() {
       );
       expect(pairs, isEmpty);
     });
+
+    group('resolveHomeDir', () {
+      test('Windows: USERPROFILE важнее HOME (Git Bash HOME в MSYS-виде)',
+          () {
+        expect(
+          LocalSshKeysLoader.resolveHomeDir(
+            isWindows: true,
+            environment: {
+              'HOME': '/c/Users/user',
+              'USERPROFILE': r'C:\Users\user',
+            },
+          ),
+          r'C:\Users\user',
+        );
+      });
+
+      test('Windows: пустой/отсутствующий USERPROFILE → фоллбэк на HOME', () {
+        expect(
+          LocalSshKeysLoader.resolveHomeDir(
+            isWindows: true,
+            environment: {'USERPROFILE': '', 'HOME': r'D:\home\user'},
+          ),
+          r'D:\home\user',
+        );
+        expect(
+          LocalSshKeysLoader.resolveHomeDir(
+            isWindows: true,
+            environment: {'HOME': r'D:\home\user'},
+          ),
+          r'D:\home\user',
+        );
+      });
+
+      test('Linux/macOS: HOME важнее USERPROFILE', () {
+        expect(
+          LocalSshKeysLoader.resolveHomeDir(
+            isWindows: false,
+            environment: {
+              'HOME': '/home/user',
+              'USERPROFILE': r'C:\Users\user',
+            },
+          ),
+          '/home/user',
+        );
+      });
+
+      test('пустое окружение → null', () {
+        expect(
+          LocalSshKeysLoader.resolveHomeDir(
+            isWindows: true,
+            environment: const {},
+          ),
+          isNull,
+        );
+        expect(
+          LocalSshKeysLoader.resolveHomeDir(
+            isWindows: false,
+            environment: const {'HOME': ''},
+          ),
+          isNull,
+        );
+      });
+    });
   });
 }

@@ -39,6 +39,7 @@ sol_agent/
 │       ├── en.json                    # Английские переводы
 │       └── ru.json                    # Русские переводы
 ├── linux/                             # Linux Desktop
+├── windows/                           # Windows Desktop
 ├── android/                           # Android
 └── ios/                               # iOS
 ```
@@ -250,6 +251,21 @@ flutter --version
 
 Установлены: clang, cmake, ninja-build, pkg-config, libgtk-3-dev, liblzma-dev
 
+### Windows Desktop toolchain
+
+> Полный пошаговый гайд (для человека и для ИИ-агента, с чек-листом и разбором типичных ошибок):
+> [`docs/BUILD_WINDOWS.md`](BUILD_WINDOWS.md).
+
+На Windows-машине нужны:
+
+- **Visual Studio 2022** с workload **«Desktop development with C++»** (MSVC v143 + Windows 10/11 SDK);
+- **Режим разработчика** (Settings → System → For developers) — Flutter создаёт симлинки для плагинов
+  (`windows/flutter/ephemeral/.plugin_symlinks`); без него `flutter run/build windows` требует запуска от администратора;
+- `flutter doctor -v` должен показывать `Visual Studio - develop for Windows apps`.
+
+Сам каталог `windows/` генерируется и на Linux (`flutter create --platforms=windows .`), но **сборка
+возможна только на Windows** — CMake/MSVC-цепочка на Linux/macOS недоступна.
+
 ## Запуск
 
 ### Linux Desktop
@@ -265,6 +281,34 @@ flutter run -d linux
 ```bash
 flutter run -d linux --dart-define=OPEN_SETTINGS=true
 ```
+
+### Windows Desktop
+
+```bash
+flutter pub get
+flutter run -d windows
+```
+
+Флаги те же, что и на Linux:
+
+```bash
+flutter run -d windows --dart-define=OPEN_SETTINGS=true
+```
+
+Платформенные особенности Windows:
+
+- **SSH** — тот же `dartssh2`, внешние бинарники не нужны; локальные ключи берутся из
+  `%USERPROFILE%\.ssh\id_*` (`LocalSshKeysLoader`: на Windows приоритет у `USERPROFILE`, а не `HOME` —
+  в Git Bash `HOME` может быть в MSYS-виде `/c/Users/<user>`).
+- **ID устройства** — `DeviceInfoPlugin().windowsInfo.computerName` (ветка уже есть в `DeviceIdManager`).
+- **Секреты** (`flutter_secure_storage_windows 3.1.2`) — значения шифруются AES-GCM и лежат файлами
+  `*.secure` в `%APPDATA%\SolPlatform\SolAgent\`, AES-ключ хранится в Windows Credential Manager
+  (привязка к учётной записи Windows). Каталог строится из `CompanyName`/`ProductName` ресурса
+  `sol_agent.exe` (`windows/runner/Runner.rc`) — **менять их после релиза нельзя**, иначе пользователи
+  потеряют сохранённые ключи (SSH-ключи, `HostKeyStore`).
+- **Версия приложения** (`package_info_plus`) читается из ресурса `sol_agent.exe` — `FLUTTER_VERSION`
+  в `Runner.rc` подставляется CMake из `pubspec.yaml`, поэтому проверка обновлений сравнивает корректный SemVer.
+- **Файлы/ссылки** — `file_selector_windows` (выбор PDF) и `url_launcher_windows`.
 
 ### Важные детали реализации
 
@@ -332,6 +376,16 @@ flutter build linux --release
 ```
 
 Бинарник: `build/linux/x64/release/bundle/sol_agent`
+
+#### Windows
+
+```bash
+flutter build windows --release
+```
+
+Каталог для распространения: `build\windows\x64\runner\Release\` (`sol_agent.exe` + `data\` + DLL плагинов;
+`file_selector_windows_plugin.dll`, `flutter_secure_storage_windows_plugin.dll`, `url_launcher_windows_plugin.dll`).
+Для передачи пользователю каталог упаковывается в zip целиком — `sol_agent.exe` без соседних файлов не запустится.
 
 ### Android
 
