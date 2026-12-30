@@ -1,5 +1,7 @@
 # SolAgent
 
+**Site:** [solplatform.github.io](https://solplatform.github.io) | **About:** [solplatform.github.io/about.html](https://solplatform.github.io/about.html)
+
 Universal RAG agent with your own LLM keys. Flutter application (Android, Linux, Windows desktop) that helps install and manage Flexisip SIP/IM nodes and works together with [SolSIP](https://github.com/solplatform/solsips-android).
 
 ## Features
