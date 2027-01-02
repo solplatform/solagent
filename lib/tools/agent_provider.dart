@@ -24,6 +24,7 @@ import '../../prompts/agent_prompts.dart';
 import 'agent_event.dart';
 import 'agent_mode.dart';
 import 'hitl_manager.dart';
+import 'intent_classifier.dart';
 import 'tool.dart';
 import 'tool_executor.dart';
 import 'trajectory_logger.dart';
@@ -362,10 +363,22 @@ class AgentProvider {
 
       // На первой итерации — принудительный RAG только в обычном чате.
       // В режимах research/diagnostics модель сама решает, когда звать RAG.
-      if (_ragEnabled &&
+      final preset = builtInPresets.firstWhere(
+        (p) => p.id == _profile.providerId,
+        orElse: () => builtInPresets.first,
+      );
+      final needsRag = _ragEnabled &&
           mode == AgentMode.consultant &&
           iteration == 1 &&
-          isKnowledgeQuestion(question)) {
+          await IntentClassifier().isKnowledgeQuestion(
+            question,
+            chatService: _chatService,
+            providerId: _profile.providerId,
+            apiKey: _apiKey,
+            model: _profile.model,
+            baseUrl: preset.baseUrl,
+          );
+      if (needsRag) {
         // Берём домен из ActiveDomainStore, а не из аргумента (который может быть "")
         String? activeDomainId;
         try {
@@ -439,10 +452,6 @@ class AgentProvider {
       final tools = _buildTools();
 
       // Вызываем LLM
-      final preset = builtInPresets.firstWhere(
-        (p) => p.id == _profile.providerId,
-        orElse: () => builtInPresets.first,
-      );
       ChatApiResponse response;
       try {
         response = await _chatService.sendMessage(
