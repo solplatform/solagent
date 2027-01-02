@@ -1709,21 +1709,4 @@
     "description": "Метка статуса ожидающего шага"
   },
   "installerStepRunning": "Выполняется…"
-  ,
-  "executeCommandsTitle": "Выполнить команды",
-  "@executeCommandsTitle": {
-    "description": "Заголовок диалога выполнения команд из informational-ответа"
-  },
-  "executeCommandsHint": "Хотите выполнить эти команды на сервере? Для этого отправьте сообщение «выполни».",
-  "@executeCommandsHint": {
-    "description": "Подсказка в диалоге выполнения команд"
-  },
-  "execute": "Выполнить",
-  "@execute": {
-    "description": "Кнопка выполнения"
-  },
-  "executePrompt": "Выполни",
-  "@executePrompt": {
-    "description": "Команда для переключения из informational в action-режим"
-  }
 }

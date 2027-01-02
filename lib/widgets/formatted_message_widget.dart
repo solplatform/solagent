@@ -13,18 +13,10 @@ class FormattedMessageWidget extends StatelessWidget {
   /// Цвет текста.
   final Color textColor;
 
-  /// Если true — показать кнопку Execute в code blocks.
-  final bool showExecuteButton;
-
-  /// Callback при нажатии "Execute" (для informational-ответов).
-  final VoidCallback? onExecute;
-
   const FormattedMessageWidget({
     super.key,
     required this.content,
     required this.textColor,
-    this.showExecuteButton = false,
-    this.onExecute,
   });
 
   @override
@@ -51,8 +43,6 @@ class FormattedMessageWidget extends StatelessWidget {
             return CommandBlockWidget(
               language: seg.language ?? 'bash',
               command: seg.text,
-              showExecuteButton: showExecuteButton,
-              onExecute: onExecute,
             );
         }
       }).toList(),

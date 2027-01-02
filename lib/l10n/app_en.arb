@@ -1716,21 +1716,4 @@
     "description": "Status label for pending step"
   },
   "installerStepRunning": "Running..."
-  ,
-  "executeCommandsTitle": "Execute Commands",
-  "@executeCommandsTitle": {
-    "description": "Title for execute commands dialog from informational answer"
-  },
-  "executeCommandsHint": "Do you want to run these commands on the server? Send \"execute\" to proceed.",
-  "@executeCommandsHint": {
-    "description": "Hint in the execute commands dialog"
-  },
-  "execute": "Execute",
-  "@execute": {
-    "description": "Execute button label"
-  },
-  "executePrompt": "Execute",
-  "@executePrompt": {
-    "description": "Command to switch from informational to action mode"
-  }
 }

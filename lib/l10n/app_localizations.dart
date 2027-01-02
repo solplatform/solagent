@@ -2434,30 +2434,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Running...'**
   String get installerStepRunning;
-
-  /// Title for execute commands dialog from informational answer
-  ///
-  /// In en, this message translates to:
-  /// **'Execute Commands'**
-  String get executeCommandsTitle;
-
-  /// Hint in the execute commands dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Do you want to run these commands on the server? Send \"execute\" to proceed.'**
-  String get executeCommandsHint;
-
-  /// Execute button label
-  ///
-  /// In en, this message translates to:
-  /// **'Execute'**
-  String get execute;
-
-  /// Command to switch from informational to action mode
-  ///
-  /// In en, this message translates to:
-  /// **'Execute'**
-  String get executePrompt;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

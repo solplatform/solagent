@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 /// Карточка с командой из markdown-блока.
 ///
-/// Отображает язык, текст команды и кнопки Copy / (опционально) Execute.
+/// Отображает язык, текст команды и кнопку Copy.
 class CommandBlockWidget extends StatefulWidget {
   /// Язык блока (bash, shell, sh и т.д.).
   final String language;
@@ -11,18 +11,10 @@ class CommandBlockWidget extends StatefulWidget {
   /// Текст команды.
   final String command;
 
-  /// Callback при нажатии "Execute".
-  final VoidCallback? onExecute;
-
-  /// Если true — показать кнопку Execute (для informational-ответов).
-  final bool showExecuteButton;
-
   const CommandBlockWidget({
     super.key,
     required this.language,
     required this.command,
-    this.onExecute,
-    this.showExecuteButton = false,
   });
 
   @override
@@ -55,7 +47,7 @@ class _CommandBlockWidgetState extends State<CommandBlockWidget> {
         border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Header: language badge + actions
+        // Header: language badge + copy button
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
@@ -80,7 +72,6 @@ class _CommandBlockWidgetState extends State<CommandBlockWidget> {
               ),
             ),
             const Spacer(),
-            // Copy button
             IconButton(
               icon: Icon(
                 _copied ? Icons.check_rounded : Icons.copy_rounded,
@@ -94,21 +85,6 @@ class _CommandBlockWidgetState extends State<CommandBlockWidget> {
               constraints: const BoxConstraints(),
               onPressed: _copy,
             ),
-            // Execute button (optional)
-            if (widget.showExecuteButton && widget.onExecute != null) ...[
-              const SizedBox(width: 2),
-              IconButton(
-                icon: Icon(
-                  Icons.play_arrow_rounded,
-                  size: 14,
-                  color: theme.colorScheme.primary,
-                ),
-                tooltip: 'Execute',
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(),
-                onPressed: widget.onExecute,
-              ),
-            ],
           ]),
         ),
         // Command text

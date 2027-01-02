@@ -315,35 +315,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     );
   }
 
-  /// Кнопка "Execute" в informational-ответе: предлагаем пользователю
-  /// сказать "выполни" чтобы запустить команды.
-  void _promptExecuteFromAnswer(String answerContent) {
-    final l10n = AppLocalizations.of(context);
-    showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.executeCommandsTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: Text(l10n.executeCommandsHint),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('cancel'),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop('execute'),
-            child: Text(l10n.execute),
-          ),
-        ],
-      ),
-    ).then((result) {
-      if (result == 'execute' && mounted) {
-        // Отправляем сообщение "выполни" — LLM переключится в режим action
-        _processQuestion(l10n.executePrompt);
-      }
-    });
-  }
-
   Future<bool> _handleUnknownHostKey(String fingerprintSha256) async {
     if (!mounted) return false;
     final l10n = AppLocalizations.of(context);
@@ -1350,8 +1321,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
               FormattedMessageWidget(
                 content: msg.content,
                 textColor: fg,
-                showExecuteButton: true,
-                onExecute: () => _promptExecuteFromAnswer(msg.content),
               ),
             ])
             // Ошибка — иконка

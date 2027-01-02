@@ -25,6 +25,7 @@ import '../models/installer_step.dart';
 import '../services/installer_llm_fix_service.dart';
 import '../services/installer_parameter_service.dart';
 import '../services/installer_plan_builder.dart';
+import '../services/installer_step_executor.dart';
 import 'dialogs/installer_parameter_dialog.dart';
 import 'widgets/installer_connection_banner.dart';
 import 'widgets/installer_notices_panel.dart';
@@ -59,6 +60,10 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
     final llmStore = ref.read(llmProfileStoreProvider);
     RagDocumentsSource sourceFactory(String backendUrl) =>
         BackendRagDocumentsSource(backendUrl);
+
+    // Initialize localization context for static services
+    InstallerParameterService.setLocalizationContext(context);
+    InstallerStepExecutor.setLocalizationContext(context);
 
     _connection = ServerConnectionController(
       keyStorage: widget.keyStorage,

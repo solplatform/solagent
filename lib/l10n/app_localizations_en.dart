@@ -1293,16 +1293,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get installerStepRunning => 'Running...';
-
-  @override
-  String get executeCommandsTitle => 'Execute Commands';
-
-  @override
-  String get executeCommandsHint => 'Do you want to run these commands on the server? Send \"execute\" to proceed.';
-
-  @override
-  String get execute => 'Execute';
-
-  @override
-  String get executePrompt => 'Execute';
 }
