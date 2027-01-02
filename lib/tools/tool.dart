@@ -1,4 +1,5 @@
 import '../../prompts/agent_prompts.dart';
+import '../l10n/app_localizations.dart';
 
 /// Класс инструмента для выполнения команд на сервере через SSH.
 ///
@@ -18,31 +19,32 @@ class Tool {
   final bool isDangerous;
 
   /// Название инструмента для отображения в UI
-  String get displayName {
-    switch (name) {
-      case 'run_command':
-        return 'Команда на сервере';
-      case 'read_file':
-        return 'Прочитать файл';
-      case 'write_file':
-        return 'Записать файл';
-      case 'systemctl_status':
-        return 'Статус сервиса';
-      case 'systemctl_restart':
-        return 'Перезапустить сервис';
-      case 'get_logs':
-        return 'Логи сервиса';
-      case 'check_ports':
-        return 'Проверить порты';
-      case 'validate_config':
-        return 'Проверить конфиг';
-      case 'retrieve_knowledge':
-        return 'База знаний (RAG)';
-      case 'request_user_input':
-        return 'Запросить параметр у пользователя';
-      default:
-        return name;
+  String displayName([AppLocalizations? l10n]) {
+    if (l10n != null) {
+      switch (name) {
+        case 'run_command':
+          return l10n.toolRunCommand;
+        case 'read_file':
+          return l10n.toolReadFile;
+        case 'write_file':
+          return l10n.toolWriteFile;
+        case 'systemctl_status':
+          return l10n.toolSystemctlStatus;
+        case 'systemctl_restart':
+          return l10n.toolSystemctlRestart;
+        case 'get_logs':
+          return l10n.toolGetLogs;
+        case 'check_ports':
+          return l10n.toolCheckPorts;
+        case 'validate_config':
+          return l10n.toolValidateConfig;
+        case 'retrieve_knowledge':
+          return l10n.toolRetrieveKnowledge;
+        case 'request_user_input':
+          return l10n.toolRequestUserInput;
+      }
     }
+    return name;
   }
 
   const Tool({

@@ -785,6 +785,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
 
   /// Вставить из буфера обмена
   Future<void> _paste() async {
+    final l10n = AppLocalizations.of(context);
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text ?? '';
     if (text.isNotEmpty && _session != null) {
@@ -793,7 +794,7 @@ class _ServerTerminalScreenState extends State<ServerTerminalScreen>
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Вставлено: ${text.isEmpty ? "(пусто)" : text}'),
+          content: Text(l10n.terminalPasteResult(text.isEmpty ? '(empty)' : text)),
           duration: const Duration(seconds: 2),
         ),
       );

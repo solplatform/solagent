@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../models/installer_parameter.dart';
 
 /// Показать диалог ввода значения параметра установки (`<domain>`, пароли...).
@@ -76,6 +77,7 @@ class _InstallerParameterDialogState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final request = widget.request;
     return AlertDialog(
       title: Column(
@@ -140,7 +142,7 @@ class _InstallerParameterDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('Отмена'),
+          child: Text(l10n.installerParamDialogCancel),
         ),
         FilledButton(
           onPressed: _submit,

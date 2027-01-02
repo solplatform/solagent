@@ -1394,5 +1394,326 @@
   "appUpdateSkip": "Skip this version",
   "@appUpdateSkip": {
     "description": "Button to skip this version"
-  }
+  },
+
+  "toolRunCommand": "Command on server",
+  "@toolRunCommand": {
+    "description": "Display name for run_command tool"
+  },
+  "toolReadFile": "Read file",
+  "@toolReadFile": {
+    "description": "Display name for read_file tool"
+  },
+  "toolWriteFile": "Write file",
+  "@toolWriteFile": {
+    "description": "Display name for write_file tool"
+  },
+  "toolSystemctlStatus": "Service status",
+  "@toolSystemctlStatus": {
+    "description": "Display name for systemctl_status tool"
+  },
+  "toolSystemctlRestart": "Restart service",
+  "@toolSystemctlRestart": {
+    "description": "Display name for systemctl_restart tool"
+  },
+  "toolGetLogs": "Service logs",
+  "@toolGetLogs": {
+    "description": "Display name for get_logs tool"
+  },
+  "toolCheckPorts": "Check ports",
+  "@toolCheckPorts": {
+    "description": "Display name for check_ports tool"
+  },
+  "toolValidateConfig": "Check config",
+  "@toolValidateConfig": {
+    "description": "Display name for validate_config tool"
+  },
+  "toolRetrieveKnowledge": "Knowledge base (RAG)",
+  "@toolRetrieveKnowledge": {
+    "description": "Display name for retrieve_knowledge tool"
+  },
+  "toolRequestUserInput": "Request parameter from user",
+  "@toolRequestUserInput": {
+    "description": "Display name for request_user_input tool"
+  },
+
+  "sshAuthFailed": "Wrong password. Check server settings.",
+  "@sshAuthFailed": {
+    "description": "SSH password authentication failed"
+  },
+  "sshHostnameResolveFailed": "Could not resolve hostname: {host}. Check internet connection.",
+  "@sshHostnameResolveFailed": {
+    "description": "SSH hostname resolution failed",
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "sshConnectionError": "Connection error: {error}",
+  "@sshConnectionError": {
+    "description": "Generic SSH connection error",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "sshKeyParseFailed": "Could not parse SSH key",
+  "@sshKeyParseFailed": {
+    "description": "SSH private key parsing failed"
+  },
+  "sshAuthFailedUser": "Wrong SSH key or username. Check server settings.",
+  "@sshAuthFailedUser": {
+    "description": "SSH key/user authentication failed"
+  },
+
+  "installerRagCommandsLoadFailed": "Could not get step commands from RAG: {error}",
+  "@installerRagCommandsLoadFailed": {
+    "description": "RAG command loading error",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "installerRagCommandsNotFound": "No shell commands found in step documentation (```bash).",
+  "@installerRagCommandsNotFound": {
+    "description": "No bash commands in step docs"
+  },
+  "installerStepCompletedSuccess": "Step {step}: {title} — completed successfully.",
+  "@installerStepCompletedSuccess": {
+    "description": "Step completed notice",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerStepCompletedLlmFixed": "Step {step}: {title} — completed successfully (fixed by LLM).",
+  "@installerStepCompletedLlmFixed": {
+    "description": "Step completed after LLM fix notice",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerUninstallCommandsLoadFailed": "Could not get uninstall commands for step from RAG: {error}",
+  "@installerUninstallCommandsLoadFailed": {
+    "description": "Uninstall command loading error",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "installerUninstallCommandsNotFound": "No uninstall commands found in step documentation (quickstart/uninstall).",
+  "@installerUninstallCommandsNotFound": {
+    "description": "No uninstall commands in step docs"
+  },
+  "installerUninstallRemoving": "Step {step}: {title} — removing…",
+  "@installerUninstallRemoving": {
+    "description": "Uninstall in progress notice",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerUninstallRemoved": "Step {step}: {title} — removed.",
+  "@installerUninstallRemoved": {
+    "description": "Uninstall success notice",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerUninstallError": "Step {step}: uninstall error — {output}",
+  "@installerUninstallError": {
+    "description": "Uninstall error notice",
+    "placeholders": {"step": {}, "output": {}}
+  },
+  "installerVerifyGoalNotAchievable": "Step {step} «{title}»: goal check not achievable — {describe}. Installation not started, LLM not called.",
+  "@installerVerifyGoalNotAchievable": {
+    "description": "Verification CheckError",
+    "placeholders": {"step": {}, "title": {}, "describe": {}}
+  },
+  "installerVerifyGoalFailed": "Step {step} «{title}»: commands executed, but goal check failed — {describe}.",
+  "@installerVerifyGoalFailed": {
+    "description": "Goal not achieved after commands",
+    "placeholders": {"step": {}, "title": {}, "describe": {}}
+  },
+  "installerPrecheckPassed": "Step {step}: {title} — goal check passed, step already completed.",
+  "@installerPrecheckPassed": {
+    "description": "Precheck passed after retry",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerPrecheckAlreadyInstalled": "Step {step}: {title} — already installed, skipped.",
+  "@installerPrecheckAlreadyInstalled": {
+    "description": "Precheck already installed",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerPrecheckNotAchievable": "Step {step} «{title}»: check not achievable — {describe}. Installation not started, LLM not called.",
+  "@installerPrecheckNotAchievable": {
+    "description": "Precheck CheckError",
+    "placeholders": {"step": {}, "title": {}, "describe": {}}
+  },
+  "installerCommandCancelled": "Step {step}: command execution cancelled by user.",
+  "@installerCommandCancelled": {
+    "description": "User cancelled command execution",
+    "placeholders": {"step": {}}
+  },
+  "installerLlmFixLimitExceeded": "LLM fix: limit of $kMaxLlmFixAttempts fix attempts exceeded. Last error: {output}. Fix manually or tap «Retry».",
+  "@installerLlmFixLimitExceeded": {
+    "description": "LLM fix retry limit reached",
+    "placeholders": {"output": {}}
+  },
+  "installerStepRagLoadFailed": "Could not get step commands from RAG: {error}",
+  "@installerStepRagLoadFailed": {
+    "description": "RAG command loading error during retry",
+    "placeholders": {"error": {"type": "String"}}
+  },
+
+  "publicKeyDialogTitle": "Public key",
+  "@publicKeyDialogTitle": {
+    "description": "Title of the public key dialog in add server screen"
+  },
+  "publicKeyDialogHint": "Add this line to ~/.ssh/authorized_keys on the server (if there's no bootstrap password).",
+  "@publicKeyDialogHint": {
+    "description": "Hint text in the public key dialog"
+  },
+
+  "domainCannotBeDeleted": "This domain cannot be deleted",
+  "@domainCannotBeDeleted": {
+    "description": "SnackBar when trying to delete a protected domain"
+  },
+  "select": "Select",
+  "@select": {
+    "description": "Select button label"
+  },
+  "done": "Done",
+  "@done": {
+    "description": "Done button label"
+  },
+
+  "uninstallStepConfirmTitle": "Delete step {step}?",
+  "@uninstallStepConfirmTitle": {
+    "description": "Uninstall step confirmation dialog title",
+    "placeholders": {"step": {}}
+  },
+  "uninstallStepConfirmMessage": "Uninstall commands will be executed for \"{title}\". Step settings and data will be removed.",
+  "@uninstallStepConfirmMessage": {
+    "description": "Uninstall step confirmation dialog message",
+    "placeholders": {"title": {}}
+  },
+  "resetInstallConfirmTitle": "Reset installation?",
+  "@resetInstallConfirmTitle": {
+    "description": "Reset installation confirmation dialog title"
+  },
+  "resetInstallConfirmMessage": "Current step state and entered parameters will be reset.",
+  "@resetInstallConfirmMessage": {
+    "description": "Reset installation confirmation dialog message"
+  },
+  "resetInstallButton": "Reset",
+  "@resetInstallButton": {
+    "description": "Reset installation confirmation dialog button label"
+  },
+  "installerLoadingPlan": "Loading installation plan from RAG…",
+  "@installerLoadingPlan": {
+    "description": "Loading indicator text while loading installer plan"
+  },
+  "installerLoadErrorFallback": "Could not load installation plan",
+  "@installerLoadErrorFallback": {
+    "description": "Fallback error message when installer has no specific loadError"
+  },
+  "environmentCheckTitle": "Environment check",
+  "@environmentCheckTitle": {
+    "description": "Title of the environment check expansion tile"
+  },
+
+  "installerRetryButton": "Retry",
+  "@installerRetryButton": {
+    "description": "Retry button in installer connection banner"
+  },
+
+  "installerParamDialogCancel": "Cancel",
+  "@installerParamDialogCancel": {
+    "description": "Cancel button in installer parameter dialog"
+  },
+
+  "paramNotSet": "Parameter <$name> not set",
+  "@paramNotSet": {
+    "description": "Error when a required parameter is not set",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "paramServerModeInvalid": "Parameter <server-mode> must be vps or nat; got: $value",
+  "@paramServerModeInvalid": {
+    "description": "Error when server-mode parameter has invalid value",
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "paramAddressInvalid": "Parameter <$name> must be: $expected; got: $value",
+  "@paramAddressInvalid": {
+    "description": "Error when address parameter has invalid value",
+    "placeholders": {"name": {"type": "String"}, "expected": {"type": "String"}, "value": {"type": "String"}}
+  },
+  "paramPublicIpHint": "IPv4 or domain (e.g. sip.solplatform.pro)",
+  "@paramPublicIpHint": {
+    "description": "Expected format hint for public-ip parameter"
+  },
+  "paramPrivateIpHint": "IPv4 address (e.g. 153.51.182.155)",
+  "@paramPrivateIpHint": {
+    "description": "Expected format hint for private-ip parameter"
+  },
+
+  "modelsUnexpectedFormat": "Unexpected response format from provider",
+  "@modelsUnexpectedFormat": {
+    "description": "Error when models endpoint returns unexpected format"
+  },
+  "modelsAccessDenied": "Access denied for $endpoint. Check API key.",
+  "@modelsAccessDenied": {
+    "description": "401/403 error from models endpoint",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsEndpointNotFound": "Models endpoint not found at $endpoint",
+  "@modelsEndpointNotFound": {
+    "description": "404 error from models endpoint",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsTooManyRequests": "Too many requests to $endpoint. Try again later.",
+  "@modelsTooManyRequests": {
+    "description": "429 error from models endpoint",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsConnectionFailed": "Could not connect to $endpoint. Check internet connection.",
+  "@modelsConnectionFailed": {
+    "description": "Connection error from models endpoint",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsRequestError": "Error requesting models from $endpoint: $error",
+  "@modelsRequestError": {
+    "description": "Generic error from models endpoint",
+    "placeholders": {"endpoint": {"type": "String"}, "error": {"type": "String"}}
+  },
+
+  "terminalPasteResult": "Pasted: {text}",
+  "@terminalPasteResult": {
+    "description": "SnackBar message after pasting text in terminal",
+    "placeholders": {"text": {"type": "String"}}
+  },
+
+  "serversGenericError": "Error: $error",
+  "@serversGenericError": {
+    "description": "Generic error snackbar in servers screen",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "serverPublicKeyMenuItem": "Public key",
+  "@serverPublicKeyMenuItem": {
+    "description": "Menu item to show public key in server context menu"
+  },
+
+  "bannerConnecting": "Connecting to server…",
+  "@bannerConnecting": {
+    "description": "Connection banner connecting state"
+  },
+  "bannerConnectionError": "Connection error: {error}",
+  "@bannerConnectionError": {
+    "description": "Connection banner error state",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "bannerDisconnected": "Not connected to server",
+
+  "paramRequiredTitle": "Parameter required: {field}",
+  "@paramRequiredTitle": {
+    "description": "Title for the user input dialog",
+    "placeholders": {"field": {"type": "String"}}
+  },
+  "orEnterAnswer": "Or enter your answer:",
+  "@orEnterAnswer": {
+    "description": "Label for custom answer input"
+  },
+  "customAnswerHint": "Custom answer...",
+  "@customAnswerHint": {
+    "description": "Hint for custom answer text field"
+  },
+  "passwordHint": "Password (no single quotes)",
+
+  "installerStepPending": "Pending",
+  "@installerStepPending": {
+    "description": "Status label for pending step"
+  },
+  "installerStepRunning": "Running..."
 }

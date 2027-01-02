@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartssh2/dartssh2.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
+import '../l10n/app_localizations.dart';
 import 'host_key_store.dart';
 import 'ssh_dns_resolver.dart';
 import 'ssh_errors.dart';
@@ -46,6 +47,27 @@ class SshCommandResult {
 /// Использует dartssh2 для подключения к SSH-серверу.
 /// Поддерживает host key verification с сохранением fingerprint в secure storage.
 class SshClientService {
+  AppLocalizations get _l10n {
+    final ctx = _localizationContext;
+    assert(
+      ctx != null,
+      'SshClientService.setLocalizationContext() must be called before '
+      'creating any SshClientService instances.',
+    );
+    return AppLocalizations.of(ctx!);
+  }
+
+  // Static context for localization lookup without BuildContext
+  static BuildContext? _localizationContext;
+
+  /// Set the localization context for static localization lookup.
+  /// Call this once during app initialization.
+  static void setLocalizationContext(BuildContext context) {
+    _localizationContext = context;
+  }
+
+  SshClientService();
+
   SSHClient? _client;
   SshConnectionState _state = SshConnectionState.disconnected;
   final StreamController<SshConnectionState> _stateController =
@@ -111,7 +133,7 @@ class SshClientService {
       } on SSHAuthFailError {
         throw SshConnectionException(
           code: SshErrorCode.authFailed,
-          rawMessage: 'Неверный пароль. Проверьте настройки сервера.',
+          rawMessage: _l10n.sshAuthFailed,
         );
       }
 
@@ -127,12 +149,12 @@ class SshClientService {
         throw SshConnectionException(
           code: SshErrorCode.external,
           rawMessage:
-              'Не удалось разрешить hostname: ${profile.host}. Проверьте подключение к интернету.',
+              _l10n.sshHostnameResolveFailed(profile.host),
         );
       }
       throw SshConnectionException(
         code: SshErrorCode.external,
-        rawMessage: 'Ошибка подключения: $e',
+        rawMessage: _l10n.sshConnectionError(e.toString()),
       );
     }
   }
@@ -174,7 +196,7 @@ class SshClientService {
       if (keyPairs.isEmpty) {
         throw SshConnectionException(
           code: SshErrorCode.external,
-          rawMessage: 'Не удалось распознать SSH-ключ',
+          rawMessage: _l10n.sshKeyParseFailed,
         );
       }
 
@@ -237,7 +259,7 @@ class SshClientService {
         debugPrint('[SSH] Authentication failed: ${e.toString()}');
         throw SshConnectionException(
           code: SshErrorCode.authFailed,
-          rawMessage: 'Неверный SSH-ключ или имя пользователя. Проверьте настройки сервера.',
+          rawMessage: _l10n.sshAuthFailedUser,
         );
       }
 
@@ -256,7 +278,7 @@ class SshClientService {
       }
       throw SshConnectionException(
         code: SshErrorCode.external,
-        rawMessage: 'Ошибка подключения: $e',
+        rawMessage: _l10n.sshConnectionError(e.toString()),
       );
     } on Exception catch (e) {
       _setState(SshConnectionState.error);
@@ -269,13 +291,13 @@ class SshClientService {
         throw SshConnectionException(
           code: SshErrorCode.external,
           rawMessage:
-              'Не удалось разрешить hostname: ${profile.host}. Проверьте подключение к интернету.',
+              _l10n.sshHostnameResolveFailed(profile.host),
         );
       }
 
       throw SshConnectionException(
         code: SshErrorCode.external,
-        rawMessage: 'Ошибка подключения: $e',
+        rawMessage: _l10n.sshConnectionError(e.toString()),
       );
     }
   }

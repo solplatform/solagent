@@ -1021,4 +1021,276 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appUpdateSkip => 'Skip this version';
+
+  @override
+  String get toolRunCommand => 'Command on server';
+
+  @override
+  String get toolReadFile => 'Read file';
+
+  @override
+  String get toolWriteFile => 'Write file';
+
+  @override
+  String get toolSystemctlStatus => 'Service status';
+
+  @override
+  String get toolSystemctlRestart => 'Restart service';
+
+  @override
+  String get toolGetLogs => 'Service logs';
+
+  @override
+  String get toolCheckPorts => 'Check ports';
+
+  @override
+  String get toolValidateConfig => 'Check config';
+
+  @override
+  String get toolRetrieveKnowledge => 'Knowledge base (RAG)';
+
+  @override
+  String get toolRequestUserInput => 'Request parameter from user';
+
+  @override
+  String get sshAuthFailed => 'Wrong password. Check server settings.';
+
+  @override
+  String sshHostnameResolveFailed(String host) {
+    return 'Could not resolve hostname: $host. Check internet connection.';
+  }
+
+  @override
+  String sshConnectionError(String error) {
+    return 'Connection error: $error';
+  }
+
+  @override
+  String get sshKeyParseFailed => 'Could not parse SSH key';
+
+  @override
+  String get sshAuthFailedUser => 'Wrong SSH key or username. Check server settings.';
+
+  @override
+  String installerRagCommandsLoadFailed(String error) {
+    return 'Could not get step commands from RAG: $error';
+  }
+
+  @override
+  String get installerRagCommandsNotFound => 'No shell commands found in step documentation (```bash).';
+
+  @override
+  String installerStepCompletedSuccess(Object step, Object title) {
+    return 'Step $step: $title — completed successfully.';
+  }
+
+  @override
+  String installerStepCompletedLlmFixed(Object step, Object title) {
+    return 'Step $step: $title — completed successfully (fixed by LLM).';
+  }
+
+  @override
+  String installerUninstallCommandsLoadFailed(String error) {
+    return 'Could not get uninstall commands for step from RAG: $error';
+  }
+
+  @override
+  String get installerUninstallCommandsNotFound => 'No uninstall commands found in step documentation (quickstart/uninstall).';
+
+  @override
+  String installerUninstallRemoving(Object step, Object title) {
+    return 'Step $step: $title — removing…';
+  }
+
+  @override
+  String installerUninstallRemoved(Object step, Object title) {
+    return 'Step $step: $title — removed.';
+  }
+
+  @override
+  String installerUninstallError(Object step, Object output) {
+    return 'Step $step: uninstall error — $output';
+  }
+
+  @override
+  String installerVerifyGoalNotAchievable(Object step, Object title, Object describe) {
+    return 'Step $step «$title»: goal check not achievable — $describe. Installation not started, LLM not called.';
+  }
+
+  @override
+  String installerVerifyGoalFailed(Object step, Object title, Object describe) {
+    return 'Step $step «$title»: commands executed, but goal check failed — $describe.';
+  }
+
+  @override
+  String installerPrecheckPassed(Object step, Object title) {
+    return 'Step $step: $title — goal check passed, step already completed.';
+  }
+
+  @override
+  String installerPrecheckAlreadyInstalled(Object step, Object title) {
+    return 'Step $step: $title — already installed, skipped.';
+  }
+
+  @override
+  String installerPrecheckNotAchievable(Object step, Object title, Object describe) {
+    return 'Step $step «$title»: check not achievable — $describe. Installation not started, LLM not called.';
+  }
+
+  @override
+  String installerCommandCancelled(Object step) {
+    return 'Step $step: command execution cancelled by user.';
+  }
+
+  @override
+  String installerLlmFixLimitExceeded(Object output) {
+    return 'LLM fix: limit of \$kMaxLlmFixAttempts fix attempts exceeded. Last error: $output. Fix manually or tap «Retry».';
+  }
+
+  @override
+  String installerStepRagLoadFailed(String error) {
+    return 'Could not get step commands from RAG: $error';
+  }
+
+  @override
+  String get publicKeyDialogTitle => 'Public key';
+
+  @override
+  String get publicKeyDialogHint => 'Add this line to ~/.ssh/authorized_keys on the server (if there\'s no bootstrap password).';
+
+  @override
+  String get domainCannotBeDeleted => 'This domain cannot be deleted';
+
+  @override
+  String get select => 'Select';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String uninstallStepConfirmTitle(Object step) {
+    return 'Delete step $step?';
+  }
+
+  @override
+  String uninstallStepConfirmMessage(Object title) {
+    return 'Uninstall commands will be executed for \"$title\". Step settings and data will be removed.';
+  }
+
+  @override
+  String get resetInstallConfirmTitle => 'Reset installation?';
+
+  @override
+  String get resetInstallConfirmMessage => 'Current step state and entered parameters will be reset.';
+
+  @override
+  String get resetInstallButton => 'Reset';
+
+  @override
+  String get installerLoadingPlan => 'Loading installation plan from RAG…';
+
+  @override
+  String get installerLoadErrorFallback => 'Could not load installation plan';
+
+  @override
+  String get environmentCheckTitle => 'Environment check';
+
+  @override
+  String get installerRetryButton => 'Retry';
+
+  @override
+  String get installerParamDialogCancel => 'Cancel';
+
+  @override
+  String paramNotSet(String name) {
+    return 'Parameter <\$name> not set';
+  }
+
+  @override
+  String paramServerModeInvalid(String value) {
+    return 'Parameter <server-mode> must be vps or nat; got: \$value';
+  }
+
+  @override
+  String paramAddressInvalid(String name, String expected, String value) {
+    return 'Parameter <\$name> must be: \$expected; got: \$value';
+  }
+
+  @override
+  String get paramPublicIpHint => 'IPv4 or domain (e.g. sip.solplatform.pro)';
+
+  @override
+  String get paramPrivateIpHint => 'IPv4 address (e.g. 153.51.182.155)';
+
+  @override
+  String get modelsUnexpectedFormat => 'Unexpected response format from provider';
+
+  @override
+  String modelsAccessDenied(String endpoint) {
+    return 'Access denied for \$endpoint. Check API key.';
+  }
+
+  @override
+  String modelsEndpointNotFound(String endpoint) {
+    return 'Models endpoint not found at \$endpoint';
+  }
+
+  @override
+  String modelsTooManyRequests(String endpoint) {
+    return 'Too many requests to \$endpoint. Try again later.';
+  }
+
+  @override
+  String modelsConnectionFailed(String endpoint) {
+    return 'Could not connect to \$endpoint. Check internet connection.';
+  }
+
+  @override
+  String modelsRequestError(String endpoint, String error) {
+    return 'Error requesting models from \$endpoint: \$error';
+  }
+
+  @override
+  String terminalPasteResult(String text) {
+    return 'Pasted: $text';
+  }
+
+  @override
+  String serversGenericError(String error) {
+    return 'Error: \$error';
+  }
+
+  @override
+  String get serverPublicKeyMenuItem => 'Public key';
+
+  @override
+  String get bannerConnecting => 'Connecting to server…';
+
+  @override
+  String bannerConnectionError(String error) {
+    return 'Connection error: $error';
+  }
+
+  @override
+  String get bannerDisconnected => 'Not connected to server';
+
+  @override
+  String paramRequiredTitle(String field) {
+    return 'Parameter required: $field';
+  }
+
+  @override
+  String get orEnterAnswer => 'Or enter your answer:';
+
+  @override
+  String get customAnswerHint => 'Custom answer...';
+
+  @override
+  String get passwordHint => 'Password (no single quotes)';
+
+  @override
+  String get installerStepPending => 'Pending';
+
+  @override
+  String get installerStepRunning => 'Running...';
 }

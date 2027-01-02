@@ -628,6 +628,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
     String? customValue = initialValue ?? '';
     final textCtrl = TextEditingController(text: initialValue ?? '');
     final isPassword = kind == 'password';
+    final l10n = AppLocalizations.of(context);
 
     final result = await showDialog<String>(
       context: context,
@@ -635,7 +636,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: Text(
-            'Требуется параметр: $field',
+            l10n.paramRequiredTitle(field),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           content: SizedBox(
@@ -654,14 +655,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                     onChanged: (v) => setDialogState(() => selectedValue = v),
                   )),
                   const SizedBox(height: 8),
-                  Text('Или введите свой ответ:', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                  Text(l10n.orEnterAnswer, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
                   const SizedBox(height: 4),
                   TextField(
                     autofocus: true,
-                    decoration: const InputDecoration(
-                      hintText: 'Свой ответ...',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: InputDecoration(
+                      hintText: l10n.customAnswerHint,
+                      border: const OutlineInputBorder(),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
                     onChanged: (v) => setDialogState(() => customValue = v),
                     onSubmitted: (v) {
@@ -677,7 +678,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                     autofocus: true,
                     obscureText: isPassword,
                     decoration: InputDecoration(
-                      hintText: isPassword ? 'Пароль (без одинарных кавычек)' : prompt,
+                      hintText: isPassword ? l10n.passwordHint : prompt,
                       border: const OutlineInputBorder(),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -691,7 +692,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(''),
-              child: const Text('Отмена'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () {

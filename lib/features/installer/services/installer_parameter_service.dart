@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../domain_ops/parsing/placeholder_resolver.dart';
 import '../models/installer_parameter.dart';
 
@@ -19,6 +21,24 @@ typedef InstallerParameterRequester = Future<String?> Function(
 /// запуска приложения (статический кэш по профилю, как `SshSessionPasswordCache`):
 /// иначе при возврате на экран установки домен/пароли спрашивались бы снова.
 class InstallerParameterService {
+  // Static context for localization lookup without BuildContext
+  static BuildContext? _localizationContext;
+
+  /// Set the localization context for static localization lookup.
+  static void setLocalizationContext(BuildContext context) {
+    _localizationContext = context;
+  }
+
+  AppLocalizations get _l10n {
+    final ctx = _localizationContext;
+    assert(
+      ctx != null,
+      'InstallerParameterService.setLocalizationContext() must be called before '
+      'creating any InstallerParameterService instances.',
+    );
+    return AppLocalizations.of(ctx!);
+  }
+
   /// Значения на время жизни процесса приложения (по profileId).
   static final Map<String, Map<String, String>> _sessionValues = {};
 
@@ -135,17 +155,17 @@ class InstallerParameterService {
     final value = await _requester(request);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      throw Exception('Параметр <$rawName> не задан');
+      throw Exception(_l10n.paramNotSet(rawName));
     }
     if (name == 'server-mode' && trimmed != 'vps' && trimmed != 'nat') {
-      throw Exception('Параметр <server-mode> должен быть vps или nat; получено: $trimmed');
+      throw Exception(_l10n.paramServerModeInvalid(trimmed));
     }
     if (InstallerParameterCatalog.isAddressParameter(name) &&
         !InstallerParameterCatalog.isValidAddress(name, trimmed)) {
       final expected = name == 'public-ip'
-          ? 'IPv4 или домен (например, sip.solplatform.pro)'
-          : 'IPv4-адрес (например, 153.51.182.155)';
-      throw Exception('Параметр <$name> должен быть: $expected; получено: $trimmed');
+          ? _l10n.paramPublicIpHint
+          : _l10n.paramPrivateIpHint;
+      throw Exception(_l10n.paramAddressInvalid(name, expected, trimmed));
     }
     _remember(name, trimmed);
     debugPrint(

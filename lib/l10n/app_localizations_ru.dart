@@ -1021,4 +1021,276 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get appUpdateSkip => 'Пропустить эту версию';
+
+  @override
+  String get toolRunCommand => 'Команда на сервере';
+
+  @override
+  String get toolReadFile => 'Прочитать файл';
+
+  @override
+  String get toolWriteFile => 'Записать файл';
+
+  @override
+  String get toolSystemctlStatus => 'Статус сервиса';
+
+  @override
+  String get toolSystemctlRestart => 'Перезапустить сервис';
+
+  @override
+  String get toolGetLogs => 'Логи сервиса';
+
+  @override
+  String get toolCheckPorts => 'Проверить порты';
+
+  @override
+  String get toolValidateConfig => 'Проверить конфиг';
+
+  @override
+  String get toolRetrieveKnowledge => 'База знаний (RAG)';
+
+  @override
+  String get toolRequestUserInput => 'Запросить параметр у пользователя';
+
+  @override
+  String get sshAuthFailed => 'Неверный пароль. Проверьте настройки сервера.';
+
+  @override
+  String sshHostnameResolveFailed(String host) {
+    return 'Не удалось разрешить hostname: $host. Проверьте подключение к интернету.';
+  }
+
+  @override
+  String sshConnectionError(String error) {
+    return 'Ошибка подключения: $error';
+  }
+
+  @override
+  String get sshKeyParseFailed => 'Не удалось распознать SSH-ключ';
+
+  @override
+  String get sshAuthFailedUser => 'Неверный SSH-ключ или имя пользователя. Проверьте настройки сервера.';
+
+  @override
+  String installerRagCommandsLoadFailed(String error) {
+    return 'Не удалось получить команды шага из RAG: $error';
+  }
+
+  @override
+  String get installerRagCommandsNotFound => 'В документации шага не найдены shell-команды (```bash).';
+
+  @override
+  String installerStepCompletedSuccess(Object step, Object title) {
+    return 'Шаг $step: $title — выполнен успешно.';
+  }
+
+  @override
+  String installerStepCompletedLlmFixed(Object step, Object title) {
+    return 'Шаг $step: $title — выполнен успешно (исправлено LLM).';
+  }
+
+  @override
+  String installerUninstallCommandsLoadFailed(String error) {
+    return 'Не удалось получить команды удаления шага из RAG: $error';
+  }
+
+  @override
+  String get installerUninstallCommandsNotFound => 'В документации шага не найдены команды удаления (quickstart/uninstall).';
+
+  @override
+  String installerUninstallRemoving(Object step, Object title) {
+    return 'Шаг $step: $title — удаление…';
+  }
+
+  @override
+  String installerUninstallRemoved(Object step, Object title) {
+    return 'Шаг $step: $title — удалён.';
+  }
+
+  @override
+  String installerUninstallError(Object step, Object output) {
+    return 'Шаг $step: ошибка удаления — $output';
+  }
+
+  @override
+  String installerVerifyGoalNotAchievable(Object step, Object title, Object describe) {
+    return 'Шаг $step «$title»: проверка цели невыполнима — $describe. Установка не запускалась, LLM не вызывался.';
+  }
+
+  @override
+  String installerVerifyGoalFailed(Object step, Object title, Object describe) {
+    return 'Шаг $step «$title»: команды выполнены, но проверка цели не прошла — $describe.';
+  }
+
+  @override
+  String installerPrecheckPassed(Object step, Object title) {
+    return 'Шаг $step: $title — проверка цели пройдена, шаг уже выполнен.';
+  }
+
+  @override
+  String installerPrecheckAlreadyInstalled(Object step, Object title) {
+    return 'Шаг $step: $title — уже установлено, пропущено.';
+  }
+
+  @override
+  String installerPrecheckNotAchievable(Object step, Object title, Object describe) {
+    return 'Шаг $step «$title»: проверка невыполнима — $describe. Установка не запускалась, LLM не вызывался.';
+  }
+
+  @override
+  String installerCommandCancelled(Object step) {
+    return 'Шаг $step: выполнение команды отменено пользователем.';
+  }
+
+  @override
+  String installerLlmFixLimitExceeded(Object output) {
+    return 'LLM fix: исчерпан лимит 20 попыток исправления. Последняя ошибка: $output. Исправьте вручную или нажмите «Повтор».';
+  }
+
+  @override
+  String installerStepRagLoadFailed(String error) {
+    return 'Не удалось получить команды шага из RAG: $error';
+  }
+
+  @override
+  String get publicKeyDialogTitle => 'Публичный ключ';
+
+  @override
+  String get publicKeyDialogHint => 'Добавьте эту строку в ~/.ssh/authorized_keys на сервере (если нет пароля для bootstrap).';
+
+  @override
+  String get domainCannotBeDeleted => 'Этот домен нельзя удалить';
+
+  @override
+  String get select => 'Выбрать';
+
+  @override
+  String get done => 'Готово';
+
+  @override
+  String uninstallStepConfirmTitle(Object step) {
+    return 'Удалить шаг $step?';
+  }
+
+  @override
+  String uninstallStepConfirmMessage(Object title) {
+    return 'Будут выполнены команды удаления для «$title». Настройки и данные шага будут удалены.';
+  }
+
+  @override
+  String get resetInstallConfirmTitle => 'Сбросить установку?';
+
+  @override
+  String get resetInstallConfirmMessage => 'Текущее состояние шагов и введённые параметры будут сброшены.';
+
+  @override
+  String get resetInstallButton => 'Сбросить';
+
+  @override
+  String get installerLoadingPlan => 'Загрузка плана установки из RAG…';
+
+  @override
+  String get installerLoadErrorFallback => 'Не удалось загрузить план установки';
+
+  @override
+  String get environmentCheckTitle => 'Проверка окружения';
+
+  @override
+  String get installerRetryButton => 'Повторить';
+
+  @override
+  String get installerParamDialogCancel => 'Отмена';
+
+  @override
+  String paramNotSet(String name) {
+    return 'Параметр <\$name> не задан';
+  }
+
+  @override
+  String paramServerModeInvalid(String value) {
+    return 'Параметр <server-mode> должен быть vps или nat; получено: \$value';
+  }
+
+  @override
+  String paramAddressInvalid(String name, String expected, String value) {
+    return 'Параметр <\$name> должен быть: \$expected; получено: \$value';
+  }
+
+  @override
+  String get paramPublicIpHint => 'IPv4 или домен (например, sip.solplatform.pro)';
+
+  @override
+  String get paramPrivateIpHint => 'IPv4-адрес (например, 153.51.182.155)';
+
+  @override
+  String get modelsUnexpectedFormat => 'Неожиданный формат ответа от провайдера';
+
+  @override
+  String modelsAccessDenied(String endpoint) {
+    return 'Доступ запрещён для \$endpoint. Проверьте API-ключ.';
+  }
+
+  @override
+  String modelsEndpointNotFound(String endpoint) {
+    return 'Эндпоинт моделей не найден на \$endpoint';
+  }
+
+  @override
+  String modelsTooManyRequests(String endpoint) {
+    return 'Слишком много запросов к \$endpoint. Попробуйте позже.';
+  }
+
+  @override
+  String modelsConnectionFailed(String endpoint) {
+    return 'Не удалось подключиться к \$endpoint. Проверьте интернет-соединение.';
+  }
+
+  @override
+  String modelsRequestError(String endpoint, String error) {
+    return 'Ошибка при запросе моделей с \$endpoint: \$error';
+  }
+
+  @override
+  String terminalPasteResult(String text) {
+    return 'Вставлено: $text';
+  }
+
+  @override
+  String serversGenericError(String error) {
+    return 'Ошибка: \$error';
+  }
+
+  @override
+  String get serverPublicKeyMenuItem => 'Публичный ключ';
+
+  @override
+  String get bannerConnecting => 'Подключение к серверу…';
+
+  @override
+  String bannerConnectionError(String error) {
+    return 'Ошибка подключения: $error';
+  }
+
+  @override
+  String get bannerDisconnected => 'Нет подключения к серверу';
+
+  @override
+  String paramRequiredTitle(String field) {
+    return 'Требуется параметр: $field';
+  }
+
+  @override
+  String get orEnterAnswer => 'Или введите свой ответ:';
+
+  @override
+  String get customAnswerHint => 'Свой ответ...';
+
+  @override
+  String get passwordHint => 'Пароль (без одинарных кавычек)';
+
+  @override
+  String get installerStepPending => 'Ожидает';
+
+  @override
+  String get installerStepRunning => 'Выполняется…';
 }

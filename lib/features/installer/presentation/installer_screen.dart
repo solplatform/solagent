@@ -12,6 +12,7 @@ import '../../../domain_ops/connection/server_connection_controller.dart';
 import '../../../domain_ops/data/rag_documents_source.dart';
 import '../../../domain_ops/execution/environment_probe_service.dart';
 import '../../../domain_ops/presentation/host_key_dialogs.dart';
+import '../../../l10n/l10n.dart';
 import '../../../models/domain.dart';
 import '../../../models/server_profile.dart';
 import '../../../ssh/host_key_store.dart';
@@ -145,22 +146,22 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
   }
 
   Future<void> _confirmUninstall(InstallerStep step) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text('Удалить шаг ${step.step}?'),
+            title: Text(l10n.uninstallStepConfirmTitle(step.step)),
             content: Text(
-              'Будут выполнены команды удаления для «${step.title}». '
-              'Настройки и данные шага будут удалены.',
+              l10n.uninstallStepConfirmMessage(step.title),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Отмена'),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Удалить'),
+                child: Text(l10n.delete),
               ),
             ],
           ),
@@ -171,21 +172,20 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
   }
 
   Future<void> _confirmRestart() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Сбросить установку?'),
-            content: const Text(
-              'Текущее состояние шагов и введённые параметры будут сброшены.',
-            ),
+            title: Text(l10n.resetInstallConfirmTitle),
+            content: Text(l10n.resetInstallConfirmMessage),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Отмена'),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Сбросить'),
+                child: Text(l10n.resetInstallButton),
               ),
             ],
           ),
@@ -232,16 +232,17 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
   }
 
   Widget _buildBody(ThemeData theme) {
+    final l10n = AppLocalizations.of(context);
     final plan = _installer.plan;
 
     if (_installer.isLoading && plan == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 12),
-            Text('Загрузка плана установки из RAG…'),
+            Text(l10n.installerLoadingPlan),
           ],
         ),
       );
@@ -249,7 +250,7 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
 
     if (plan == null) {
       final error =
-          _installer.loadError ?? 'Не удалось загрузить план установки';
+          _installer.loadError ?? l10n.installerLoadErrorFallback;
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -267,7 +268,7 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
               FilledButton.icon(
                 onPressed: _init,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Повторить'),
+                label: Text(l10n.installerRetryButton),
               ),
             ],
           ),
@@ -326,13 +327,14 @@ class _EnvironmentFactsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final label = facts.collectedAt.toLocal().toString();
     final stamp = label.length >= 19 ? label.substring(0, 19) : label;
     return Card(
       child: ExpansionTile(
         leading: const Icon(Icons.fact_check_outlined),
-        title: const Text('Проверка окружения'),
+        title: Text(l10n.environmentCheckTitle),
         subtitle: Text(
           'обновлено $stamp',
           style: theme.textTheme.bodySmall,

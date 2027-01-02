@@ -419,11 +419,11 @@ class _ServersScreenState extends State<ServersScreen> {
   /// на сервер в `~/.ssh/authorized_keys`).
   Future<void> _showPublicKeyDialog(ServerProfile profile) async {
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     try {
       final pem = await widget.keyStorage.readPrivateKey(profile.keyId);
       if (pem == null || pem.isEmpty) {
         if (mounted) {
-          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(l10n.errorKeyNotFound)),
           );
@@ -441,11 +441,10 @@ class _ServersScreenState extends State<ServersScreen> {
         'keyId=${profile.keyId} pub=$publicKey',
       );
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context);
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Публичный ключ'),
+          title: Text(l10n.publicKeyDialogTitle),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -461,10 +460,9 @@ class _ServersScreenState extends State<ServersScreen> {
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Добавьте эту строку в ~/.ssh/authorized_keys на сервере '
-                  '(если нет пароля для bootstrap).',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                Text(
+                  l10n.publicKeyDialogHint,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],
             ),
@@ -494,7 +492,7 @@ class _ServersScreenState extends State<ServersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ошибка: $e'),
+            content: Text(l10n.serversGenericError(e.toString())),
             backgroundColor: Colors.red.shade700,
           ),
         );
@@ -794,11 +792,11 @@ class _ServersScreenState extends State<ServersScreen> {
                                     ),
                                     PopupMenuItem(
                                       value: 'pubkey',
-                                      child: const Row(
+                                      child: Row(
                                         children: [
-                                          Icon(Icons.vpn_key_outlined, size: 20),
-                                          SizedBox(width: 12),
-                                          Text('Публичный ключ'),
+                                          const Icon(Icons.vpn_key_outlined, size: 20),
+                                          const SizedBox(width: 12),
+                                          Text(l10n.serverPublicKeyMenuItem),
                                         ],
                                       ),
                                     ),

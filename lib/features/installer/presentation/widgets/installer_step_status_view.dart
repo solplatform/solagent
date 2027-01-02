@@ -30,7 +30,7 @@ InstallerStepStatusInfo installerStepStatusInfo(
       return InstallerStepStatusInfo(
         color: theme.colorScheme.onSurfaceVariant,
         icon: Icons.circle_outlined,
-        text: 'Ожидает',
+        text: l10n.installerStepPending,
         isDone: false,
         isBusy: false,
       );
@@ -38,7 +38,7 @@ InstallerStepStatusInfo installerStepStatusInfo(
       return InstallerStepStatusInfo(
         color: theme.colorScheme.primary,
         icon: Icons.sync,
-        text: 'Выполняется…',
+        text: l10n.installerStepRunning,
         isDone: false,
         isBusy: true,
       );

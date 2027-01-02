@@ -1,9 +1,11 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/widgets.dart' show BuildContext;
 
 import '../../../domain_ops/execution/check_result.dart';
 import '../../../domain_ops/execution/command_preparer.dart';
 import '../../../domain_ops/execution/execution_context.dart';
 import '../../../domain_ops/execution/server_command_runner.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/domain.dart';
 import '../models/installer_notice.dart';
 import '../models/installer_step.dart';
@@ -43,6 +45,25 @@ enum _CommandOutcome { success, stepEnded }
 /// Выполняет один шаг установки: RAG-команды → pre-check → команды →
 /// LLM-fix при ошибке. Не зависит от UI и от Riverpod.
 class InstallerStepExecutor {
+  // Static context for localization lookup without BuildContext
+  static BuildContext? _localizationContext;
+
+  /// Set the localization context for static localization lookup.
+  /// Call this once during app initialization (same context as SshClientService).
+  static void setLocalizationContext(BuildContext context) {
+    _localizationContext = context;
+  }
+
+  AppLocalizations get _l10n {
+    final ctx = _localizationContext;
+    assert(
+      ctx != null,
+      'InstallerStepExecutor.setLocalizationContext() must be called before '
+      'creating any InstallerStepExecutor instances.',
+    );
+    return AppLocalizations.of(ctx!);
+  }
+
   final ServerCommandRunner runner;
   final InstallerStepCommandProvider commandProvider;
   final InstallerParameterService parameters;
@@ -89,7 +110,7 @@ class InstallerStepExecutor {
         commands = await commandProvider.loadCommands(domain, step);
       } catch (e) {
         final message =
-            'Не удалось получить команды шага из RAG: ${_short(e.toString())}';
+            _l10n.installerRagCommandsLoadFailed(_short(e.toString()));
         hooks.onError(message);
         hooks.onStatus(InstallerStepStatus.failed);
         hooks.onNotice(
@@ -107,7 +128,7 @@ class InstallerStepExecutor {
     }
 
     if (commands.isEmpty) {
-      const message = 'В документации шага не найдены shell-команды (```bash).';
+      final message = _l10n.installerRagCommandsNotFound;
       debugPrint('[Installer] Step ${step.step}: $message');
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
@@ -162,8 +183,8 @@ class InstallerStepExecutor {
     );
     hooks.onNotice(
       hadFix
-          ? 'Шаг ${step.step}: ${step.title} — выполнен успешно (исправлено LLM).'
-          : 'Шаг ${step.step}: ${step.title} — выполнен успешно.',
+          ? _l10n.installerStepCompletedLlmFixed(step.step, step.title)
+          : _l10n.installerStepCompletedSuccess(step.step, step.title),
       InstallerNoticeKind.success,
     );
   }
@@ -205,7 +226,7 @@ class InstallerStepExecutor {
       commands = await commandProvider.loadUninstallCommands(domain, step);
     } catch (e) {
       final message =
-          'Не удалось получить команды удаления шага из RAG: ${_short(e.toString())}';
+          _l10n.installerUninstallCommandsLoadFailed(_short(e.toString()));
       debugPrint('[Installer] Step ${step.step} uninstall RAG error: $e');
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
@@ -216,8 +237,8 @@ class InstallerStepExecutor {
       return;
     }
     if (commands.isEmpty) {
-      const message =
-          'В документации шага не найдены команды удаления (quickstart/uninstall).';
+      final message =
+          _l10n.installerUninstallCommandsNotFound;
       debugPrint('[Installer] Step ${step.step}: $message');
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
@@ -230,7 +251,7 @@ class InstallerStepExecutor {
 
     hooks.onStatus(InstallerStepStatus.running);
     hooks.onNotice(
-      'Шаг ${step.step}: ${step.title} — удаление…',
+      _l10n.installerUninstallRemoving(step.step, step.title),
       InstallerNoticeKind.info,
     );
     final context = ExecutionContext(
@@ -248,7 +269,7 @@ class InstallerStepExecutor {
     }
     hooks.onStatus(InstallerStepStatus.pending);
     hooks.onNotice(
-      'Шаг ${step.step}: ${step.title} — удалён.',
+      _l10n.installerUninstallRemoved(step.step, step.title),
       InstallerNoticeKind.success,
     );
   }
@@ -283,8 +304,7 @@ class InstallerStepExecutor {
       hooks.onError(error);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice(
-        'Шаг ${step.step}: ошибка удаления — '
-        '${_short('${result.stdout}${result.stderr}')}',
+        _l10n.installerUninstallError(step.step, _short('${result.stdout}${result.stderr}')),
         InstallerNoticeKind.error,
       );
       return false;
@@ -342,9 +362,11 @@ class InstallerStepExecutor {
     );
 
     if (result.isCheckError) {
-      final message = 'Шаг ${step.step} «${step.title}»: проверка цели '
-          'невыполнима — ${result.describe()}. Установка не запускалась, '
-          'LLM не вызывался.';
+      final message = _l10n.installerVerifyGoalNotAchievable(
+        step.step,
+        step.title,
+        result.describe(),
+      );
       debugPrint(
         '[Installer] Step ${step.step} verify CheckError: ${result.describe()}',
       );
@@ -356,8 +378,11 @@ class InstallerStepExecutor {
 
     // NotAchieved после успешных install-команд: checkCommand — это предикат,
     // а не действие; LLM его не «чинит».
-    final message = 'Шаг ${step.step} «${step.title}»: команды выполнены, '
-        'но проверка цели не прошла — ${result.describe()}.';
+    final message = _l10n.installerVerifyGoalFailed(
+      step.step,
+      step.title,
+      result.describe(),
+    );
     debugPrint(
       '[Installer] Step ${step.step} goal not achieved: ${result.describe()}',
     );
@@ -386,23 +411,24 @@ class InstallerStepExecutor {
         // молча, а фиксируем, что шаг выполнен.
         hooks.onStatus(InstallerStepStatus.completed);
         hooks.onNotice(
-          'Шаг ${step.step}: ${step.title} — проверка цели пройдена, '
-          'шаг уже выполнен.',
+          _l10n.installerPrecheckPassed(step.step, step.title),
           InstallerNoticeKind.success,
         );
       } else {
         hooks.onStatus(InstallerStepStatus.skipped);
         hooks.onNotice(
-          'Шаг ${step.step}: ${step.title} — уже установлено, пропущено.',
+          _l10n.installerPrecheckAlreadyInstalled(step.step, step.title),
           InstallerNoticeKind.info,
         );
       }
       return false;
     }
     if (result.isCheckError) {
-      final message =
-          'Шаг ${step.step} «${step.title}»: проверка невыполнима — '
-          '${result.describe()}. Установка не запускалась, LLM не вызывался.';
+      final message = _l10n.installerPrecheckNotAchievable(
+        step.step,
+        step.title,
+        result.describe(),
+      );
       debugPrint(
         '[Installer] Step ${step.step} precheck CheckError: '
         '${result.describe()}',
@@ -443,7 +469,7 @@ class InstallerStepExecutor {
       if (!approved) {
         hooks.onStatus(InstallerStepStatus.failed);
         hooks.onNotice(
-          'Шаг ${step.step}: выполнение команды отменено пользователем.',
+          _l10n.installerCommandCancelled(step.step),
           InstallerNoticeKind.warning,
         );
         return _CommandOutcome.stepEnded;
@@ -510,9 +536,7 @@ class InstallerStepExecutor {
     final totalRetries =
         retryCounts.values.fold<int>(0, (sum, count) => sum + count);
     if (totalRetries >= kMaxLlmFixAttempts) {
-      final message = 'LLM fix: исчерпан лимит $kMaxLlmFixAttempts попыток исправления. '
-          'Последняя ошибка: ${_short(output)}. '
-          'Исправьте вручную или нажмите «Повтор».';
+      final message = _l10n.installerLlmFixLimitExceeded(_short(output));
       debugPrint('[Installer] Step ${step.step} total retry limit reached (3)');
       hooks.onFixInfo('action=stop, reason=$kMaxLlmFixAttempts total retries exhausted');
       hooks.onError(message);
@@ -532,7 +556,7 @@ class InstallerStepExecutor {
     try {
       commands = await commandProvider.loadCommands(domain, step);
     } catch (e) {
-      final message = 'Не удалось получить команды шага из RAG: ${_short(e.toString())}';
+      final message = _l10n.installerStepRagLoadFailed(_short(e.toString()));
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step} "${step.title}": $message', InstallerNoticeKind.error);
@@ -540,7 +564,7 @@ class InstallerStepExecutor {
     }
 
     if (commands.isEmpty) {
-      const message = 'В документации шага не найдены shell-команды (```bash).';
+      final message = _l10n.installerRagCommandsNotFound;
       hooks.onError(message);
       hooks.onStatus(InstallerStepStatus.failed);
       hooks.onNotice('Шаг ${step.step} "${step.title}": $message', InstallerNoticeKind.error);

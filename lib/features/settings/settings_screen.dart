@@ -381,7 +381,7 @@ class _DomainsTabState extends ConsumerState<_DomainsTab> {
     if (domain.isNoRag) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Этот домен нельзя удалить'),
+          content: Text(l10n.domainCannotBeDeleted),
           backgroundColor: Colors.orange,
         ),
       );
@@ -945,7 +945,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
                             setDialogState(() => _modelCtrl.text = selected);
                           }
                         },
-                        child: const Text('Выбрать'),
+                        child: Text(l10n.select),
                       ),
                     ),
                   ),
@@ -1151,7 +1151,7 @@ class _LlmProfilesTabState extends ConsumerState<_LlmProfilesTab> {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, currentModel),
-                child: const Text('Готово'),
+                child: Text(l10n.done),
               ),
             ],
           );

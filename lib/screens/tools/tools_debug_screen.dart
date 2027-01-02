@@ -311,7 +311,7 @@ class _ToolCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  data.tool.displayName,
+                  data.tool.displayName(l10n),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 if (data.isDangerous) ...[

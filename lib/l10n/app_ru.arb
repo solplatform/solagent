@@ -1391,5 +1391,322 @@
   "appUpdateSkip": "Пропустить эту версию",
   "@appUpdateSkip": {
     "description": "Кнопка пропустить версию"
-  }
+  },
+
+  "toolRunCommand": "Команда на сервере",
+  "@toolRunCommand": {
+    "description": "Отображаемое название для run_command"
+  },
+  "toolReadFile": "Прочитать файл",
+  "@toolReadFile": {
+    "description": "Отображаемое название для read_file"
+  },
+  "toolWriteFile": "Записать файл",
+  "@toolWriteFile": {
+    "description": "Отображаемое название для write_file"
+  },
+  "toolSystemctlStatus": "Статус сервиса",
+  "@toolSystemctlStatus": {
+    "description": "Отображаемое название для systemctl_status"
+  },
+  "toolSystemctlRestart": "Перезапустить сервис",
+  "@toolSystemctlRestart": {
+    "description": "Отображаемое название для systemctl_restart"
+  },
+  "toolGetLogs": "Логи сервиса",
+  "@toolGetLogs": {
+    "description": "Отображаемое название для get_logs"
+  },
+  "toolCheckPorts": "Проверить порты",
+  "@toolCheckPorts": {
+    "description": "Отображаемое название для check_ports"
+  },
+  "toolValidateConfig": "Проверить конфиг",
+  "@toolValidateConfig": {
+    "description": "Отображаемое название для validate_config"
+  },
+  "toolRetrieveKnowledge": "База знаний (RAG)",
+  "@toolRetrieveKnowledge": {
+    "description": "Отображаемое название для retrieve_knowledge"
+  },
+  "toolRequestUserInput": "Запросить параметр у пользователя",
+  "@toolRequestUserInput": {
+    "description": "Отображаемое название для request_user_input"
+  },
+
+  "sshAuthFailed": "Неверный пароль. Проверьте настройки сервера.",
+  "@sshAuthFailed": {
+    "description": "Ошибка аутентификации по паролю"
+  },
+  "sshHostnameResolveFailed": "Не удалось разрешить hostname: {host}. Проверьте подключение к интернету.",
+  "@sshHostnameResolveFailed": {
+    "description": "Ошибка разрешения hostname",
+    "placeholders": {"host": {"type": "String"}}
+  },
+  "sshConnectionError": "Ошибка подключения: {error}",
+  "@sshConnectionError": {
+    "description": "Общая ошибка подключения",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "sshKeyParseFailed": "Не удалось распознать SSH-ключ",
+  "@sshKeyParseFailed": {
+    "description": "Ошибка парсинга SSH-ключа"
+  },
+  "sshAuthFailedUser": "Неверный SSH-ключ или имя пользователя. Проверьте настройки сервера.",
+  "@sshAuthFailedUser": {
+    "description": "Ошибка аутентификации по ключу/имени"
+  },
+
+  "installerRagCommandsLoadFailed": "Не удалось получить команды шага из RAG: {error}",
+  "@installerRagCommandsLoadFailed": {
+    "description": "Ошибка загрузки команд из RAG",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "installerRagCommandsNotFound": "В документации шага не найдены shell-команды (```bash).",
+  "@installerRagCommandsNotFound": {
+    "description": "Нет bash-команд в документации"
+  },
+  "installerStepCompletedSuccess": "Шаг {step}: {title} — выполнен успешно.",
+  "@installerStepCompletedSuccess": {
+    "description": "Шаг выполнен успешно",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerStepCompletedLlmFixed": "Шаг {step}: {title} — выполнен успешно (исправлено LLM).",
+  "@installerStepCompletedLlmFixed": {
+    "description": "Шаг выполнен после исправления LLM",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerUninstallCommandsLoadFailed": "Не удалось получить команды удаления шага из RAG: {error}",
+  "@installerUninstallCommandsLoadFailed": {
+    "description": "Ошибка загрузки команд удаления",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "installerUninstallCommandsNotFound": "В документации шага не найдены команды удаления (quickstart/uninstall).",
+  "@installerUninstallCommandsNotFound": {
+    "description": "Нет команд удаления в документации"
+  },
+  "installerUninstallRemoving": "Шаг {step}: {title} — удаление…",
+  "@installerUninstallRemoving": {
+    "description": "Удаление в процессе",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerUninstallRemoved": "Шаг {step}: {title} — удалён.",
+  "@installerUninstallRemoved": {
+    "description": "Удаление выполнено",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerUninstallError": "Шаг {step}: ошибка удаления — {output}",
+  "@installerUninstallError": {
+    "description": "Ошибка удаления",
+    "placeholders": {"step": {}, "output": {}}
+  },
+  "installerVerifyGoalNotAchievable": "Шаг {step} «{title}»: проверка цели невыполнима — {describe}. Установка не запускалась, LLM не вызывался.",
+  "@installerVerifyGoalNotAchievable": {
+    "description": "Ошибка проверки цели",
+    "placeholders": {"step": {}, "title": {}, "describe": {}}
+  },
+  "installerVerifyGoalFailed": "Шаг {step} «{title}»: команды выполнены, но проверка цели не прошла — {describe}.",
+  "@installerVerifyGoalFailed": {
+    "description": "Цель не достигнута после команд",
+    "placeholders": {"step": {}, "title": {}, "describe": {}}
+  },
+  "installerPrecheckPassed": "Шаг {step}: {title} — проверка цели пройдена, шаг уже выполнен.",
+  "@installerPrecheckPassed": {
+    "description": "Проверка пройдена после повтора",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerPrecheckAlreadyInstalled": "Шаг {step}: {title} — уже установлено, пропущено.",
+  "@installerPrecheckAlreadyInstalled": {
+    "description": "Уже установлено",
+    "placeholders": {"step": {}, "title": {}}
+  },
+  "installerPrecheckNotAchievable": "Шаг {step} «{title}»: проверка невыполнима — {describe}. Установка не запускалась, LLM не вызывался.",
+  "@installerPrecheckNotAchievable": {
+    "description": "Ошибка предпроверки",
+    "placeholders": {"step": {}, "title": {}, "describe": {}}
+  },
+  "installerCommandCancelled": "Шаг {step}: выполнение команды отменено пользователем.",
+  "@installerCommandCancelled": {
+    "description": "Пользователь отменил выполнение",
+    "placeholders": {"step": {}}
+  },
+  "installerLlmFixLimitExceeded": "LLM fix: исчерпан лимит 20 попыток исправления. Последняя ошибка: {output}. Исправьте вручную или нажмите «Повтор».",
+  "@installerLlmFixLimitExceeded": {
+    "description": "Лимит попыток LLM fix исчерпан",
+    "placeholders": {"output": {}}
+  },
+  "installerStepRagLoadFailed": "Не удалось получить команды шага из RAG: {error}",
+  "@installerStepRagLoadFailed": {
+    "description": "Ошибка загрузки команд RAG при повторе",
+    "placeholders": {"error": {"type": "String"}}
+  },
+
+  "publicKeyDialogTitle": "Публичный ключ",
+  "@publicKeyDialogTitle": {
+    "description": "Заголовок диалога публичного ключа в экране добавления сервера"
+  },
+  "publicKeyDialogHint": "Добавьте эту строку в ~/.ssh/authorized_keys на сервере (если нет пароля для bootstrap).",
+  "@publicKeyDialogHint": {
+    "description": "Подсказка в диалоге публичного ключа"
+  },
+
+  "domainCannotBeDeleted": "Этот домен нельзя удалить",
+  "@domainCannotBeDeleted": {
+    "description": "SnackBar при попытке удалить защищённый домен"
+  },
+  "select": "Выбрать",
+  "@select": {
+    "description": "Метка кнопки выбора"
+  },
+  "done": "Готово",
+  "@done": {
+    "description": "Метка кнопки готово"
+  },
+
+  "uninstallStepConfirmTitle": "Удалить шаг {step}?",
+  "@uninstallStepConfirmTitle": {
+    "description": "Заголовок диалога подтверждения удаления шага",
+    "placeholders": {"step": {}}
+  },
+  "uninstallStepConfirmMessage": "Будут выполнены команды удаления для «{title}». Настройки и данные шага будут удалены.",
+  "@uninstallStepConfirmMessage": {
+    "description": "Текст диалога подтверждения удаления шага",
+    "placeholders": {"title": {}}
+  },
+  "resetInstallConfirmTitle": "Сбросить установку?",
+  "@resetInstallConfirmTitle": {
+    "description": "Заголовок диалога подтверждения сброса установки"
+  },
+  "resetInstallConfirmMessage": "Текущее состояние шагов и введённые параметры будут сброшены.",
+  "@resetInstallConfirmMessage": {
+    "description": "Текст диалога подтверждения сброса установки"
+  },
+  "resetInstallButton": "Сбросить",
+  "@resetInstallButton": {
+    "description": "Метка кнопки сброса установки"
+  },
+  "installerLoadingPlan": "Загрузка плана установки из RAG…",
+  "@installerLoadingPlan": {
+    "description": "Текст индикатора загрузки плана установщика"
+  },
+  "installerLoadErrorFallback": "Не удалось загрузить план установки",
+  "@installerLoadErrorFallback": {
+    "description": "Фоллбэк-сообщение об ошибке если у установщика нет конкретного loadError"
+  },
+  "environmentCheckTitle": "Проверка окружения",
+  "@environmentCheckTitle": {
+    "description": "Заголовок раскрывающегося блока проверки окружения"
+  },
+
+  "installerRetryButton": "Повторить",
+  "@installerRetryButton": {
+    "description": "Кнопка повтора в баннере подключения установщика"
+  },
+
+  "installerParamDialogCancel": "Отмена",
+  "@installerParamDialogCancel": {
+    "description": "Кнопка отмены в диалоге параметров установщика"
+  },
+
+  "paramNotSet": "Параметр <$name> не задан",
+  "@paramNotSet": {
+    "description": "Ошибка когда обязательный параметр не задан",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "paramServerModeInvalid": "Параметр <server-mode> должен быть vps или nat; получено: $value",
+  "@paramServerModeInvalid": {
+    "description": "Ошибка при невалидном значении server-mode",
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "paramAddressInvalid": "Параметр <$name> должен быть: $expected; получено: $value",
+  "@paramAddressInvalid": {
+    "description": "Ошибка при невалидном адресном параметре",
+    "placeholders": {"name": {"type": "String"}, "expected": {"type": "String"}, "value": {"type": "String"}}
+  },
+  "paramPublicIpHint": "IPv4 или домен (например, sip.solplatform.pro)",
+  "@paramPublicIpHint": {
+    "description": "Подсказка формата для параметра public-ip"
+  },
+  "paramPrivateIpHint": "IPv4-адрес (например, 153.51.182.155)",
+  "@paramPrivateIpHint": {
+    "description": "Подсказка формата для параметра private-ip"
+  },
+
+  "modelsUnexpectedFormat": "Неожиданный формат ответа от провайдера",
+  "@modelsUnexpectedFormat": {
+    "description": "Ошибка при неожиданном формате ответа от эндпоинта моделей"
+  },
+  "modelsAccessDenied": "Доступ запрещён для $endpoint. Проверьте API-ключ.",
+  "@modelsAccessDenied": {
+    "description": "Ошибка 401/403 с эндпоинта моделей",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsEndpointNotFound": "Эндпоинт моделей не найден на $endpoint",
+  "@modelsEndpointNotFound": {
+    "description": "Ошибка 404 с эндпоинта моделей",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsTooManyRequests": "Слишком много запросов к $endpoint. Попробуйте позже.",
+  "@modelsTooManyRequests": {
+    "description": "Ошибка 429 с эндпоинта моделей",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsConnectionFailed": "Не удалось подключиться к $endpoint. Проверьте интернет-соединение.",
+  "@modelsConnectionFailed": {
+    "description": "Ошибка подключения с эндпоинта моделей",
+    "placeholders": {"endpoint": {"type": "String"}}
+  },
+  "modelsRequestError": "Ошибка при запросе моделей с $endpoint: $error",
+  "@modelsRequestError": {
+    "description": "Общая ошибка с эндпоинта моделей",
+    "placeholders": {"endpoint": {"type": "String"}, "error": {"type": "String"}}
+  },
+
+  "terminalPasteResult": "Вставлено: {text}",
+  "@terminalPasteResult": {
+    "description": "SnackBar после вставки текста в терминале",
+    "placeholders": {"text": {"type": "String"}}
+  },
+
+  "serversGenericError": "Ошибка: $error",
+  "@serversGenericError": {
+    "description": "Общая ошибка snackbar на экране серверов",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "serverPublicKeyMenuItem": "Публичный ключ",
+  "@serverPublicKeyMenuItem": {
+    "description": "Пункт меню для показа публичного ключа в контекстном меню сервера"
+  },
+
+  "bannerConnecting": "Подключение к серверу…",
+  "@bannerConnecting": {
+    "description": "Статус подключения в баннере"
+  },
+  "bannerConnectionError": "Ошибка подключения: {error}",
+  "@bannerConnectionError": {
+    "description": "Ошибка подключения в баннере",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "bannerDisconnected": "Нет подключения к серверу",
+
+  "paramRequiredTitle": "Требуется параметр: {field}",
+  "@paramRequiredTitle": {
+    "description": "Заголовок диалога ввода параметра",
+    "placeholders": {"field": {"type": "String"}}
+  },
+  "orEnterAnswer": "Или введите свой ответ:",
+  "@orEnterAnswer": {
+    "description": "Метка для ввода своего ответа"
+  },
+  "customAnswerHint": "Свой ответ...",
+  "@customAnswerHint": {
+    "description": "Подсказка для поля своего ответа"
+  },
+  "passwordHint": "Пароль (без одинарных кавычек)",
+
+  "installerStepPending": "Ожидает",
+  "@installerStepPending": {
+    "description": "Метка статуса ожидающего шага"
+  },
+  "installerStepRunning": "Выполняется…"
 }

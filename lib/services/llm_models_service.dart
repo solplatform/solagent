@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/widgets.dart' show BuildContext;
 
 import '../../features/settings/settings_provider.dart';
+import '../../l10n/app_localizations.dart';
 import 'gigachat_auth_service.dart';
 
 /// Сервис для загрузки списка моделей из API различных LLM-провайдеров.
@@ -12,6 +14,24 @@ import 'gigachat_auth_service.dart';
 /// Использует preset.baseUrl + preset.modelsEndpoint — без хардкода.
 /// OAuth GigaChat — через GigachatAuthService (единый источник).
 class LlmModelsService {
+  // Static context for localization lookup without BuildContext
+  static BuildContext? _localizationContext;
+
+  /// Set the localization context for static localization lookup.
+  static void setLocalizationContext(BuildContext context) {
+    _localizationContext = context;
+  }
+
+  static AppLocalizations get _l10n {
+    final ctx = _localizationContext;
+    assert(
+      ctx != null,
+      'LlmModelsService.setLocalizationContext() must be called before '
+      'using any LlmModelsService methods.',
+    );
+    return AppLocalizations.of(ctx!);
+  }
+
   /// Загрузить список ID моделей из API провайдера.
   ///
   /// Параметры:
@@ -95,7 +115,7 @@ class LlmModelsService {
 
   static List<String> _parseModelsResponse(dynamic data) {
     if (data is! Map<String, dynamic> || data['data'] is! List) {
-      throw Exception('Неожиданный формат ответа от провайдера');
+      throw Exception(_l10n.modelsUnexpectedFormat);
     }
 
     final list = data['data'] as List;
@@ -112,21 +132,18 @@ class LlmModelsService {
     switch (code) {
       case 401:
       case 403:
-        throw Exception('Доступ запрещён для $endpoint. Проверьте API-ключ.');
+        throw Exception(_l10n.modelsAccessDenied(endpoint));
       case 404:
-        throw Exception('Эндпоинт моделей не найден на $endpoint');
+        throw Exception(_l10n.modelsEndpointNotFound(endpoint));
       case 429:
-        throw Exception('Слишком много запросов к $endpoint. Попробуйте позже.');
+        throw Exception(_l10n.modelsTooManyRequests(endpoint));
       default:
         if (e.type == DioExceptionType.connectionError ||
             e.type == DioExceptionType.connectionTimeout ||
             e.type == DioExceptionType.receiveTimeout) {
-          throw Exception(
-            'Не удалось подключиться к $endpoint. '
-            'Проверьте интернет-соединение.',
-          );
+          throw Exception(_l10n.modelsConnectionFailed(endpoint));
         }
-        throw Exception('Ошибка при запросе моделей с $endpoint: ${e.message ?? e.type}');
+        throw Exception(_l10n.modelsRequestError(endpoint, e.message ?? e.type.toString()));
     }
   }
 

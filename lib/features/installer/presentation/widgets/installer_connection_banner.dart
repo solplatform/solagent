@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain_ops/connection/server_connection_controller.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../ssh/ssh_client_service.dart';
 
 /// Баннер состояния SSH-подключения на экране установки.
@@ -16,6 +17,7 @@ class InstallerConnectionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final state = connection.state;
 
@@ -24,15 +26,15 @@ class InstallerConnectionBanner extends StatelessWidget {
     Color color;
     switch (state) {
       case SshConnectionState.connecting:
-        text = 'Подключение к серверу…';
+        text = l10n.bannerConnecting;
         icon = Icons.sync;
         color = Colors.orange;
       case SshConnectionState.error:
-        text = 'Ошибка подключения: ${connection.error ?? 'неизвестно'}';
+        text = l10n.bannerConnectionError(connection.error ?? 'unknown');
         icon = Icons.error_outline;
         color = theme.colorScheme.error;
       case SshConnectionState.disconnected:
-        text = 'Нет подключения к серверу';
+        text = l10n.bannerDisconnected;
         icon = Icons.link_off;
         color = theme.colorScheme.onSurfaceVariant;
       case SshConnectionState.connected:
@@ -56,7 +58,7 @@ class InstallerConnectionBanner extends StatelessWidget {
             if (state != SshConnectionState.connecting)
               TextButton(
                 onPressed: onRetry,
-                child: const Text('Повторить'),
+                child: Text(l10n.installerRetryButton),
               ),
           ],
         ),

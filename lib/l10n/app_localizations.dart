@@ -2014,6 +2014,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skip this version'**
   String get appUpdateSkip;
+
+  /// Display name for run_command tool
+  ///
+  /// In en, this message translates to:
+  /// **'Command on server'**
+  String get toolRunCommand;
+
+  /// Display name for read_file tool
+  ///
+  /// In en, this message translates to:
+  /// **'Read file'**
+  String get toolReadFile;
+
+  /// Display name for write_file tool
+  ///
+  /// In en, this message translates to:
+  /// **'Write file'**
+  String get toolWriteFile;
+
+  /// Display name for systemctl_status tool
+  ///
+  /// In en, this message translates to:
+  /// **'Service status'**
+  String get toolSystemctlStatus;
+
+  /// Display name for systemctl_restart tool
+  ///
+  /// In en, this message translates to:
+  /// **'Restart service'**
+  String get toolSystemctlRestart;
+
+  /// Display name for get_logs tool
+  ///
+  /// In en, this message translates to:
+  /// **'Service logs'**
+  String get toolGetLogs;
+
+  /// Display name for check_ports tool
+  ///
+  /// In en, this message translates to:
+  /// **'Check ports'**
+  String get toolCheckPorts;
+
+  /// Display name for validate_config tool
+  ///
+  /// In en, this message translates to:
+  /// **'Check config'**
+  String get toolValidateConfig;
+
+  /// Display name for retrieve_knowledge tool
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge base (RAG)'**
+  String get toolRetrieveKnowledge;
+
+  /// Display name for request_user_input tool
+  ///
+  /// In en, this message translates to:
+  /// **'Request parameter from user'**
+  String get toolRequestUserInput;
+
+  /// SSH password authentication failed
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password. Check server settings.'**
+  String get sshAuthFailed;
+
+  /// SSH hostname resolution failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not resolve hostname: {host}. Check internet connection.'**
+  String sshHostnameResolveFailed(String host);
+
+  /// Generic SSH connection error
+  ///
+  /// In en, this message translates to:
+  /// **'Connection error: {error}'**
+  String sshConnectionError(String error);
+
+  /// SSH private key parsing failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not parse SSH key'**
+  String get sshKeyParseFailed;
+
+  /// SSH key/user authentication failed
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong SSH key or username. Check server settings.'**
+  String get sshAuthFailedUser;
+
+  /// RAG command loading error
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get step commands from RAG: {error}'**
+  String installerRagCommandsLoadFailed(String error);
+
+  /// No bash commands in step docs
+  ///
+  /// In en, this message translates to:
+  /// **'No shell commands found in step documentation (```bash).'**
+  String get installerRagCommandsNotFound;
+
+  /// Step completed notice
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — completed successfully.'**
+  String installerStepCompletedSuccess(Object step, Object title);
+
+  /// Step completed after LLM fix notice
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — completed successfully (fixed by LLM).'**
+  String installerStepCompletedLlmFixed(Object step, Object title);
+
+  /// Uninstall command loading error
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get uninstall commands for step from RAG: {error}'**
+  String installerUninstallCommandsLoadFailed(String error);
+
+  /// No uninstall commands in step docs
+  ///
+  /// In en, this message translates to:
+  /// **'No uninstall commands found in step documentation (quickstart/uninstall).'**
+  String get installerUninstallCommandsNotFound;
+
+  /// Uninstall in progress notice
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — removing…'**
+  String installerUninstallRemoving(Object step, Object title);
+
+  /// Uninstall success notice
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — removed.'**
+  String installerUninstallRemoved(Object step, Object title);
+
+  /// Uninstall error notice
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: uninstall error — {output}'**
+  String installerUninstallError(Object step, Object output);
+
+  /// Verification CheckError
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} «{title}»: goal check not achievable — {describe}. Installation not started, LLM not called.'**
+  String installerVerifyGoalNotAchievable(Object step, Object title, Object describe);
+
+  /// Goal not achieved after commands
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} «{title}»: commands executed, but goal check failed — {describe}.'**
+  String installerVerifyGoalFailed(Object step, Object title, Object describe);
+
+  /// Precheck passed after retry
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — goal check passed, step already completed.'**
+  String installerPrecheckPassed(Object step, Object title);
+
+  /// Precheck already installed
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {title} — already installed, skipped.'**
+  String installerPrecheckAlreadyInstalled(Object step, Object title);
+
+  /// Precheck CheckError
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} «{title}»: check not achievable — {describe}. Installation not started, LLM not called.'**
+  String installerPrecheckNotAchievable(Object step, Object title, Object describe);
+
+  /// User cancelled command execution
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: command execution cancelled by user.'**
+  String installerCommandCancelled(Object step);
+
+  /// LLM fix retry limit reached
+  ///
+  /// In en, this message translates to:
+  /// **'LLM fix: limit of \$kMaxLlmFixAttempts fix attempts exceeded. Last error: {output}. Fix manually or tap «Retry».'**
+  String installerLlmFixLimitExceeded(Object output);
+
+  /// RAG command loading error during retry
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get step commands from RAG: {error}'**
+  String installerStepRagLoadFailed(String error);
+
+  /// Title of the public key dialog in add server screen
+  ///
+  /// In en, this message translates to:
+  /// **'Public key'**
+  String get publicKeyDialogTitle;
+
+  /// Hint text in the public key dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Add this line to ~/.ssh/authorized_keys on the server (if there\'s no bootstrap password).'**
+  String get publicKeyDialogHint;
+
+  /// SnackBar when trying to delete a protected domain
+  ///
+  /// In en, this message translates to:
+  /// **'This domain cannot be deleted'**
+  String get domainCannotBeDeleted;
+
+  /// Select button label
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get select;
+
+  /// Done button label
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// Uninstall step confirmation dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete step {step}?'**
+  String uninstallStepConfirmTitle(Object step);
+
+  /// Uninstall step confirmation dialog message
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall commands will be executed for \"{title}\". Step settings and data will be removed.'**
+  String uninstallStepConfirmMessage(Object title);
+
+  /// Reset installation confirmation dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Reset installation?'**
+  String get resetInstallConfirmTitle;
+
+  /// Reset installation confirmation dialog message
+  ///
+  /// In en, this message translates to:
+  /// **'Current step state and entered parameters will be reset.'**
+  String get resetInstallConfirmMessage;
+
+  /// Reset installation confirmation dialog button label
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get resetInstallButton;
+
+  /// Loading indicator text while loading installer plan
+  ///
+  /// In en, this message translates to:
+  /// **'Loading installation plan from RAG…'**
+  String get installerLoadingPlan;
+
+  /// Fallback error message when installer has no specific loadError
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load installation plan'**
+  String get installerLoadErrorFallback;
+
+  /// Title of the environment check expansion tile
+  ///
+  /// In en, this message translates to:
+  /// **'Environment check'**
+  String get environmentCheckTitle;
+
+  /// Retry button in installer connection banner
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get installerRetryButton;
+
+  /// Cancel button in installer parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get installerParamDialogCancel;
+
+  /// Error when a required parameter is not set
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter <\$name> not set'**
+  String paramNotSet(String name);
+
+  /// Error when server-mode parameter has invalid value
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter <server-mode> must be vps or nat; got: \$value'**
+  String paramServerModeInvalid(String value);
+
+  /// Error when address parameter has invalid value
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter <\$name> must be: \$expected; got: \$value'**
+  String paramAddressInvalid(String name, String expected, String value);
+
+  /// Expected format hint for public-ip parameter
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 or domain (e.g. sip.solplatform.pro)'**
+  String get paramPublicIpHint;
+
+  /// Expected format hint for private-ip parameter
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 address (e.g. 153.51.182.155)'**
+  String get paramPrivateIpHint;
+
+  /// Error when models endpoint returns unexpected format
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected response format from provider'**
+  String get modelsUnexpectedFormat;
+
+  /// 401/403 error from models endpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied for \$endpoint. Check API key.'**
+  String modelsAccessDenied(String endpoint);
+
+  /// 404 error from models endpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Models endpoint not found at \$endpoint'**
+  String modelsEndpointNotFound(String endpoint);
+
+  /// 429 error from models endpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests to \$endpoint. Try again later.'**
+  String modelsTooManyRequests(String endpoint);
+
+  /// Connection error from models endpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to \$endpoint. Check internet connection.'**
+  String modelsConnectionFailed(String endpoint);
+
+  /// Generic error from models endpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Error requesting models from \$endpoint: \$error'**
+  String modelsRequestError(String endpoint, String error);
+
+  /// SnackBar message after pasting text in terminal
+  ///
+  /// In en, this message translates to:
+  /// **'Pasted: {text}'**
+  String terminalPasteResult(String text);
+
+  /// Generic error snackbar in servers screen
+  ///
+  /// In en, this message translates to:
+  /// **'Error: \$error'**
+  String serversGenericError(String error);
+
+  /// Menu item to show public key in server context menu
+  ///
+  /// In en, this message translates to:
+  /// **'Public key'**
+  String get serverPublicKeyMenuItem;
+
+  /// Connection banner connecting state
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to server…'**
+  String get bannerConnecting;
+
+  /// Connection banner error state
+  ///
+  /// In en, this message translates to:
+  /// **'Connection error: {error}'**
+  String bannerConnectionError(String error);
+
+  /// No description provided for @bannerDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected to server'**
+  String get bannerDisconnected;
+
+  /// Title for the user input dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter required: {field}'**
+  String paramRequiredTitle(String field);
+
+  /// Label for custom answer input
+  ///
+  /// In en, this message translates to:
+  /// **'Or enter your answer:'**
+  String get orEnterAnswer;
+
+  /// Hint for custom answer text field
+  ///
+  /// In en, this message translates to:
+  /// **'Custom answer...'**
+  String get customAnswerHint;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Password (no single quotes)'**
+  String get passwordHint;
+
+  /// Status label for pending step
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get installerStepPending;
+
+  /// No description provided for @installerStepRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running...'**
+  String get installerStepRunning;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
