@@ -1366,4 +1366,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get installerParamPrivateIpInvalid => 'IPv4 address required, e.g. 153.51.182.155';
+
+  @override
+  String installerDialogTitle(String domainName) {
+    return 'Install: $domainName';
+  }
+
+  @override
+  String get installerDomainOnly => 'Install domain';
+
+  @override
+  String get installerResetTooltip => 'Reset installation';
+
+  @override
+  String installerEnvironmentUpdated(String stamp) {
+    return 'updated $stamp';
+  }
+
+  @override
+  String installerNoticesTitle(int count) {
+    return 'Help & messages ($count)';
+  }
+
+  @override
+  String installerCommandsLabel(int count) {
+    return 'Commands ($count)';
+  }
+
+  @override
+  String installerOutputLines(int count) {
+    return '($count lines)';
+  }
+
+  @override
+  String installerParamLabel(String name) {
+    return 'Parameter <$name>';
+  }
 }

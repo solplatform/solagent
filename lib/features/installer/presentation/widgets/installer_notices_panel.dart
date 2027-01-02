@@ -36,7 +36,7 @@ class InstallerNoticesPanel extends StatelessWidget {
       initiallyExpanded: true,
       tilePadding: EdgeInsets.zero,
       title: Text(
-        'Справка и сообщения (${notices.length})',
+        l10n.installerNoticesTitle(notices.length),
         style: theme.textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w600,
         ),

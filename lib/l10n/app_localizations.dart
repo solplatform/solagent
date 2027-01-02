@@ -2572,6 +2572,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'IPv4 address required, e.g. 153.51.182.155'**
   String get installerParamPrivateIpInvalid;
+
+  /// Install screen title with domain name
+  ///
+  /// In en, this message translates to:
+  /// **'Install: {domainName}'**
+  String installerDialogTitle(String domainName);
+
+  /// Install screen title without domain name
+  ///
+  /// In en, this message translates to:
+  /// **'Install domain'**
+  String get installerDomainOnly;
+
+  /// Reset installation button tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Reset installation'**
+  String get installerResetTooltip;
+
+  /// Environment check updated label
+  ///
+  /// In en, this message translates to:
+  /// **'updated {stamp}'**
+  String installerEnvironmentUpdated(String stamp);
+
+  /// Notices panel title
+  ///
+  /// In en, this message translates to:
+  /// **'Help & messages ({count})'**
+  String installerNoticesTitle(int count);
+
+  /// Commands block label
+  ///
+  /// In en, this message translates to:
+  /// **'Commands ({count})'**
+  String installerCommandsLabel(int count);
+
+  /// Output lines counter
+  ///
+  /// In en, this message translates to:
+  /// **'({count} lines)'**
+  String installerOutputLines(int count);
+
+  /// Parameter label in dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter <{name}>'**
+  String installerParamLabel(String name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

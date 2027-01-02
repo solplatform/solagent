@@ -89,7 +89,7 @@ class _InstallerParameterDialogState
           Text(InstallerParameterCatalog.titleFor(request.name, l10n)),
           const SizedBox(height: 2),
           Text(
-            'Параметр <${request.name}>',
+            l10n.installerParamLabel(request.name),
             style: Theme.of(context).textTheme.labelSmall,
           ),
         ],

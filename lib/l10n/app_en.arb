@@ -1811,4 +1811,43 @@
   "@installerParamPrivateIpInvalid": {
     "description": "Invalid private IP error"
   }
+  ,
+  "installerDialogTitle": "Install: {domainName}",
+  "@installerDialogTitle": {
+    "description": "Install screen title with domain name",
+    "placeholders": {"domainName": {"type": "String"}}
+  },
+  "installerDomainOnly": "Install domain",
+  "@installerDomainOnly": {
+    "description": "Install screen title without domain name"
+  },
+  "installerResetTooltip": "Reset installation",
+  "@installerResetTooltip": {
+    "description": "Reset installation button tooltip"
+  },
+  "installerEnvironmentUpdated": "updated {stamp}",
+  "@installerEnvironmentUpdated": {
+    "description": "Environment check updated label",
+    "placeholders": {"stamp": {"type": "String"}}
+  },
+  "installerNoticesTitle": "Help & messages ({count})",
+  "@installerNoticesTitle": {
+    "description": "Notices panel title",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "installerCommandsLabel": "Commands ({count})",
+  "@installerCommandsLabel": {
+    "description": "Commands block label",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "installerOutputLines": "({count} lines)",
+  "@installerOutputLines": {
+    "description": "Output lines counter",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "installerParamLabel": "Parameter <{name}>",
+  "@installerParamLabel": {
+    "description": "Parameter label in dialog",
+    "placeholders": {"name": {"type": "String"}}
+  }
 }

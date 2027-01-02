@@ -1366,4 +1366,40 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get installerParamPrivateIpInvalid => 'Нужен IPv4-адрес вида 153.51.182.155';
+
+  @override
+  String installerDialogTitle(String domainName) {
+    return 'Установка: $domainName';
+  }
+
+  @override
+  String get installerDomainOnly => 'Установка домена';
+
+  @override
+  String get installerResetTooltip => 'Сбросить установку';
+
+  @override
+  String installerEnvironmentUpdated(String stamp) {
+    return 'обновлено $stamp';
+  }
+
+  @override
+  String installerNoticesTitle(int count) {
+    return 'Справка и сообщения ($count)';
+  }
+
+  @override
+  String installerCommandsLabel(int count) {
+    return 'Команды ($count)';
+  }
+
+  @override
+  String installerOutputLines(int count) {
+    return '($count строк)';
+  }
+
+  @override
+  String installerParamLabel(String name) {
+    return 'Параметр <$name>';
+  }
 }

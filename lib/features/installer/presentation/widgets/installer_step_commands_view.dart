@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
+
 /// Список shell-команд шага (с исходными плейсхолдерами).
 class InstallerStepCommandsView extends StatelessWidget {
   final List<String> commands;
@@ -10,6 +12,7 @@ class InstallerStepCommandsView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (commands.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -24,7 +27,7 @@ class InstallerStepCommandsView extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Text(
-              'Команды (${commands.length})',
+              l10n.installerCommandsLabel(commands.length),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,

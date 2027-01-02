@@ -1804,4 +1804,43 @@
   "@installerParamPrivateIpInvalid": {
     "description": "Ошибка невалидного приватного IP"
   }
+  ,
+  "installerDialogTitle": "Установка: {domainName}",
+  "@installerDialogTitle": {
+    "description": "Заголовок экрана установки домена",
+    "placeholders": {"domainName": {"type": "String"}}
+  },
+  "installerDomainOnly": "Установка домена",
+  "@installerDomainOnly": {
+    "description": "Заголовок экрана установки без имени домена"
+  },
+  "installerResetTooltip": "Сбросить установку",
+  "@installerResetTooltip": {
+    "description": "Tooltip кнопки сброса установки"
+  },
+  "installerEnvironmentUpdated": "обновлено {stamp}",
+  "@installerEnvironmentUpdated": {
+    "description": "Метка обновления проверки окружения",
+    "placeholders": {"stamp": {"type": "String"}}
+  },
+  "installerNoticesTitle": "Справка и сообщения ({count})",
+  "@installerNoticesTitle": {
+    "description": "Заголовок панели сообщений",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "installerCommandsLabel": "Команды ({count})",
+  "@installerCommandsLabel": {
+    "description": "Метка блока команд",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "installerOutputLines": "({count} строк)",
+  "@installerOutputLines": {
+    "description": "Счётчик строк вывода",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "installerParamLabel": "Параметр <{name}>",
+  "@installerParamLabel": {
+    "description": "Метка параметра в диалоге",
+    "placeholders": {"name": {"type": "String"}}
+  }
 }

@@ -103,7 +103,7 @@ class _InstallerStepOutputViewState extends State<InstallerStepOutputView> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '(${lines.length} строк)',
+                  l10n.installerOutputLines(lines.length),
                   style: TextStyle(
                     fontSize: 10,
                     color: theme.colorScheme.onSurfaceVariant,

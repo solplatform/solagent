@@ -214,15 +214,18 @@ class _InstallerScreenState extends ConsumerState<InstallerScreen> {
       listenable: Listenable.merge([_connection, _installer]),
       builder: (context, _) {
         final theme = Theme.of(context);
+        final l10n = AppLocalizations.of(context);
         final domain = _installer.domain;
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              domain == null ? 'Установка домена' : 'Установка: ${domain.name}',
+              domain == null
+                  ? l10n.installerDomainOnly
+                  : l10n.installerDialogTitle(domain.name),
             ),
             actions: [
               IconButton(
-                tooltip: 'Сбросить установку',
+                tooltip: l10n.installerResetTooltip,
                 onPressed: _installer.plan == null || _installer.isExecuting
                     ? null
                     : _confirmRestart,
@@ -341,7 +344,7 @@ class _EnvironmentFactsCard extends StatelessWidget {
         leading: const Icon(Icons.fact_check_outlined),
         title: Text(l10n.environmentCheckTitle),
         subtitle: Text(
-          'обновлено $stamp',
+          l10n.installerEnvironmentUpdated(stamp),
           style: theme.textTheme.bodySmall,
         ),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
