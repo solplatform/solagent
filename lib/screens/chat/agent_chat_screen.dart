@@ -34,6 +34,7 @@ import '../../services/attachment/attachment_factory.dart';
 import '../../tools/agent_event.dart';
 import '../../tools/agent_provider.dart';
 import '../../features/chat/rag_status_provider.dart';
+import '../../widgets/formatted_message_widget.dart';
 
 class AgentChatScreen extends ConsumerStatefulWidget {
   final ServerProfile profile;
@@ -312,6 +313,35 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
       role: ChatMessageRole.assistant,
       type: ChatMessageType.hitlCancelled,
     );
+  }
+
+  /// Кнопка "Execute" в informational-ответе: предлагаем пользователю
+  /// сказать "выполни" чтобы запустить команды.
+  void _promptExecuteFromAnswer(String answerContent) {
+    final l10n = AppLocalizations.of(context);
+    showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.executeCommandsTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+        content: Text(l10n.executeCommandsHint),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('cancel'),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop('execute'),
+            child: Text(l10n.execute),
+          ),
+        ],
+      ),
+    ).then((result) {
+      if (result == 'execute' && mounted) {
+        // Отправляем сообщение "выполни" — LLM переключится в режим action
+        _processQuestion(l10n.executePrompt);
+      }
+    });
   }
 
   Future<bool> _handleUnknownHostKey(String fingerprintSha256) async {
@@ -1313,11 +1343,16 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> {
                 ]),
               ),
             ])
-            // Final answer — метка
+            // Final answer — метка + форматированный контент
             else if (msg.type == ChatMessageType.finalAnswer) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l10n.agentFinalAnswerLabel, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              SelectableText(msg.content, style: TextStyle(color: fg, fontSize: 15, height: 1.4)),
+              FormattedMessageWidget(
+                content: msg.content,
+                textColor: fg,
+                showExecuteButton: true,
+                onExecute: () => _promptExecuteFromAnswer(msg.content),
+              ),
             ])
             // Ошибка — иконка
             else if (msg.type == ChatMessageType.error) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

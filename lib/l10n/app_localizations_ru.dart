@@ -1293,4 +1293,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get installerStepRunning => 'Выполняется…';
+
+  @override
+  String get executeCommandsTitle => 'Выполнить команды';
+
+  @override
+  String get executeCommandsHint => 'Хотите выполнить эти команды на сервере? Для этого отправьте сообщение «выполни».';
+
+  @override
+  String get execute => 'Выполнить';
+
+  @override
+  String get executePrompt => 'Выполни';
 }
