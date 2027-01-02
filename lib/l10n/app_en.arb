@@ -1716,4 +1716,99 @@
     "description": "Status label for pending step"
   },
   "installerStepRunning": "Running..."
+  ,
+  "installerParamDomainTitle": "Server Domain",
+  "@installerParamDomainTitle": {
+    "description": "Title for domain parameter dialog"
+  },
+  "installerParamDomainPrompt": "Identity domain for the server (e.g., sip.solplatform.pro) — a TLS certificate is issued for it and the exchange is configured.",
+  "@installerParamDomainPrompt": {
+    "description": "Description for domain parameter"
+  },
+  "installerParamServerModeTitle": "Server Mode (VPS / NAT)",
+  "@installerParamServerModeTitle": {
+    "description": "Title for server-mode parameter dialog"
+  },
+  "installerParamServerModePrompt": "Select server mode: regular VPS with public IP (TURN external-ip=public IP) or server behind NAT (TURN external-ip=public IP/private IP).",
+  "@installerParamServerModePrompt": {
+    "description": "Description for server-mode parameter"
+  },
+  "installerParamPublicIpTitle": "Public Address (IPv4 or domain)",
+  "@installerParamPublicIpTitle": {
+    "description": "Title for public-ip parameter dialog"
+  },
+  "installerParamPublicIpPrompt": "Public server address: IPv4 or domain (e.g., sip.solplatform.pro). Domain is needed for SSL/TLS certificate.",
+  "@installerParamPublicIpPrompt": {
+    "description": "Description for public-ip parameter"
+  },
+  "installerParamPrivateIpTitle": "Private IPv4 (NAT)",
+  "@installerParamPrivateIpTitle": {
+    "description": "Title for private-ip parameter dialog"
+  },
+  "installerParamPrivateIpPrompt": "Private IPv4 of the server in the local network/NAT (e.g., 10.130.0.10).",
+  "@installerParamPrivateIpPrompt": {
+    "description": "Description for private-ip parameter"
+  },
+  "installerParamAppPasswordTitle": "MySQL password for xmobile_sip",
+  "@installerParamAppPasswordTitle": {
+    "description": "Title for app-password parameter dialog"
+  },
+  "installerParamAppPasswordPrompt": "Choose a password for the MySQL user xmobile_sip (Admin/application).",
+  "@installerParamAppPasswordPrompt": {
+    "description": "Description for app-password parameter"
+  },
+  "installerParamFlexisipPasswordTitle": "MySQL password (Flexisip / xmobile-admin)",
+  "@installerParamFlexisipPasswordTitle": {
+    "description": "Title for flexisip-password parameter dialog"
+  },
+  "installerParamFlexisipPasswordPrompt": "Choose a password for MySQL users (xmobile_sip and flexisip) — needed by Flexisip and DSN xmobile-admin.",
+  "@installerParamFlexisipPasswordPrompt": {
+    "description": "Description for flexisip-password parameter"
+  },
+  "installerParamAdminPasswordTitle": "xmobile-admin administrator password",
+  "@installerParamAdminPasswordTitle": {
+    "description": "Title for admin-password parameter dialog"
+  },
+  "installerParamAdminPasswordPrompt": "Choose a password for the xmobile-admin administrator (login: admin) — also used to log in to the SolSIP client.",
+  "@installerParamAdminPasswordPrompt": {
+    "description": "Description for admin-password parameter"
+  },
+  "installerParamAdminUrlTitle": "xmobile-admin URL",
+  "@installerParamAdminUrlTitle": {
+    "description": "Title for admin-url parameter dialog"
+  },
+  "installerParamAdminUrlPrompt": "xmobile-admin URL (e.g., https://<domain>:8092).",
+  "@installerParamAdminUrlPrompt": {
+    "description": "Description for admin-url parameter"
+  },
+  "installerParamUnknownTitle": "Parameter {name}",
+  "@installerParamUnknownTitle": {
+    "description": "Title for unknown parameter",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "installerParamUnknownPrompt": "Value for parameter <{name}>.",
+  "@installerParamUnknownPrompt": {
+    "description": "Description for unknown parameter",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "installerParamVpsChoice": "Regular VPS (public IP, no NAT)",
+  "@installerParamVpsChoice": {
+    "description": "VPS choice in server-mode dialog"
+  },
+  "installerParamNatChoice": "Behind NAT (private IP; TURN external-ip=public/private)",
+  "@installerParamNatChoice": {
+    "description": "NAT choice in server-mode dialog"
+  },
+  "installerParamEmptyValue": "Value cannot be empty",
+  "@installerParamEmptyValue": {
+    "description": "Empty value error"
+  },
+  "installerParamPublicIpInvalid": "Specify IPv4 or domain (e.g., sip.solplatform.pro)",
+  "@installerParamPublicIpInvalid": {
+    "description": "Invalid public IP error"
+  },
+  "installerParamPrivateIpInvalid": "IPv4 address required, e.g. 153.51.182.155",
+  "@installerParamPrivateIpInvalid": {
+    "description": "Invalid private IP error"
+  }
 }

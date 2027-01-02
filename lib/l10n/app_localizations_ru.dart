@@ -1293,4 +1293,77 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get installerStepRunning => 'Выполняется…';
+
+  @override
+  String get installerParamDomainTitle => 'Домен сервера';
+
+  @override
+  String get installerParamDomainPrompt => 'Identity-домен сервера (например, sip.solplatform.pro) — на него выпускается TLS-сертификат и настраивается обменник.';
+
+  @override
+  String get installerParamServerModeTitle => 'Режим сервера (VPS / NAT)';
+
+  @override
+  String get installerParamServerModePrompt => 'Выберите режим сервера: обычный VPS с публичным IP (TURN external-ip=публичный IP) или сервер за NAT (TURN external-ip=публичный IP/private IP).';
+
+  @override
+  String get installerParamPublicIpTitle => 'Публичный адрес (IPv4 или домен)';
+
+  @override
+  String get installerParamPublicIpPrompt => 'Публичный адрес сервера: IPv4 или домен (например, sip.solplatform.pro). Домен нужен для SSL/TLS-сертификата.';
+
+  @override
+  String get installerParamPrivateIpTitle => 'Приватный IPv4 (NAT)';
+
+  @override
+  String get installerParamPrivateIpPrompt => 'Приватный IPv4 сервера в локальной сети/NAT (например, 10.130.0.10).';
+
+  @override
+  String get installerParamAppPasswordTitle => 'Пароль MySQL xmobile_sip';
+
+  @override
+  String get installerParamAppPasswordPrompt => 'Придумайте пароль пользователя MySQL xmobile_sip (Admin/приложение).';
+
+  @override
+  String get installerParamFlexisipPasswordTitle => 'Пароль MySQL (Flexisip / xmobile-admin)';
+
+  @override
+  String get installerParamFlexisipPasswordPrompt => 'Придумайте пароль MySQL-пользователей (xmobile_sip и flexisip) — он нужен Flexisip и DSN xmobile-admin.';
+
+  @override
+  String get installerParamAdminPasswordTitle => 'Пароль администратора xmobile-admin';
+
+  @override
+  String get installerParamAdminPasswordPrompt => 'Придумайте пароль администратора xmobile-admin (логин admin) — он же используется для входа в клиент SolSIP.';
+
+  @override
+  String get installerParamAdminUrlTitle => 'URL xmobile-admin';
+
+  @override
+  String get installerParamAdminUrlPrompt => 'URL xmobile-admin (например, https://<domain>:8092).';
+
+  @override
+  String installerParamUnknownTitle(String name) {
+    return 'Параметр $name';
+  }
+
+  @override
+  String installerParamUnknownPrompt(String name) {
+    return 'Значение параметра <$name>.';
+  }
+
+  @override
+  String get installerParamVpsChoice => 'Обычный VPS (публичный IP, без NAT)';
+
+  @override
+  String get installerParamNatChoice => 'За NAT (private IP; TURN external-ip=public/private)';
+
+  @override
+  String get installerParamEmptyValue => 'Значение не может быть пустым';
+
+  @override
+  String get installerParamPublicIpInvalid => 'Укажите IPv4 или домен (например, sip.solplatform.pro)';
+
+  @override
+  String get installerParamPrivateIpInvalid => 'Нужен IPv4-адрес вида 153.51.182.155';
 }

@@ -1,11 +1,34 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sol_agent/features/installer/models/installer_parameter.dart';
 import 'package:sol_agent/features/installer/services/installer_parameter_service.dart';
+import 'package:sol_agent/l10n/app_localizations.dart';
 
 void main() {
   group('InstallerParameterService', () {
-    test('public-ip defaults to identity domain without second prompt',
-        () async {
+    testWidgets('public-ip defaults to identity domain without second prompt',
+        (tester) async {
+      // Create a MaterialApp to get a localization context
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (ctx) {
+              InstallerParameterService.setLocalizationContext(ctx);
+              return const Scaffold(body: Text('test'));
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       final requested = <String>[];
       final service = InstallerParameterService(
         requester: (request) async {
@@ -26,8 +49,27 @@ void main() {
       expect(service.values['public-ip'], 'sip.solplatform.pro');
     });
 
-    test('sip-domain/admin-host aliases use cached domain without prompt',
-        () async {
+    testWidgets('sip-domain/admin-host aliases use cached domain without prompt',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (ctx) {
+              InstallerParameterService.setLocalizationContext(ctx);
+              return const Scaffold(body: Text('test'));
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       final requested = <String>[];
       final service = InstallerParameterService(
         requester: (request) async {
@@ -49,7 +91,27 @@ void main() {
       expect(requested, ['domain']);
     });
 
-    test('public-ip is still asked when domain is unknown', () async {
+    testWidgets('public-ip is still asked when domain is unknown',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (ctx) {
+              InstallerParameterService.setLocalizationContext(ctx);
+              return const Scaffold(body: Text('test'));
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       final requested = <String>[];
       final service = InstallerParameterService(
         requester: (request) async {
@@ -66,8 +128,27 @@ void main() {
           isTrue);
     });
 
-    test('values survive screen/controller recreation (same profileId)',
-        () async {
+    testWidgets('values survive screen/controller recreation (same profileId)',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (ctx) {
+              InstallerParameterService.setLocalizationContext(ctx);
+              return const Scaffold(body: Text('test'));
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       final firstAsked = <String>[];
       final first = InstallerParameterService(
         profileId: 'profile-session-cache-test',

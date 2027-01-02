@@ -2434,6 +2434,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Running...'**
   String get installerStepRunning;
+
+  /// Title for domain parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Server Domain'**
+  String get installerParamDomainTitle;
+
+  /// Description for domain parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Identity domain for the server (e.g., sip.solplatform.pro) — a TLS certificate is issued for it and the exchange is configured.'**
+  String get installerParamDomainPrompt;
+
+  /// Title for server-mode parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Server Mode (VPS / NAT)'**
+  String get installerParamServerModeTitle;
+
+  /// Description for server-mode parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Select server mode: regular VPS with public IP (TURN external-ip=public IP) or server behind NAT (TURN external-ip=public IP/private IP).'**
+  String get installerParamServerModePrompt;
+
+  /// Title for public-ip parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Public Address (IPv4 or domain)'**
+  String get installerParamPublicIpTitle;
+
+  /// Description for public-ip parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Public server address: IPv4 or domain (e.g., sip.solplatform.pro). Domain is needed for SSL/TLS certificate.'**
+  String get installerParamPublicIpPrompt;
+
+  /// Title for private-ip parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Private IPv4 (NAT)'**
+  String get installerParamPrivateIpTitle;
+
+  /// Description for private-ip parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Private IPv4 of the server in the local network/NAT (e.g., 10.130.0.10).'**
+  String get installerParamPrivateIpPrompt;
+
+  /// Title for app-password parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'MySQL password for xmobile_sip'**
+  String get installerParamAppPasswordTitle;
+
+  /// Description for app-password parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password for the MySQL user xmobile_sip (Admin/application).'**
+  String get installerParamAppPasswordPrompt;
+
+  /// Title for flexisip-password parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'MySQL password (Flexisip / xmobile-admin)'**
+  String get installerParamFlexisipPasswordTitle;
+
+  /// Description for flexisip-password parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password for MySQL users (xmobile_sip and flexisip) — needed by Flexisip and DSN xmobile-admin.'**
+  String get installerParamFlexisipPasswordPrompt;
+
+  /// Title for admin-password parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'xmobile-admin administrator password'**
+  String get installerParamAdminPasswordTitle;
+
+  /// Description for admin-password parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password for the xmobile-admin administrator (login: admin) — also used to log in to the SolSIP client.'**
+  String get installerParamAdminPasswordPrompt;
+
+  /// Title for admin-url parameter dialog
+  ///
+  /// In en, this message translates to:
+  /// **'xmobile-admin URL'**
+  String get installerParamAdminUrlTitle;
+
+  /// Description for admin-url parameter
+  ///
+  /// In en, this message translates to:
+  /// **'xmobile-admin URL (e.g., https://<domain>:8092).'**
+  String get installerParamAdminUrlPrompt;
+
+  /// Title for unknown parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter {name}'**
+  String installerParamUnknownTitle(String name);
+
+  /// Description for unknown parameter
+  ///
+  /// In en, this message translates to:
+  /// **'Value for parameter <{name}>.'**
+  String installerParamUnknownPrompt(String name);
+
+  /// VPS choice in server-mode dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Regular VPS (public IP, no NAT)'**
+  String get installerParamVpsChoice;
+
+  /// NAT choice in server-mode dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Behind NAT (private IP; TURN external-ip=public/private)'**
+  String get installerParamNatChoice;
+
+  /// Empty value error
+  ///
+  /// In en, this message translates to:
+  /// **'Value cannot be empty'**
+  String get installerParamEmptyValue;
+
+  /// Invalid public IP error
+  ///
+  /// In en, this message translates to:
+  /// **'Specify IPv4 or domain (e.g., sip.solplatform.pro)'**
+  String get installerParamPublicIpInvalid;
+
+  /// Invalid private IP error
+  ///
+  /// In en, this message translates to:
+  /// **'IPv4 address required, e.g. 153.51.182.155'**
+  String get installerParamPrivateIpInvalid;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

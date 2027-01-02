@@ -1,3 +1,5 @@
+import '../../../../l10n/l10n.dart';
+
 /// Запрос значения параметра установки у пользователя.
 class InstallerParameterRequest {
   final String name;
@@ -38,11 +40,11 @@ class InstallerParameterCatalog {
   static List<String>? choicesFor(String name) =>
       name == 'server-mode' ? const ['vps', 'nat'] : null;
 
-  static String choiceLabel(String name, String value) {
+  static String choiceLabel(String name, String value, AppLocalizations l10n) {
     if (name == 'server-mode') {
       return value == 'nat'
-          ? 'За NAT (private IP; TURN external-ip=public/private)'
-          : 'Обычный VPS (публичный IP, без NAT)';
+          ? l10n.installerParamNatChoice
+          : l10n.installerParamVpsChoice;
     }
     return value;
   }
@@ -65,57 +67,57 @@ class InstallerParameterCatalog {
   }
 
   static bool isValidHostname(String value) =>
-      _hostnamePattern.hasMatch(value.trim());
+    _hostnamePattern.hasMatch(value.trim());
 
   static bool isValidAddress(String name, String value) {
     if (isValidIpv4(value)) return true;
     return name == 'public-ip' && isValidHostname(value);
   }
 
-  static String promptFor(String name) {
+  static String promptFor(String name, AppLocalizations l10n) {
     switch (name) {
       case 'domain':
-        return 'Identity-домен сервера (например, sip.solplatform.pro) — на него выпускается TLS-сертификат и настраивается обменник.';
+        return l10n.installerParamDomainPrompt;
       case 'server-mode':
-        return 'Выберите режим сервера: обычный VPS с публичным IP (TURN external-ip=публичный IP) или сервер за NAT (TURN external-ip=публичный IP/private IP).';
+        return l10n.installerParamServerModePrompt;
       case 'public-ip':
-        return 'Публичный адрес сервера: IPv4 или домен (например, sip.solplatform.pro). Домен нужен для SSL/TLS-сертификата.';
+        return l10n.installerParamPublicIpPrompt;
       case 'private-ip':
-        return 'Приватный IPv4 сервера в локальной сети/NAT (например, 10.130.0.10).';
+        return l10n.installerParamPrivateIpPrompt;
       case 'app-password':
-        return 'Придумайте пароль пользователя MySQL xmobile_sip (Admin/приложение).';
+        return l10n.installerParamAppPasswordPrompt;
       case 'flexisip-password':
-        return 'Придумайте пароль MySQL-пользователей (xmobile_sip и flexisip) — он нужен Flexisip и DSN xmobile-admin.';
+        return l10n.installerParamFlexisipPasswordPrompt;
       case 'admin-password':
-        return 'Придумайте пароль администратора xmobile-admin (логин admin) — он же используется для входа в клиент SolSIP.';
+        return l10n.installerParamAdminPasswordPrompt;
       case 'admin-url':
-        return 'URL xmobile-admin (например, https://<domain>:8092).';
+        return l10n.installerParamAdminUrlPrompt;
       default:
-        return 'Значение параметра <$name>.';
+        return l10n.installerParamUnknownPrompt(name);
     }
   }
 
   /// Заголовок диалога параметра (человекочитаемый).
-  static String titleFor(String name) {
+  static String titleFor(String name, AppLocalizations l10n) {
     switch (name) {
       case 'domain':
-        return 'Домен сервера';
+        return l10n.installerParamDomainTitle;
       case 'server-mode':
-        return 'Режим сервера (VPS / NAT)';
+        return l10n.installerParamServerModeTitle;
       case 'public-ip':
-        return 'Публичный адрес (IPv4 или домен)';
+        return l10n.installerParamPublicIpTitle;
       case 'private-ip':
-        return 'Приватный IPv4 (NAT)';
+        return l10n.installerParamPrivateIpTitle;
       case 'app-password':
-        return 'Пароль MySQL xmobile_sip';
+        return l10n.installerParamAppPasswordTitle;
       case 'flexisip-password':
-        return 'Пароль MySQL (Flexisip / xmobile-admin)';
+        return l10n.installerParamFlexisipPasswordTitle;
       case 'admin-password':
-        return 'Пароль администратора xmobile-admin';
+        return l10n.installerParamAdminPasswordTitle;
       case 'admin-url':
-        return 'URL xmobile-admin';
+        return l10n.installerParamAdminUrlTitle;
       default:
-        return 'Параметр <$name>';
+        return l10n.installerParamUnknownTitle(name);
     }
   }
 

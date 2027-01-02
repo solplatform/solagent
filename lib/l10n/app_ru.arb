@@ -1709,4 +1709,99 @@
     "description": "Метка статуса ожидающего шага"
   },
   "installerStepRunning": "Выполняется…"
+  ,
+  "installerParamDomainTitle": "Домен сервера",
+  "@installerParamDomainTitle": {
+    "description": "Заголовок диалога для параметра domain"
+  },
+  "installerParamDomainPrompt": "Identity-домен сервера (например, sip.solplatform.pro) — на него выпускается TLS-сертификат и настраивается обменник.",
+  "@installerParamDomainPrompt": {
+    "description": "Описание параметра domain"
+  },
+  "installerParamServerModeTitle": "Режим сервера (VPS / NAT)",
+  "@installerParamServerModeTitle": {
+    "description": "Заголовок диалога для параметра server-mode"
+  },
+  "installerParamServerModePrompt": "Выберите режим сервера: обычный VPS с публичным IP (TURN external-ip=публичный IP) или сервер за NAT (TURN external-ip=публичный IP/private IP).",
+  "@installerParamServerModePrompt": {
+    "description": "Описание параметра server-mode"
+  },
+  "installerParamPublicIpTitle": "Публичный адрес (IPv4 или домен)",
+  "@installerParamPublicIpTitle": {
+    "description": "Заголовок диалога для параметра public-ip"
+  },
+  "installerParamPublicIpPrompt": "Публичный адрес сервера: IPv4 или домен (например, sip.solplatform.pro). Домен нужен для SSL/TLS-сертификата.",
+  "@installerParamPublicIpPrompt": {
+    "description": "Описание параметра public-ip"
+  },
+  "installerParamPrivateIpTitle": "Приватный IPv4 (NAT)",
+  "@installerParamPrivateIpTitle": {
+    "description": "Заголовок диалога для параметра private-ip"
+  },
+  "installerParamPrivateIpPrompt": "Приватный IPv4 сервера в локальной сети/NAT (например, 10.130.0.10).",
+  "@installerParamPrivateIpPrompt": {
+    "description": "Описание параметра private-ip"
+  },
+  "installerParamAppPasswordTitle": "Пароль MySQL xmobile_sip",
+  "@installerParamAppPasswordTitle": {
+    "description": "Заголовок диалога для параметра app-password"
+  },
+  "installerParamAppPasswordPrompt": "Придумайте пароль пользователя MySQL xmobile_sip (Admin/приложение).",
+  "@installerParamAppPasswordPrompt": {
+    "description": "Описание параметра app-password"
+  },
+  "installerParamFlexisipPasswordTitle": "Пароль MySQL (Flexisip / xmobile-admin)",
+  "@installerParamFlexisipPasswordTitle": {
+    "description": "Заголовок диалога для параметра flexisip-password"
+  },
+  "installerParamFlexisipPasswordPrompt": "Придумайте пароль MySQL-пользователей (xmobile_sip и flexisip) — он нужен Flexisip и DSN xmobile-admin.",
+  "@installerParamFlexisipPasswordPrompt": {
+    "description": "Описание параметра flexisip-password"
+  },
+  "installerParamAdminPasswordTitle": "Пароль администратора xmobile-admin",
+  "@installerParamAdminPasswordTitle": {
+    "description": "Заголовок диалога для параметра admin-password"
+  },
+  "installerParamAdminPasswordPrompt": "Придумайте пароль администратора xmobile-admin (логин admin) — он же используется для входа в клиент SolSIP.",
+  "@installerParamAdminPasswordPrompt": {
+    "description": "Описание параметра admin-password"
+  },
+  "installerParamAdminUrlTitle": "URL xmobile-admin",
+  "@installerParamAdminUrlTitle": {
+    "description": "Заголовок диалога для параметра admin-url"
+  },
+  "installerParamAdminUrlPrompt": "URL xmobile-admin (например, https://<domain>:8092).",
+  "@installerParamAdminUrlPrompt": {
+    "description": "Описание параметра admin-url"
+  },
+  "installerParamUnknownTitle": "Параметр {name}",
+  "@installerParamUnknownTitle": {
+    "description": "Заголовок для неизвестного параметра",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "installerParamUnknownPrompt": "Значение параметра <{name}>.",
+  "@installerParamUnknownPrompt": {
+    "description": "Описание для неизвестного параметра",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "installerParamVpsChoice": "Обычный VPS (публичный IP, без NAT)",
+  "@installerParamVpsChoice": {
+    "description": "Выбор VPS в диалоге server-mode"
+  },
+  "installerParamNatChoice": "За NAT (private IP; TURN external-ip=public/private)",
+  "@installerParamNatChoice": {
+    "description": "Выбор NAT в диалоге server-mode"
+  },
+  "installerParamEmptyValue": "Значение не может быть пустым",
+  "@installerParamEmptyValue": {
+    "description": "Ошибка пустого значения"
+  },
+  "installerParamPublicIpInvalid": "Укажите IPv4 или домен (например, sip.solplatform.pro)",
+  "@installerParamPublicIpInvalid": {
+    "description": "Ошибка невалидного публичного IP"
+  },
+  "installerParamPrivateIpInvalid": "Нужен IPv4-адрес вида 153.51.182.155",
+  "@installerParamPrivateIpInvalid": {
+    "description": "Ошибка невалидного приватного IP"
+  }
 }

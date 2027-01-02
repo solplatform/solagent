@@ -62,14 +62,16 @@ class _InstallerParameterDialogState
     }
     final value = _controller.text.trim();
     if (value.isEmpty) {
-      setState(() => _errorText = 'Значение не может быть пустым');
+      final l10n = AppLocalizations.of(context);
+      setState(() => _errorText = l10n.installerParamEmptyValue);
       return;
     }
     if (InstallerParameterCatalog.isAddressParameter(request.name) &&
         !InstallerParameterCatalog.isValidAddress(request.name, value)) {
+      final l10n = AppLocalizations.of(context);
       setState(() => _errorText = request.name == 'public-ip'
-          ? 'Укажите IPv4 или домен (например, sip.solplatform.pro)'
-          : 'Нужен IPv4-адрес вида 153.51.182.155');
+          ? l10n.installerParamPublicIpInvalid
+          : l10n.installerParamPrivateIpInvalid);
       return;
     }
     Navigator.of(context).pop(value);
@@ -84,7 +86,7 @@ class _InstallerParameterDialogState
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(InstallerParameterCatalog.titleFor(request.name)),
+          Text(InstallerParameterCatalog.titleFor(request.name, l10n)),
           const SizedBox(height: 2),
           Text(
             'Параметр <${request.name}>',
@@ -96,7 +98,7 @@ class _InstallerParameterDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(request.prompt),
+          Text(InstallerParameterCatalog.promptFor(request.name, l10n)),
           const SizedBox(height: 12),
           if (request.choices != null && request.choices!.isNotEmpty)
             ...request.choices!.map((choice) => ListTile(
@@ -110,6 +112,7 @@ class _InstallerParameterDialogState
                     InstallerParameterCatalog.choiceLabel(
                       request.name,
                       choice,
+                      l10n,
                     ),
                   ),
                   onTap: () => setState(() => _selectedChoice = choice),

@@ -147,7 +147,7 @@ class InstallerParameterService {
 
     final request = InstallerParameterRequest(
       name: name,
-      prompt: InstallerParameterCatalog.promptFor(name),
+      prompt: InstallerParameterCatalog.promptFor(name, _l10n),
       isPassword: InstallerParameterCatalog.isPassword(name),
       initialValue: InstallerParameterCatalog.initialValueFor(name, _values),
       choices: InstallerParameterCatalog.choicesFor(name),
