@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sol_agent/ssh/ssh_bootstrap_service.dart';
 import 'package:sol_agent/ssh/ssh_errors.dart';
 
-/// Запустить удалённую команду локально через sh с изолированным HOME.
+/// Run a remote command locally via sh with isolated HOME.
 Future<ProcessResult> _runCommand(String command, Directory home) {
   return Process.run(
     'sh',
@@ -142,12 +142,14 @@ void main() {
   });
 
   group('passwordRequiredMessage', () {
+    // Desktop: should NOT contain "Public key" text, should mention local keys
     test('desktop suggests the password or local ~/.ssh keys', () {
       final msg = passwordRequiredMessage();
       expect(msg, contains('~/.ssh/id_*'));
       expect(msg, isNot(contains('Публичный ключ')));
     });
 
+    // Mobile: should NOT mention local ~/.ssh keys, should mention "Public key" button
     test('mobile has no local ~/.ssh keys and points to manual public key', () {
       final msg = passwordRequiredMessage(mobile: true);
       expect(msg, contains('пароль'));

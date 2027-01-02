@@ -1,126 +1,126 @@
-# Установщик (Installer Mode)
+# Installer (Installer Mode)
 
-## Что это
+## What it is
 
-Отдельный экран установки домена (не чат): **детерминированный поток**, в котором RAG даёт план и команды, приложение выполняет их по SSH, а LLM в самом потоке не участвует.
+A separate domain installation screen (not chat): a **deterministic flow** where RAG provides a plan and commands, the app executes them via SSH, and the LLM does not participate in the flow itself.
 
-Вход: чат с сервером (`AgentChatScreen`) → кнопка **«Установить домен»** → маршрут `/servers/install` (`InstallerScreen`).
+Entry: chat with server (`AgentChatScreen`) → **"Install Domain"** button → route `/servers/install` (`InstallerScreen`).
 
-Установщик не смешан с чатом: у него свой экран, своё состояние и своя персистентность. Промпта-установщика (`installerPrompt`) и агентного цикла больше нет — старая prompt-based схема удалена.
+The installer is not mixed with chat: it has its own screen, its own state, and its own persistence. There is no longer an installer prompt (`installerPrompt`) or agent loop — the old prompt-based scheme has been removed.
 
-## Компоненты
+## Components
 
-| Компонент | Файл | Роль |
+| Component | File | Role |
 |---|---|---|
-| `InstallerScreen` | `lib/features/installer/presentation/installer_screen.dart` | UI: SSH-подключение (host-key диалоги), диалог параметров, шаги, уведомления, «Сбросить установку» |
-| `InstallerController` | `lib/features/installer/controller/installer_controller.dart` | Состояние: план, статусы, уведомления, факты среды; запуск шага/обновления/удаления, персистентность |
-| `InstallerPlanBuilder`, `InstallerPlanParser` (`PlanParser`) | `.../services/installer_plan_builder.dart`, `.../parsing/installer_plan_parser.dart` | RAG → `00-plan.md` → шаги (`N. Title \| <checkCommand в обратных кавычках>`) |
-| `InstallerRagRepository` | `.../data/installer_rag_repository.dart` | RAG-запросы установщика (about, plan, shell commands, uninstall, completion, verify) |
-| `InstallerStepCommandProvider`, `InstallerCommandsExtractor`, `MarkdownCommandExtractor` | `.../services/…`, `.../parsing/…`, `lib/domain_ops/parsing/…` | Достают fenced-блоки `bash`/`sh`/`shell`; сортируют файлы по имени (числовой префикс) |
-| `InstallerStepExecutor` | `.../services/installer_step_executor.dart` | precheck → команды → финальная проверка; повтор при падении; удаление |
-| `ExecutionContext`, `CommandPreparer` | `lib/domain_ops/execution/` | Единый privilege-контекст (`sudo` для системных утилит) |
-| `CheckResult` / `CheckOutcome` | `lib/domain_ops/execution/check_result.dart` | Трёхзначный результат проверки: `achieved` / `notAchieved` / `checkError` |
-| `InstallerParameterService`, `InstallerParameterCatalog`, `PlaceholderResolver` | `.../services/…`, `.../models/…`, `lib/domain_ops/parsing/placeholder_resolver.dart` | Плейсхолдеры `<domain>`, `<admin-password>`…: запрос у пользователя, валидация, подстановка |
-| `InstallerStateStore` | `.../data/installer_state_store.dart` | Персистентность: `installer_session_v2_<profileId>` (план + статусы) |
-| `EnvironmentProbeService`, `ServerResearchStore` | `lib/domain_ops/execution/…`, `lib/data/server_research_store.dart` | Детерминированные факты о среде до и перед каждым шагом |
+| `InstallerScreen` | `lib/features/installer/presentation/installer_screen.dart` | UI: SSH connection (host-key dialogs), parameter dialog, steps, notifications, "Reset Installation" |
+| `InstallerController` | `lib/features/installer/controller/installer_controller.dart` | State: plan, statuses, notifications, environment facts; step start/update/delete, persistence |
+| `InstallerPlanBuilder`, `InstallerPlanParser` (`PlanParser`) | `.../services/installer_plan_builder.dart`, `.../parsing/installer_plan_parser.dart` | RAG → `00-plan.md` → steps (`N. Title \| <checkCommand in backticks>`) |
+| `InstallerRagRepository` | `.../data/installer_rag_repository.dart` | Installer RAG queries (about, plan, shell commands, uninstall, completion, verify) |
+| `InstallerStepCommandProvider`, `InstallerCommandsExtractor`, `MarkdownCommandExtractor` | `.../services/…`, `.../parsing/…`, `lib/domain_ops/parsing/…` | Extract fenced blocks `bash`/`sh`/`shell`; sort files by name (numeric prefix) |
+| `InstallerStepExecutor` | `.../services/installer_step_executor.dart` | precheck → commands → final check; retry on failure; uninstall |
+| `ExecutionContext`, `CommandPreparer` | `lib/domain_ops/execution/` | Unified privilege context (`sudo` for system utilities) |
+| `CheckResult` / `CheckOutcome` | `lib/domain_ops/execution/check_result.dart` | Three-way check result: `achieved` / `notAchieved` / `checkError` |
+| `InstallerParameterService`, `InstallerParameterCatalog`, `PlaceholderResolver` | `.../services/…`, `.../models/…`, `lib/domain_ops/parsing/placeholder_resolver.dart` | Placeholders `<domain>`, `<admin-password>`…: ask user, validate, substitute |
+| `InstallerStateStore` | `.../data/installer_state_store.dart` | Persistence: `installer_session_v2_<profileId>` (plan + statuses) |
+| `EnvironmentProbeService`, `ServerResearchStore` | `lib/domain_ops/execution/…`, `lib/data/server_research_store.dart` | Deterministic environment facts before and before each step |
 
-## RAG-запросы установщика
+## Installer RAG Queries
 
-| Что | Запрос (`question`) | Что возвращает сервер |
+| What | Query (`question`) | What the server returns |
 |---|---|---|
-| About (при старте/возобновлении) | `about overview what is <Name> purpose links lang=<ru\|en>` (k=1) | `00-about.md` или `00-about.<lang>.md` — целиком |
-| План | `installation plan list of steps` (k=1) | `00-plan.md` — целиком |
-| Команды шага | `shell commands NN- quickstart <title>` (k=4; для шага 1 — k=10) | Все split-файлы шага `quickstart/NN-*.md` |
-| Удаление шага | `uninstall remove commands for step N: <title>` (k=4) | `quickstart/uninstall/NN-*.md` |
-| Завершение | `invitation client app Android install link how to connect domain admin login` (k=1) | `quickstart/08-6-client-app.md` |
-| Проверка сервера | `verify raised server health ports logs checklist` (k=1) | `quickstart/08-7-server-check.md` |
+| About (at start/resume) | `about overview what is <Name> purpose links lang=<ru\|en>` (k=1) | `00-about.md` or `00-about.<lang>.md` — in full |
+| Plan | `installation plan list of steps` (k=1) | `00-plan.md` — in full |
+| Step commands | `shell commands NN- quickstart <title>` (k=4; for step 1 — k=10) | All split files of the step `quickstart/NN-*.md` |
+| Step uninstall | `uninstall remove commands for step N: <title>` (k=4) | `quickstart/uninstall/NN-*.md` |
+| Completion | `invitation client app Android install link how to connect domain admin login` (k=1) | `quickstart/08-6-client-app.md` |
+| Server check | `verify raised server health ports logs checklist` (k=1) | `quickstart/08-7-server-check.md` |
 
-Сервер для запросов `shell commands NN-` / `commands for step N` игнорирует `k` и отдаёт **все** файлы шага (у Flexisip их от 2 до 19) — см. `sol-agent-server/docs/PROJECT.md`.
+The server for `shell commands NN-` / `commands for step N` queries ignores `k` and returns **all** step files (Flexisip has 2 to 19) — see `sol-agent-server/docs/PROJECT.md`.
 
-## Поток
+## Flow
 
 ```
-Чат с сервером → «Установить домен»
-  → InstallerScreen: SSH-подключение + активный домен
-  → about + 00-plan.md → шаги (InstallerPlanParser)
-  → план построен → спрашивается <domain> (один раз, если ещё не задан)
-  → pre-flight: факты среды → ServerResearchStore + карточка «Проверка окружения»
-  → шаг (кнопка «Выполнить»):
-      1) факты среды пересобираются и сохраняются
-      2) precheck checkCommand в privilege-контексте → achieved → skipped («уже установлено»)
-      3) команды шага заново читаются из RAG → плейсхолдеры → sudo → SSH (idle timeout 300 с без вывода)
-      4) команда упала → перезапуск ВСЕХ RAG-команд шага с начала (до 20 попыток); LLM не вызывается
-      5) финальная проверка checkCommand в том же контексте → completed/retried или failed
-  → все шаги done → сессия очищается, показываются «приглашение» и «проверка поднятого сервера»
+Chat with server → "Install Domain"
+  → InstallerScreen: SSH connection + active domain
+  → about + 00-plan.md → steps (InstallerPlanParser)
+  → plan built → <domain> is asked (once, if not already set)
+  → pre-flight: environment facts → ServerResearchStore + "Environment Check" card
+  → step ("Run" button):
+      1) environment facts are rebuilt and saved
+      2) precheck checkCommand in privilege context → achieved → skipped ("already installed")
+      3) step commands are re-read from RAG → placeholders → sudo → SSH (idle timeout 300s without output)
+      4) command failed → restart ALL RAG commands of the step from the beginning (up to 20 attempts); LLM not called
+      5) final check checkCommand in the same context → completed/retried or failed
+  → all steps done → session is cleared, "invitation" and "raised server check" are shown
 ```
 
-Факты среды сохраняются в `ServerResearchStore` (TTL 5 минут) и потом подмешиваются в промпт чата — см. `docs/RESEARCH_DIAGNOSTICS.md`.
+Environment facts are saved in `ServerResearchStore` (TTL 5 minutes) and then mixed into the chat prompt — see `docs/RESEARCH_DIAGNOSTICS.md`.
 
-## Проверка шага: три состояния (`CheckResult`)
+## Step Check: Three States (`CheckResult`)
 
-- `achieved` (exit 0) → шаг `skipped`; если это повтор после `failed` — `completed` («проверка цели пройдена, шаг уже выполнен»).
-- `notAchieved` → выполняются install-команды шага.
-- `checkError` → шаг `failed`, установка **не запускается**, LLM не вызывается. Сюда попадают: exit 126/127, `permission denied`, `operation not permitted`, `command not found`, `sudo` требует пароль/терминал, `cannot connect to the docker daemon`, `could not resolve host`, исключение runner'а/SSH.
+- `achieved` (exit 0) → step `skipped`; if this is a retry after `failed` — `completed` ("goal check passed, step already done").
+- `notAchieved` → step install commands are executed.
+- `checkError` → step `failed`, installation **does not start**, LLM is not called. This includes: exit 126/127, `permission denied`, `operation not permitted`, `command not found`, `sudo` requires password/terminal, `cannot connect to the docker daemon`, `could not resolve host`, runner/SSH exception.
 
-После install-команд `_verifyGoal` снова проверяет `checkCommand`: `notAchieved` → `failed` с описанием (checkCommand — предикат, его не «чинят»), `checkError` → `failed`.
+After install commands, `_verifyGoal` checks `checkCommand` again: `notAchieved` → `failed` with description (checkCommand is a predicate, it is not "fixed"), `checkError` → `failed`.
 
-## Привилегии
+## Privileges
 
-- `isRoot` определяется один раз на runner: `whoami == root` (в лог пишется `[Installer] isRoot=…`).
-- `ExecutionContext.prepare` → `CommandPreparer.withSudoIfNeeded`: если не root и команда начинается с системной утилиты (`apt`, `apt-get`, `systemctl`, `tee`, `chmod`, `chown`, `useradd`…, `docker`, `docker-compose`, `podman`…) и не содержит `sudo` — добавляется `sudo `.
-- precheck, install-команды, повтор и финальная проверка идут через **один и тот же** `ExecutionContext`.
+- `isRoot` is determined once on the runner: `whoami == root` (logged as `[Installer] isRoot=…`).
+- `ExecutionContext.prepare` → `CommandPreparer.withSudoIfNeeded`: if not root and the command starts with a system utility (`apt`, `apt-get`, `systemctl`, `tee`, `chmod`, `chown`, `useradd`…, `docker`, `docker-compose`, `podman`…) and does not contain `sudo` — `sudo ` is prepended.
+- precheck, install commands, retry, and final check all go through the **same** `ExecutionContext`.
 
-## Ошибки и повторы
+## Errors and Retries
 
-- Упала команда шага → `_handleFailure`: команды заново читаются из RAG и **весь набор выполняется с начала**; лимит — `kMaxLlmFixAttempts = 20` попыток на шаг. Исключения (таймаут/обрыв SSH) считаются ошибкой команды (`exitCode=-1`) и тоже уходят в повтор.
-- **LLM в восстановлении не участвует.** `LlmFixService` / `InstallerLlmFixService`, `AgentPrompts.installerFixPrompt` и `LlmFixResponseParser` остались в коде как заготовка, но в потоке установки не вызываются: модель «улучшала» проверенные команды и ломала рецепт.
-- Статус `fixing` выставляется на время повтора, `retried` — если шаг всё же завершился после повторов.
+- Step command failed → `_handleFailure`: commands are re-read from RAG and **the entire set is executed from the beginning**; limit — `kMaxLlmFixAttempts = 20` attempts per step. Exceptions (timeout/SSH break) are treated as command errors (`exitCode=-1`) and also go to retry.
+- **LLM does not participate in recovery.** `LlmFixService` / `InstallerLlmFixService`, `AgentPrompts.installerFixPrompt`, and `LlmFixResponseParser` remain in the code as a placeholder, but are not called in the installation flow: the model "improved" verified commands and broke the recipe.
+- Status `fixing` is set during retry, `retried` — if the step eventually completed after retries.
 
-## Параметры и плейсхолдеры
+## Parameters and Placeholders
 
-- `InstallerParameterCatalog`: алиасы (`identity-domain`, `sip-domain`, `admin-host` → `domain`; `password`, `xmobile-admin-password` → `admin-password`), человекочитаемые подсказки/заголовки, парольные поля (имя содержит `password`), выбор `server-mode`: `vps` / `nat`.
-- Валидация: `server-mode` ∈ {`vps`, `nat`}; `public-ip` — IPv4 или домен; IP-параметры — IPv4.
-- `public-ip` по умолчанию берётся из `<domain>` (A-запись домена и так указывает на сервер); `private-ip` спрашивается только в режиме `nat`.
-- Значения живут **только в памяти** процесса (кэш по профилю): на диск не пишутся; старые `installer_params_v1_<profileId>` вычищаются при загрузке.
-- Неизвестные плейсхолдеры в тексте завершения заменяются на «—».
+- `InstallerParameterCatalog`: aliases (`identity-domain`, `sip-domain`, `admin-host` → `domain`; `password`, `xmobile-admin-password` → `admin-password`), human-readable hints/headers, password fields (name contains `password`), `server-mode` selection: `vps` / `nat`.
+- Validation: `server-mode` ∈ {`vps`, `nat`}; `public-ip` — IPv4 or domain; IP parameters — IPv4.
+- `public-ip` defaults to `<domain>` (A-record of the domain already points to the server); `private-ip` is asked only in `nat` mode.
+- Values live **only in memory** of the process (cache per profile): not written to disk; old `installer_params_v1_<profileId>` are cleaned up on load.
+- Unknown placeholders in completion text are replaced with "—".
 
-## Статусы шага и кнопки
+## Step Statuses and Buttons
 
 `InstallerStepStatus`: `pending`, `running`, `completed`, `failed`, `skipped`, `fixing`, `retried`; `isDone` = `completed | skipped | retried`.
 
-| Статус | Кнопки |
+| Status | Buttons |
 |---|---|
-| `pending` | «Выполнить» |
-| `completed` / `retried` / `skipped` | «Обновить» (force: precheck пропускается, команды перечитываются) |
-| `failed` | «Повтор» + «Пропустить» |
-| любой, пока шаг не выполняется | «Удалить» (с диалогом подтверждения) |
+| `pending` | "Run" |
+| `completed` / `retried` / `skipped` | "Update" (force: precheck is skipped, commands are re-read) |
+| `failed` | "Retry" + "Skip" |
+| any, while step is not running | "Delete" (with confirmation dialog) |
 
-Пока нет SSH-подключения или идёт выполнение — кнопки шагов заблокированы.
+While there is no SSH connection or execution is in progress — step buttons are blocked.
 
-## Персистентность и возобновление
+## Persistence and Resume
 
-- `InstallerStateStore` → `SharedPreferences`, ключ `installer_session_v2_<profileId>`: план и статусы шагов (команды — с исходными плейсхолдерами, пароли на диск не попадают). Ключ старого формата `installer_state_*` удаляется.
-- При загрузке прерванные `running`/`fixing` считаются `pending`.
-- При возобновлении: метаданные шагов (`title`, `checkCommand`) обновляются из свежей документации; изменился `checkCommand` → `skipped` сбрасывается в `pending`; `completed`/`skipped` перепроверяются на сервере — если компонент не найден (или проверка невыполнима), статус сбрасывается в `pending` с предупреждением.
-- «Сбросить установку» (иконка в AppBar) очищает сессию и параметры и строит план заново.
-- Когда все шаги `isDone` → сессия очищается, показываются уведомления из `completionText` и `verificationText`.
+- `InstallerStateStore` → `SharedPreferences`, key `installer_session_v2_<profileId>`: plan and step statuses (commands — with original placeholders, passwords not written to disk). Old format key `installer_state_*` is deleted.
+- On load, interrupted `running`/`fixing` are considered `pending`.
+- On resume: step metadata (`title`, `checkCommand`) are updated from fresh documentation; if `checkCommand` changed → `skipped` is reset to `pending`; `completed`/`skipped` are re-checked on the server — if the component is not found (or the check is not executable), the status is reset to `pending` with a warning.
+- "Reset Installation" (icon in AppBar) clears the session and parameters and rebuilds the plan.
+- When all steps are `isDone` → session is cleared, notifications from `completionText` and `verificationText` are shown.
 
-## Удаление шага
+## Step Uninstall
 
-`uninstallStep`: команды из `quickstart/uninstall/NN-*.md` (RAG-запрос `uninstall remove commands for step N: <title>`), тот же privilege-контекст и те же плейсхолдеры; перед запуском — диалог «Удалить шаг N?». При ошибке — шаг `failed`; повторов и LLM нет.
+`uninstallStep`: commands from `quickstart/uninstall/NN-*.md` (RAG query `uninstall remove commands for step N: <title>`), the same privilege context and the same placeholders; before running — a "Delete step N?" dialog. On error — step `failed`; no retries and no LLM.
 
 ## HITL
 
-- Команды шага в установщике выполняются **без** per-command подтверждений (`confirmDangerous` возвращает `true`): страховка — детерминированный набор из документации, precheck/verify и лимит повторов.
-- Подтверждения есть у удаления шага и сброса установки.
+- Step commands in the installer are executed **without** per-command confirmations (`confirmDangerous` returns `true`): the safeguard is a deterministic set from documentation, precheck/verify, and retry limit.
+- Confirmations exist for step uninstall and installation reset.
 
-## Журнал на сервере
+## Server Journal
 
-`ServerActionLogger` пишет в `~/.solagent/actions.log` строку
-`<UTC-время> | install step N: <title> | <status> | <detail>` (для удаления — `remove step N: …`). Ошибки журналирования установку не ломают.
+`ServerActionLogger` writes to `~/.solagent/actions.log` a line
+`<UTC-time> | install step N: <title> | <status> | <detail>` (for uninstall — `remove step N: …`). Journaling errors do not break the installation.
 
-## История
+## History
 
-- Раньше установщик был промптом агента (`installerPrompt`) с LLM-циклом и HITL на опасные tools — этой схемы больше нет.
-- Почему появились `CheckResult` и `ExecutionContext` — `docs/INSTALLER_ARCHITECTURE_PROBLEM.md`.
-- Связанные документы: `docs/RESEARCH_DIAGNOSTICS.md` (факты среды, режимы агента), `sol-agent-server/domains/README.md` (RAG-контракт домена: `00-plan.md`, `quickstart/`, валидатор).
+- Previously, the installer was an agent prompt (`installerPrompt`) with an LLM loop and HITL on dangerous tools — this scheme no longer exists.
+- Why `CheckResult` and `ExecutionContext` appeared — `docs/INSTALLER_ARCHITECTURE_PROBLEM.md`.
+- Related documents: `docs/RESEARCH_DIAGNOSTICS.md` (environment facts, agent modes), `sol-agent-server/domains/README.md` (domain RAG contract: `00-plan.md`, `quickstart/`, validator).

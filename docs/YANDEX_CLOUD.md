@@ -1,22 +1,22 @@
-# Yandex Cloud: SSH-сервер для SolAgent (настройка и грабли)
+# Yandex Cloud: SSH Server for SolAgent (setup and pitfalls)
 
-Практические заметки по тестовому серверу в Yandex Cloud (Ubuntu, OpenSSH 10.2),
-на котором проверялся SSH-модуль и bootstrap ключа по паролю (в т.ч. с Android).
-Многое из этого — «грабли», на которые мы уже наступали.
+Practical notes on the test server in Yandex Cloud (Ubuntu, OpenSSH 10.2),
+on which the SSH module and password-based key bootstrap were tested (including from Android).
+Much of this is "pitfalls" we have already encountered.
 
-## 1. VM может быть остановлена (дешёвый тариф / авто-стоп / баланс)
+## 1. VM may be stopped (cheap tier / auto-stop / balance)
 
-**Симптом в приложении:** `Не удалось установить ключ` →
+**Symptom in the app:** `Failed to install key` →
 `SocketException: Connection timed out (OS Error: Connection timed out, errno = 110),
 address = 153.51.177.106, port = 45462`.
 
-- **Порт `45462` — это не порт сервера!** Это локальный эфемерный порт телефона:
+- **Port `45462` is NOT the server port!** This is the phone's local ephemeral port:
   Dart VM (`sdk/lib/_internal/vm/bin/socket_patch.dart`, `reportError` → `localPort`)
-  подставляет его в текст `SocketException`. Реальный целевой порт — `22`
-  (в логе `[Bootstrap] _installKeyViaPassword START ... port=22`).
-  В текущем коде сообщение показывает явный `host:22` и вырезает `, port = N`.
-- Если порт 22 недоступен **и с ноутбука, и с телефона** — проблема не в приложении:
-  проверьте, что VM запущена в консоли Yandex Cloud, и подождите ~30–60 с после старта.
+  inserts it into the `SocketException` text. The real target port is `22`
+  (in the log `[Bootstrap] _installKeyViaPassword START ... port=22`).
+  In the current code, the message shows an explicit `host:22` and strips `, port = N`.
+- If port 22 is unavailable **from both laptop and phone** — the problem is not in the app:
+  check that the VM is running in the Yandex Cloud console, and wait ~30–60 seconds after startup.
 
 ```bash
 # с ноутбука
@@ -25,29 +25,29 @@ nc -w 5 -v 153.51.177.106 22 </dev/null   # ожидаем "SSH-2.0-OpenSSH..." 
 adb -s <serial> shell 'nc -w 5 153.51.177.106 22 </dev/null; echo rc=$?'
 ```
 
-`ping` может не проходить (ICMP часто фильтруется) — ориентируйтесь на TCP 22.
+`ping` may not work (ICMP is often filtered) — rely on TCP 22.
 
-## 2. Публичный IP и DNS после stop/start
+## 2. Public IP and DNS after stop/start
 
-- Если у VM **не зарезервирован** статический IP, после stop/start он может измениться.
-  Проверяйте: `getent hosts sip.solplatform.pro` — A-запись должна совпадать с публичным IP VM.
-  В нашем случае `153.51.177.106` сохранился, но это не гарантия.
-- Хост в приложении резолвится при каждом подключении (`resolveHost`), так что после
-  обновления DNS переустанавливать профиль не нужно.
+- If the VM does **not have a reserved** static IP, it may change after stop/start.
+  Check: `getent hosts sip.solplatform.pro` — the A-record should match the VM's public IP.
+  In our case, `153.51.177.106` was preserved, but this is not guaranteed.
+- The host in the app is resolved on each connection (`resolveHost`), so after
+  DNS update, you do not need to reinstall the profile.
 
-## 3. Security Group и firewall на VM
+## 3. Security Group and firewall on VM
 
-- В Yandex Cloud у VM должна быть **Security Group**, разрешающая ingress TCP 22
-  (для `0.0.0.0/0` или для IP клиента). Egress по умолчанию разрешён.
-- На самой VM: `sudo ufw status`; если ufw включён — `sudo ufw allow 22/tcp`.
-- Если `nc` снаружи не видит `SSH-2.0-...` — сначала смотрите сюда и в статус VM,
-  а не в приложение.
+- In Yandex Cloud, the VM must have a **Security Group** allowing ingress TCP 22
+  (for `0.0.0.0/0` or for the client IP). Egress is allowed by default.
+- On the VM itself: `sudo ufw status`; if ufw is enabled — `sudo ufw allow 22/tcp`.
+- If `nc` from outside does not see `SSH-2.0-...` — first look here and at the VM status,
+  not at the app.
 
-## 4. OpenSSH 10.2 (Ubuntu): нет метода `password`, есть `keyboard-interactive`
+## 4. OpenSSH 10.2 (Ubuntu): no `password` method, only `keyboard-interactive`
 
-Типичная картина на свежей Ubuntu в Yandex Cloud: в `/etc/ssh/sshd_config.d/*.conf`
-(cloud-init) стоит `PasswordAuthentication no`, зато работает PAM-запрос через
-`keyboard-interactive`. Проверка методов без пароля:
+A typical picture on fresh Ubuntu in Yandex Cloud: in `/etc/ssh/sshd_config.d/*.conf`
+(cloud-init) `PasswordAuthentication no` is set, but PAM prompts work via
+`keyboard-interactive`. Check methods without password:
 
 ```bash
 ssh -v -o BatchMode=yes -o PreferredAuthentications=none \
@@ -56,152 +56,152 @@ ssh -v -o BatchMode=yes -o PreferredAuthentications=none \
 # пример вывода: Authentications that can continue: publickey,keyboard-interactive
 ```
 
-- SolAgent это поддерживает: в `SshBootstrapService` и `SshClientService.connectWithPassword`
-  заданы **оба** колбэка dartssh2 — `onPasswordRequest` и `onUserInfoRequest`
-  (второй отвечает паролем на PAM-промпт `keyboard-interactive`).
-  С одним `onPasswordRequest` dartssh2 получает `SSHAuthFailError(All authentication methods failed)`.
-- Менять sshd не обязательно. Если нужен классический `password`:
-  `PasswordAuthentication yes` в `/etc/ssh/sshd_config.d/...` и `sudo systemctl reload ssh`.
-- Если отключены оба метода (`AuthenticationMethods publickey`, `KbdInteractiveAuthentication no`) —
-  bootstrap по паролю невозможен, используйте ручной путь (см. `docs/README.md`).
-- Bootstrap не использует `sshpass`/`ssh`/`sh` на устройстве — всё на dartssh2 (pure Dart),
-  поэтому работает на Android без установки чего-либо на телефон.
+- SolAgent supports this: in `SshBootstrapService` and `SshClientService.connectWithPassword`,
+  **both** dartssh2 callbacks are set — `onPasswordRequest` and `onUserInfoRequest`
+  (the second answers passwords to PAM prompts `keyboard-interactive`).
+  With only `onPasswordRequest`, dartssh2 gets `SSHAuthFailError(All authentication methods failed)`.
+- Changing sshd is not required. If you need classic `password`:
+  `PasswordAuthentication yes` in `/etc/ssh/sshd_config.d/...` and `sudo systemctl reload ssh`.
+- If both methods are disabled (`AuthenticationMethods publickey`, `KbdInteractiveAuthentication no`) —
+  password bootstrap is impossible, use the manual path (see `docs/README.md`).
+- Bootstrap does not use `sshpass`/`ssh`/`sh` on the device — everything is on dartssh2 (pure Dart),
+  so it works on Android without installing anything on the phone.
 
-### Если на сервере нет пароля (вход только по ключу)
+### If there's no password on the server (key-only login)
 
-Бывает, что на свежей VM пользователь заходит только по SSH-ключу с ноутбука
-(пароль не задан). Тогда парольный bootstrap не сработает — но приложение умеет
-использовать **локальные ключи** с машины (`~/.ssh/id_ed25519`, `id_ecdsa`,
-`id_rsa`, а также остальные `~/.ssh/id_*` без `.pub`; только desktop —
+Sometimes on a fresh VM, the user can only log in via SSH key from a laptop
+(password not set). Then password bootstrap will not work — but the app can
+use **local keys** from the machine (`~/.ssh/id_ed25519`, `id_ecdsa`,
+`id_rsa`, as well as other `~/.ssh/id_*` without `.pub`; desktop only —
 Linux/macOS/Windows):
 
-1. В диалоге «Добавить сервер» / «Переустановить ключ» **оставьте поле пароля
-   пустым** (или введите неверный пароль — при `bootstrapAuthFailed` будет
-   fallback).
-2. Bootstrap подключится локальным ключом (как обычный `ssh`), идемпотентно
-   допишет публичный ключ приложения в `~/.ssh/authorized_keys` и проверит вход
-   по новому ключу.
+1. In the "Add server" / "Reinstall key" dialog, **leave the password field
+   empty** (or enter a wrong password — on `bootstrapAuthFailed` there will be
+   a fallback).
+2. Bootstrap will connect with a local key (like regular `ssh`), idempotently
+   append the app's public key to `~/.ssh/authorized_keys` and verify login
+   with the new key.
 
-В `debug.log` это видно как `[LocalSshKeys] loaded ...`,
-`[Bootstrap] Step 1b: install public key via local SSH keys`, затем
+In `debug.log` this appears as `[LocalSshKeys] loaded ...`,
+`[Bootstrap] Step 1b: install public key via local SSH keys`, then
 `[Bootstrap] key install (local key) SUCCESS`.
 
-> В приложении есть кнопка-справка **ⓘ** (у поля пароля и в диалоге ошибки
-> bootstrap) — локализованный текст (RU/EN) со всеми причинами и командами
-> исправления (заблокированный пароль, отсутствие пользователя, PAM и т.д.).
+> The app has a help button **ⓘ** (next to the password field and in the error dialog
+> for bootstrap) — localized text (RU/EN) with all causes and fix commands
+> (locked password, missing user, PAM, etc.).
 
-На Android/iOS локальных `~/.ssh` нет — там нужен либо пароль, либо ручной путь
-(добавить публичный ключ в `authorized_keys`).
+On Android/iOS there are no local `~/.ssh` — there you need either a password or the manual path
+(add the public key to `authorized_keys`).
 
-### Если `SSHAuthFailError(All authentication methods failed)` на свежем сервере
+### If `SSHAuthFailError(All authentication methods failed)` on a fresh server
 
-Это сообщение означает: TCP/SSH-соединение установлено, dartssh2 попробовал
-`password` (OpenSSH 10.2 его не предлагает), затем `keyboard-interactive`
-(сервер прислал PAM-промпт `Password: `), отправил введённый пароль — и сервер
-его **отклонил**. Приложение тут ни при чём: отклонены учётные данные.
+This message means: TCP/SSH connection is established, dartssh2 tried
+`password` (OpenSSH 10.2 does not offer it), then `keyboard-interactive`
+(the server sent a PAM prompt `Password: `), sent the entered password — and the server
+**rejected** it. The app is not to blame: the credentials were rejected.
 
-Что проверить:
+What to check:
 
-0. **Пароль пользователя может быть заблокирован (частый случай на свежей VM).**
-   Cloud-init создаёт пользователя с `lock_passwd: true` — в `/etc/shadow` хэш с префиксом `!`,
-   `passwd -S <user>` показывает статус `L`. При этом PAM отклоняет **любой** пароль:
-   в `/var/log/auth.log` будет `pam_unix(sshd:auth): authentication failure ... user=<user>`
-   и **ни одного** `Accepted keyboard-interactive/pam` (все успешные входы — только
-   `Accepted publickey`). Приложение тут ни при чём.
+0. **The user's password may be locked (common case on a fresh VM).**
+   Cloud-init creates the user with `lock_passwd: true` — in `/etc/shadow` the hash has
+   prefix `!`, `passwd -S <user>` shows status `L`. In this case, PAM rejects **any** password:
+   in `/var/log/auth.log` there will be `pam_unix(sshd:auth): authentication failure ... user=<user>`
+   and **no** `Accepted keyboard-interactive/pam` (all successful logins are only
+   `Accepted publickey`). The app is not to blame.
    ```bash
-   sudo passwd -S <user>    # P = пароль активен, L = заблокирован, NP = не задан
-   sudo passwd -u <user>    # разблокировать, пароль остаётся прежним
-   sudo passwd <user>       # или задать пароль заново (тоже снимает блокировку)
+   sudo passwd -S <user>    # P = password active, L = locked, NP = not set
+   sudo passwd -u <user>    # unlock, password remains the same
+   sudo passwd <user>       # or set a new password (also unlocks)
    ```
 
-   > **Почему «на Linux в приложении работает, а на телефоне нет».** На desktop
-   > bootstrap сначала тоже получает отказ по паролю (`bootstrapAuthFailed`), но затем
-   > срабатывает fallback на локальные ключи `~/.ssh/id_*` (шаг 1b) — и ключ
-   > устанавливается (`Accepted publickey` вместо `keyboard-interactive`). На Android/iOS
-   > локальных `~/.ssh` нет, поэтому ошибка пароля видна как есть. Если на Linux «работает»,
-   > это не значит, что пароль принят сервером — проверьте `passwd -S <user>` и `auth.log`.
+   > **Why "works on Linux in the app, but not on the phone".** On desktop,
+   > bootstrap also first gets a password rejection (`bootstrapAuthFailed`), but then
+   > the fallback to local keys `~/.ssh/id_*` (step 1b) is triggered — and the key
+   > is installed (`Accepted publickey` instead of `keyboard-interactive`). On Android/iOS
+   > there are no local `~/.ssh`, so the password error is visible as-is. If on Linux it "works",
+   > this does not mean the password is accepted by the server — check `passwd -S <user>` and `auth.log`.
 
-1. **Логин и пароль.** На свежей VM Yandex Cloud пользователь может называться
-   `ubuntu`/`yc-user`, а не `serj`. В консоли Yandex Cloud:
+1. **Login and password.** On a fresh Yandex Cloud VM, the user may be named
+   `ubuntu`/`yc-user`, not `serj`. In the Yandex Cloud console:
    ```bash
-   id <user>                       # пользователь существует?
-   sudo passwd <user>              # задать/сменить пароль (если не задан)
+   id <user>                       # does the user exist?
+   sudo passwd <user>              # set/change password (if not set)
    sudo sshd -T | grep -Ei 'passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication'
    ```
-   Должно быть `passwordauthentication yes` или `kbdinteractiveauthentication yes`
-   (см. drop-in `99-solagent.conf` в §8.2).
-2. **Проверка с ноутбука** (интерактивный ввод пароля):
+   Should be `passwordauthentication yes` or `kbdinteractiveauthentication yes`
+   (see drop-in `99-solagent.conf` in §8.2).
+2. **Check from laptop** (interactive password entry):
    ```bash
-   ssh-keygen -f "$HOME/.ssh/known_hosts" -R 'sip.solplatform.pro'   # если переустанавливали VM
+   ssh-keygen -f "$HOME/.ssh/known_hosts" -R 'sip.solplatform.pro'   # if VM was reinstalled
    ssh -o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive \
      <user>@sip.solplatform.pro true
    ```
-   Если не пускает — проблема в учётной записи/PAM, приложение не поможет.
-3. **Логи приложения.** В `debug.log` теперь видно, какие методы пробуются:
+   If it does not let you in — the problem is with the account/PAM, the app cannot help.
+3. **App logs.** In `debug.log` you can now see which methods are tried:
    `[Bootstrap-SSH] _currentAuthMethod = SSHAuthMethod.password`,
-   `... SSHAuthMethod.keyboardInteractive`, `... SSHAuthMethod.none` и
+   `... SSHAuthMethod.keyboardInteractive`, `... SSHAuthMethod.none` and
    `[Bootstrap] Host key ... fingerprint=...`.
-4. **Host key в консоли.** После переустановки VM сменился и host key: для
-   системного `ssh` удалите старую запись (`ssh-keygen -f "$HOME/.ssh/known_hosts"
-   -R 'sip.solplatform.pro'`). Приложению это не нужно — оно проверяет host key
-   через `HostKeyStore` и автоматически обновляет fingerprint при bootstrap.
+4. **Host key in console.** After VM reinstallation, the host key also changed: for
+   system `ssh`, delete the old entry (`ssh-keygen -f "$HOME/.ssh/known_hosts"
+   -R 'sip.solplatform.pro'`). The app does not need this — it checks the host key
+   via `HostKeyStore` and automatically updates the fingerprint during bootstrap.
 
-## 5. После переустановки/пересоздания VM меняется host key
+## 5. Host key changes after VM reinstallation/recreation
 
-- Приложение хранит fingerprint в `HostKeyStore`; при bootstrap и в `SshClientService.connect`
-  изменившийся fingerprint логируется и обновляется автоматически.
-- Системный `~/.ssh/known_hosts` bootstrap не трогает (проверка ключа идёт через `HostKeyStore`).
+- The app stores the fingerprint in `HostKeyStore`; during bootstrap and in `SshClientService.connect`,
+  the changed fingerprint is logged and automatically updated.
+- The system `~/.ssh/known_hosts` is not touched by bootstrap (key verification is via `HostKeyStore`).
 
-## 6. Чеклист быстрой диагностики
+## 6. Quick Diagnostics Checklist
 
 ```bash
-# 1) DNS и доступность TCP 22 (ноутбук)
+# 1) DNS and TCP 22 availability (laptop)
 getent hosts <host>
 nc -w 5 -v <ip> 22 </dev/null
 
-# 2) С телефона (Android по USB)
+# 2) From phone (Android via USB)
 adb -s <serial> shell 'nc -w 5 <ip> 22 </dev/null; echo rc=$?'
 
-# 3) Методы аутентификации сервера
+# 3) Server authentication methods
 ssh -v -o BatchMode=yes -o PreferredAuthentications=none \
   -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null user@host true 2>&1 \
   | grep 'that can continue'
 
-# 4) Логи bootstrap в приложении
+# 4) Bootstrap logs in the app
 adb -s <serial> logcat -d | grep 'flutter : \[Bootstrap\]'
-# ищем: _installKeyViaPassword START ... port=22, password auth OK,
-#        remote install exitCode=0, key install SUCCESS
+# look for: _installKeyViaPassword START ... port=22, password auth OK,
+#           remote install exitCode=0, key install SUCCESS
 
-# 5) Проверка ключа на сервере
-grep 'solagent@' ~/.ssh/authorized_keys   # comment = solagent@<deviceId>, права 600
-ls -ld ~/.ssh                              # права 700
+# 5) Key check on the server
+grep 'solagent@' ~/.ssh/authorized_keys   # comment = solagent@<deviceId>, permissions 600
+ls -ld ~/.ssh                              # permissions 700
 ```
 
-## 7. Что уже настроено и работает
+## 7. What is already configured and working
 
-- Bootstrap по паролю: dartssh2 подключается по `password`/`keyboard-interactive`,
-  выполняет идемпотентную установку ключа в `~/.ssh/authorized_keys` (без `sshpass`),
-  затем проверяет вход по ключу.
-- Введённый пароль не теряется в течение сеанса (in-memory `SshSessionPasswordCache`),
-  кнопка «Повторить» реально повторяет попытку.
-- Android-сборка проверена на `moto g 9 play` (Android 11 / API 30).
+- Password bootstrap: dartssh2 connects via `password`/`keyboard-interactive`,
+  performs idempotent key installation in `~/.ssh/authorized_keys` (without `sshpass`),
+  then verifies login by key.
+- The entered password is not lost during the session (in-memory `SshSessionPasswordCache`),
+  the "Retry" button really retries the attempt.
+- Android build tested on `moto g 9 play` (Android 11 / API 30).
 
-## 8. Подготовка сервера: пароль, sshd, known_hosts, копирование ключа (обезличенно)
+## 8. Server preparation: password, sshd, known_hosts, key copying (depersonalized)
 
-Команды ниже выполняются **на самой VM** (через консоль Yandex Cloud или уже
-существующий SSH-доступ). Замените `<user>` на своего пользователя,
-`<server-host>` / `<server-ip>` — на хост/IP сервера.
+The commands below are executed **on the VM itself** (via Yandex Cloud console or existing
+SSH access). Replace `<user>` with your user,
+`<server-host>` / `<server-ip>` — with the server host/IP.
 
-### 8.1. Задать пароль пользователю
+### 8.1. Set a password for the user
 
 ```bash
 sudo passwd <user>
 ```
 
-Нужно, если пароль ещё не задан или забыт — без него bootstrap по паролю в приложении
-не сможет подключиться.
+Needed if the password is not yet set or forgotten — without it, password bootstrap in the app
+will not be able to connect.
 
-### 8.2. Включить вход по паролю / keyboard-interactive / ключу
+### 8.2. Enable password / keyboard-interactive / key login
 
 ```bash
 sudo sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
@@ -210,16 +210,16 @@ sudo sed -i 's/^#*PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/ssh
 
 sudo systemctl restart ssh
 
-# Проверка, что значения сохранились (должно быть yes)
+# Verify that values were saved (should be yes)
 sudo grep -E 'PasswordAuthentication|KbdInteractiveAuthentication|PubkeyAuthentication' /etc/ssh/sshd_config
 ```
 
-> **Важно для Ubuntu / Yandex Cloud:** в `sshd_config` обычно есть
-> `Include /etc/ssh/sshd_config.d/*.conf`, и drop-in'ы читаются **раньше** основного
-> файла (побеждает первое встреченное значение). Cloud-init может положить туда
-> `50-cloud-init.conf` с `PasswordAuthentication no`, из-за чего правка
-> `/etc/ssh/sshd_config` не даст эффекта. Надёжнее создать свой drop-in и проверить
-> итоговую конфигурацию:
+> **Important for Ubuntu / Yandex Cloud:** `sshd_config` usually has
+> `Include /etc/ssh/sshd_config.d/*.conf`, and drop-ins are read **before** the main
+> file (the first encountered value wins). Cloud-init may place there
+> `50-cloud-init.conf` with `PasswordAuthentication no`, which means editing
+> `/etc/ssh/sshd_config` will have no effect. It is more reliable to create your own drop-in and check
+> the final configuration:
 
 ```bash
 sudo tee /etc/ssh/sshd_config.d/99-solagent.conf >/dev/null <<'EOF'
@@ -228,83 +228,83 @@ KbdInteractiveAuthentication yes
 PubkeyAuthentication yes
 EOF
 
-# Сначала проверить синтаксис, потом перезапускать (чтобы не остаться без SSH)
+# First check syntax, then restart (so you don't lose SSH access)
 sudo sshd -t && sudo systemctl restart ssh
 
-# Фактически действующие значения:
+# Actually effective values:
 sudo sshd -T | grep -E 'passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication'
 ```
 
-> **Безопасность:** `PasswordAuthentication yes` открывает вход по паролю для перебора.
-> После установки ключей и настройки NOPASSWD лучше вернуть `PasswordAuthentication no`
-> (или ограничить доступ Security Group / fail2ban). Приложению для bootstrap
-> достаточно `keyboard-interactive` (PAM) — оно умеет и его.
+> **Security:** `PasswordAuthentication yes` opens password login for brute force.
+> After installing keys and configuring NOPASSWD, it is better to revert `PasswordAuthentication no`
+> (or restrict access via Security Group / fail2ban). For bootstrap,
+> the app only needs `keyboard-interactive` (PAM) — it supports that too.
 
-### 8.3. Убрать старый known_hosts (если VM переустановлена / сменился host key)
+### 8.3. Remove old known_hosts (if VM was reinstalled / host key changed)
 
 ```bash
 ssh-keygen -f "$HOME/.ssh/known_hosts" -R '<server-host>'
 ```
 
-`$HOME` обязательно в двойных кавычках (в одинарных он не раскроется — см. «Грабли и уроки»
-в `docs/README.md`). Приложению это не нужно: оно проверяет host key через `HostKeyStore`.
+`$HOME` must be in double quotes (in single quotes it will not be expanded — see "Pitfalls and Lessons"
+in `docs/README.md`). The app does not need this: it checks the host key via `HostKeyStore`.
 
-### 8.4. Скопировать публичный ключ с ноутбука (ручной путь)
+### 8.4. Copy public key from laptop (manual path)
 
 ```bash
 ssh-copy-id <user>@<server-host>
 ```
 
-Это ручной сценарий **с вашей машины**: `ssh-copy-id` берёт локальный `~/.ssh/id_*.pub`
-(это его штатное поведение). В самом приложении `ssh-copy-id` **не используется** —
-оно устанавливает сгенерированный им ключ через dartssh2 и удалённую команду,
-потому что `ssh-copy-id` не читает stdin и прислал бы не тот ключ.
+This is a manual scenario **from your machine**: `ssh-copy-id` takes the local `~/.ssh/id_*.pub`
+(this is its standard behavior). The app itself does **not use** `ssh-copy-id` —
+it installs its generated key via dartssh2 and a remote command,
+because `ssh-copy-id` does not read stdin and would send the wrong key.
 
-### 8.5. Проверка после настройки
+### 8.5. Verification after setup
 
 ```bash
-# С ноутбука/телефона: доступен ли SSH
+# From laptop/phone: is SSH available?
 nc -w 5 -v <server-ip> 22 </dev/null
 
-# С ноутбука: какие методы предлагает сервер (без ввода пароля)
+# From laptop: what methods does the server offer (without entering a password)?
 ssh -v -o BatchMode=yes -o PreferredAuthentications=none \
   -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   <user>@<server-host> true 2>&1 | grep 'that can continue'
 
-# Вход по паролю с ноутбука (должен пустить)
+# Password login from laptop (should let you in)
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null <user>@<server-host> 'whoami'
 
-# Установленные ключи на сервере
+# Installed keys on the server
 grep 'solagent@' ~/.ssh/authorized_keys
 ```
 
-## 9. Вход по команде из консоли Yandex Cloud (`ssh -l serj 153.51.189.196`)
+## 9. Login via command from Yandex Cloud console (`ssh -l serj 153.51.189.196`)
 
-В карточке VM Yandex Cloud показывает готовую команду подключения:
-`ssh -l serj 153.51.189.196`. Перепечатывать её в поля не нужно —
-в диалоге «Добавить сервер» есть поле **«Команда SSH (вставить)»**:
+The Yandex Cloud VM card shows a ready-made connection command:
+`ssh -l serj 153.51.189.196`. There is no need to retype it into fields —
+in the "Add server" dialog there is a field **"SSH Command (paste)"**:
 
-1. «Серверы» → **+** («Добавить сервер»).
-2. Вставь команду из консоли целиком (можно вместе с текстом
-   «Для подключения к машине с помощью SSH используйте следующую команду:» —
-   парсер сам найдёт `ssh …`). Кнопка справа от поля вставляет из буфера.
-3. Парсер (`lib/ssh/ssh_command_parser.dart`) заполнит:
-   - `-l <user>` / `user@host` / `-o User=` → «Имя пользователя»;
-   - хост, порт (`-p`, `host:port`, `ssh://user@host:port`) → «Хост»/«Порт»;
-   - `-i <file>` / `-o IdentityFile=` → путь к ключу (используется при bootstrap).
-4. Пароль оставь пустым, если с этой машины `ssh -l serj …` уже работает
-   (значит, есть ключ в `~/.ssh`): bootstrap возьмёт локальные ключи
-   `~/.ssh/id_*` + файлы из `-i` (см. §4 «Если на сервере нет пароля»),
-   идемпотентно допишет ключ SolAgent в `authorized_keys`, дальше приложение
-   работает своим ключом.
+1. "Servers" → **+** ("Add server").
+2. Paste the command from the console in full (you can include the text
+   "To connect to the machine via SSH, use the following command:" —
+   the parser will find `ssh …` on its own). The button to the right of the field pastes from clipboard.
+3. The parser (`lib/ssh/ssh_command_parser.dart`) will fill:
+   - `-l <user>` / `user@host` / `-o User=` → "Username";
+   - host, port (`-p`, `host:port`, `ssh://user@host:port`) → "Host"/"Port";
+   - `-i <file>` / `-o IdentityFile=` → key path (used during bootstrap).
+4. Leave the password empty if `ssh -l serj …` already works from this machine
+   (meaning there is a key in `~/.ssh`): bootstrap will take local keys
+   `~/.ssh/id_*` + files from `-i` (see §4 "If there's no password on the server"),
+   idempotently append the SolAgent key to `authorized_keys`, then the app
+   works with its own key.
 
-Что парсер не поддерживает и пропускает с предупреждением в диалоге:
-`-J` (jump host), `-L`/`-R`/`-D` (проброс портов), `-F` (свой ssh-config),
-`-W`; удалённая команда после хоста игнорируется. Булевы флаги (`-4`, `-v`,
-`-t`, `-A`, …) пропускаются без предупреждения.
+What the parser does not support and skips with a warning in the dialog:
+`-J` (jump host), `-L`/`-R`/`-D` (port forwarding), `-F` (custom ssh-config),
+`-W`; the remote command after the host is ignored. Boolean flags (`-4`, `-v`,
+`-t`, `-A`, …) are skipped without warning.
 
-Ограничения: на Android/iOS локального `~/.ssh` нет — там для первичного
-входа нужен пароль (или ключ, добавленный на сервер вручную, см. §8.4);
-`-i <file>` на телефоне сработает, только если файл реально доступен
-приложению. После bootstrap SolAgent подключается только своим ключом.
+Limitations: on Android/iOS there is no local `~/.ssh` — for initial
+login you need a password (or a key added to the server manually, see §8.4);
+`-i <file>` on the phone will work only if the file is actually accessible
+to the app. After bootstrap, SolAgent connects only with its own key.
 

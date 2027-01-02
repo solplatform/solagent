@@ -48,9 +48,9 @@ dependencies:
   basic_utils: ^5.7.0
   path_provider: ^2.1.5
 
-  # Crypto dependencies — pinenacl используется для генерации ключей,
-  # pointycastle — для fingerprint. dartssh2 зависит от pinenacl ^0.6.0,
-  # поэтому версия должна совпадать.
+  # Crypto dependencies — pinenacl is used for key generation,
+  # pointycastle — for fingerprint. dartssh2 depends on pinenacl ^0.6.0,
+  # so the version must match.
   pinenacl: ^0.6.0
   pointycastle: ^3.9.1
   url_launcher: ^6.3.2

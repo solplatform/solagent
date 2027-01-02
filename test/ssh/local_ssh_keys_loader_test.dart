@@ -66,7 +66,7 @@ void main() {
     });
 
     group('resolveHomeDir', () {
-      test('Windows: USERPROFILE важнее HOME (Git Bash HOME в MSYS-виде)',
+      test('Windows: USERPROFILE takes priority over HOME (Git Bash HOME in MSYS format)',
           () {
         expect(
           LocalSshKeysLoader.resolveHomeDir(
@@ -80,7 +80,7 @@ void main() {
         );
       });
 
-      test('Windows: пустой/отсутствующий USERPROFILE → фоллбэк на HOME', () {
+      test('Windows: empty/missing USERPROFILE → fallback to HOME', () {
         expect(
           LocalSshKeysLoader.resolveHomeDir(
             isWindows: true,
@@ -97,7 +97,7 @@ void main() {
         );
       });
 
-      test('Linux/macOS: HOME важнее USERPROFILE', () {
+      test('Linux/macOS: HOME takes priority over USERPROFILE', () {
         expect(
           LocalSshKeysLoader.resolveHomeDir(
             isWindows: false,
@@ -110,7 +110,7 @@ void main() {
         );
       });
 
-      test('пустое окружение → null', () {
+      test('empty environment → null', () {
         expect(
           LocalSshKeysLoader.resolveHomeDir(
             isWindows: true,

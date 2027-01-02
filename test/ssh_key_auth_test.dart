@@ -3,12 +3,12 @@ import 'dart:io';
 
 import 'package:dartssh2/dartssh2.dart';
 
-/// Тест SSH подключения с существующим ключом.
+/// SSH connection test with an existing key.
 void main() async {
   // ignore: avoid_print
     print('=== SSH Key Auth Test ===\n');
 
-  // Читаем приватный ключ
+  // Read private key
   final keyFile = File('test/keys/solagent_app_key');
   if (!keyFile.existsSync()) {
     // ignore: avoid_print
@@ -20,7 +20,7 @@ void main() async {
   // ignore: avoid_print
     print('Private key loaded, length=${privateKeyPem.length}');
 
-  // Парсим ключ
+  // Parse key
   final keyPairs = SSHKeyPair.fromPem(privateKeyPem);
   // ignore: avoid_print
     print('Key pairs parsed: ${keyPairs.length}');
@@ -37,7 +37,7 @@ void main() async {
   // ignore: avoid_print
     print('Key name: ${keyPair.name}');
 
-  // Извлекаем публичный ключ
+  // Extract public key
   final pubKeyBytes = keyPair.toPublicKey().encode();
   final keyStart = 4 + keyPair.type.length + 4;
   final pubKeyData = pubKeyBytes.sublist(keyStart);
@@ -46,9 +46,9 @@ void main() async {
   // ignore: avoid_print
     print('Public key fingerprint base64: ${base64Encode(pubKeyData)}');
 
-  // Подключаемся к серверу
+  // Connect to server
   // ignore: avoid_print
-    print('\n--- Подключение к серверу ---');
+    print('\n--- Connecting to server ---');
   try {
     final socket = await SSHSocket.connect(
       'PLACEHOLDER_DEV_LAN_IP',

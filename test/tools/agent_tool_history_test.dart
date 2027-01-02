@@ -8,7 +8,7 @@ void main() {
   const result = {'result': 'up 1 day', 'exitCode': 0, 'success': true};
 
   group('buildToolHistoryMessages', () {
-    test('OpenAI-совместимые провайдеры: tool_calls + role:tool', () {
+    test('OpenAI-compatible providers: tool_calls + role:tool', () {
       final msgs = buildToolHistoryMessages(
         legacyFunctionCall: false,
         id: 'call_1',
@@ -18,7 +18,7 @@ void main() {
       );
       expect(msgs, hasLength(2));
 
-      // assistant: tool_calls, arguments — JSON-строка
+      // assistant: tool_calls, arguments as JSON string
       final assistant = msgs[0];
       expect(assistant['role'], 'assistant');
       expect(assistant.containsKey('function_call'), isFalse);
@@ -32,7 +32,7 @@ void main() {
       expect(fn['arguments'], isA<String>());
       expect(jsonDecode(fn['arguments'] as String), args);
 
-      // tool: tool_call_id + JSON-результат
+      // tool: tool_call_id + JSON result
       final tool = msgs[1];
       expect(tool['role'], 'tool');
       expect(tool['tool_call_id'], 'call_1');

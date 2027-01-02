@@ -1,93 +1,93 @@
 # SolAgent — Flutter Frontend
 
-## Описание
+## Description
 
-SolAgent — кроссплатформенное приложение на Flutter для взаимодействия с RAG-агентом.
-Пользователь подключает свой LLM-ключ (OpenAI, Grok, OpenRouter и любые другие
-OpenAI-compatible API) и задаёт вопросы по документам доменов.
+SolAgent is a cross-platform Flutter app for interacting with a RAG agent.
+Users connect their own LLM key (OpenAI, Grok, OpenRouter, and any other
+OpenAI-compatible API) and ask questions about domain documents.
 
-## Архитектура
+## Architecture
 
 ```
 sol_agent/
 ├── lib/
-│   ├── main.dart                     # Точка входа
+│   ├── main.dart                     # Entry point
 │   ├── app.dart                      # MaterialApp + Router
 │   ├── core/
 │   │   ├── theme/
-│   │   │   ├── app_theme.dart        # Light/Dark темы (FlexColorScheme)
-│   │   │   ├── theme_provider.dart   # StateNotifier для темы
-│   │   │   └── locale_provider.dart  # StateNotifier для языка
+│   │   │   ├── app_theme.dart        # Light/Dark themes (FlexColorScheme)
+│   │   │   ├── theme_provider.dart   # StateNotifier for theme
+│   │   │   └── locale_provider.dart  # StateNotifier for language
 │   │   ├── localization/
 │   │   │   └── app_localizations.dart # LocalizationsDelegate + AppLocalizations
 │   │   ├── router/
 │   │   │   └── app_router.dart       # GoRouter: /settings, /chat
 │   │   └── network/
-│   │       ├── api_provider.dart     # Dio для LLM-провайдеров (SSL-хак для Сбера)
+│   │       ├── api_provider.dart     # Dio for LLM providers (SSL hack for Sber)
 │   │       └── secure_storage_provider.dart  # ISecureStorage + FlutterSecureStorage
 │   ├── features/
 │   │   ├── settings/
-│   │   │   ├── settings_screen.dart   # Экран настроек
-│   │   │   └── settings_provider.dart # State для настроек (apiKey, model, domain, backendUrl, useRetrieval)
+│   │   │   ├── settings_screen.dart   # Settings screen
+│   │   │   └── settings_provider.dart # State for settings (apiKey, model, domain, backendUrl, useRetrieval)
 │   │   └── chat/
-│   │       ├── chat_screen.dart       # Экран чата
+│   │       ├── chat_screen.dart       # Chat screen
 │   │       ├── chat_provider.dart     # StateNotifier: ChatState, ChatNotifier
-│   │       ├── chat_service.dart      # HTTP-вызовы к LLM-провайдерам
-│   │       └── backend_service.dart   # HTTP-вызовы к SolAgent-бэкенду (retrieval)
+│   │       ├── chat_service.dart      # HTTP calls to LLM providers
+│   │       └── backend_service.dart   # HTTP calls to SolAgent backend (retrieval)
 ├── assets/
 │   └── translations/
-│       ├── en.json                    # Английские переводы
-│       └── ru.json                    # Русские переводы
+│       ├── en.json                    # English translations
+│       └── ru.json                    # Russian translations
 ├── linux/                             # Linux Desktop
 ├── windows/                           # Windows Desktop
 ├── android/                           # Android
 └── ios/                               # iOS
 ```
 
-## Стек
+## Tech Stack
 
-| Компонент | Технология |
+| Component | Technology |
 |-----------|-----------|
 | State management | Riverpod |
-| Навигация | go_router |
-| HTTP-клиент | Dio |
-| Хранение ключей | flutter_secure_storage |
-| Настройки | shared_preferences |
-| Темы | flex_color_scheme |
+| Navigation | go_router |
+| HTTP client | Dio |
+| Key storage | flutter_secure_storage |
+| Settings | shared_preferences |
+| Themes | flex_color_scheme |
 
-## Экраны
+## Screens
 
 ### SettingsScreen
 
-- **API Key** — secure storage, показать/скрыть
-- **Model** — текстовое поле с чипсами (по умолчанию `GigaChat-2-Max`)
-- **Domain** — текстовое поле (по умолчанию `flexisip`)
-- **Backend URL** — read-only, показывается автоматически: `http://localhost:8000 (debug)` или `https://api.solplatform.pro (release)`
-- **Использовать базу знаний (RAG)** — переключатель (по умолчанию включён)
-- **Тема** — System / Light / Dark (SegmentedButton)
-- **Язык** — English / Русский (SegmentedButton)
-- **Save** — сохраняет все настройки
-- **Test Connection** — проверяет соединение с бэкендом (effective URL)
-- **Go to Chat** — переход в чат
+- **API Key** — secure storage, show/hide
+- **Model** — text field with chips (default: `GigaChat-2-Max`)
+- **Domain** — text field (default: `flexisip`)
+- **Backend URL** — read-only, shown automatically: `http://localhost:8000 (debug)` or `https://api.solplatform.pro (release)`
+- **Use Knowledge Base (RAG)** — toggle (enabled by default)
+- **Theme** — System / Light / Dark (SegmentedButton)
+- **Language** — English / Russian (SegmentedButton)
+- **Save** — saves all settings
+- **Test Connection** — checks connection to backend (effective URL)
+- **Go to Chat** — navigates to chat
 
 ### ChatScreen
 
-- Список сообщений
-- Поле ввода с кнопкой отправки
-- Кнопка Settings в AppBar
-- Прикрепление файлов (.txt, .md, .pdf) — текст вставляется в промпт LLM (fallback, не RAG)
+- Message list
+- Input field with send button
+- Settings button in AppBar
+- File attachment (.txt, .md, .pdf) — text inserted into LLM prompt (fallback, not RAG)
 
-**Отправка сообщений:**
+**Message Sending:**
 
-Два режима (переключатель в Settings — «Использовать базу знаний (RAG)»):
+Two modes (toggle in Settings — "Use Knowledge Base (RAG)"):
 
-#### Режим RAG (useRetrieval = true, по умолчанию)
+#### RAG Mode (useRetrieval = true, default)
 
-1. Клиент вызывает `POST $backendUrl/api/chat` с телом `{"domain": domain, "question": question, "k": 4}`
-2. Бэкенд возвращает `{"domain": str, "chunks": [{"text", "source", "score"}]}`
-3. Клиент формирует промпт:
+1. Client calls `POST $backendUrl/api/chat` with body `{"domain": domain, "question": question, "k": 4}`
+2. Backend returns `{"domain": str, "chunks": [{"text", "source", "score"}]}`
+3. Client builds the prompt:
    ```
-   Контекст из базы знаний:
+   Context from knowledge base:
    <chunk1 text>
 
    ---
@@ -95,101 +95,101 @@ sol_agent/
    <chunk2 text>
    ...
 
-   Вопрос: <вопрос пользователя>
+   Question: <user question>
    ```
-4. Промпт отправляется в LLM-провайдер (напрямую, через `chat_service.dart`)
+4. Prompt is sent to the LLM provider (directly, via `chat_service.dart`)
 
-#### Прямой режим (useRetrieval = false)
+#### Direct Mode (useRetrieval = false)
 
-Клиент отправляет вопрос напрямую в LLM-провайдер (как было раньше).
+Client sends the question directly to the LLM provider (as before).
 
 #### Fallback
 
-Если бэкенд недоступен (timeout, connection error) — автоматически fallback на прямой режим LLM с уведомлением в UI.
+If the backend is unavailable (timeout, connection error) — automatically falls back to direct LLM mode with a UI notification.
 
-**Прикрепление файлов:**
+**File Attachment:**
 
-Файлы (.txt, .md, .pdf) читаются клиентом и вставляются в промпт LLM как текст. Это **не RAG** — файл не отправляется на бэкенд.
+Files (.txt, .md, .pdf) are read by the client and inserted into the LLM prompt as text. This is **not RAG** — the file is not sent to the backend.
 
-> Для RAG-индексации документов загружайте их на сервер через `scripts/index_domain.py`.
+> For RAG document indexing, upload them to the server via `scripts/index_domain.py`.
 
 ---
 
-### LLM-провайдеры
+### LLM Providers
 
-| Провайдер | baseUrl | chatEndpoint | Auth | Модели |
-|-----------|---------|--------------|------|--------|
-| **GigaChat** | `https://api.giga.chat/v1` | `/chat/completions` | `Authorization: <key>` (без Bearer) | GigaChat-2-Lite, GigaChat-2-Max, GigaChat-2-Pro, GigaChat-3-Ultra |
+| Provider | baseUrl | chatEndpoint | Auth | Models |
+|----------|---------|--------------|------|--------|
+| **GigaChat** | `https://api.giga.chat/v1` | `/chat/completions` | `Authorization: <key>` (no Bearer) | GigaChat-2-Lite, GigaChat-2-Max, GigaChat-2-Pro, GigaChat-3-Ultra |
 | **OpenAI** | `https://api.openai.com/v1` | `/chat/completions` | `Authorization: Bearer <key>` | gpt-4o-mini, gpt-4o, gpt-4-turbo, gpt-4, gpt-3.5-turbo, o1, o1-mini, o1-preview, o3-mini, claude-sonnet-4-0 |
 | **DeepSeek** | `https://api.deepseek.com/v1` | `/chat/completions` | `Authorization: Bearer <key>` | deepseek-flash, deepseek-v4-pro |
 | **Grok (xAI)** | `https://api.x.ai/v1` | `/chat/completions` | `Authorization: Bearer <key>` | grok-4.7, grok-4.20, grok-4.3, grok-build-0.1 |
 | **OpenRouter** | `https://openrouter.ai/api/v1` | `/chat/completions` | `Authorization: Bearer <key>` | anthropic/claude-sonnet-4-0, anthropic/claude-3.5-sonnet, openai/gpt-6.2-astra, google/gemini-pro-1.5, deepseek/deepseek-flash |
 
-**Авторизация GigaChat:**
-- Токен получения: `POST https://ngw.devices.sberbank.ru:9443/api/v2/oauth`
-- Тело: `scope=GIGACHAT_API_PERS` (физлица) или `GIGACHAT_API_B2B` (юрлица)
-- Заголовок: `Authorization: <ключ_из_кабинета>` (без Bearer)
-- Ответ: `{ "access_token": "<токен>", "expires_at": <timestamp> }`
-- Токен действителен 30 минут
+**GigaChat Authorization:**
+- Token endpoint: `POST https://ngw.devices.sberbank.ru:9443/api/v2/oauth`
+- Body: `scope=GIGACHAT_API_PERS` (individuals) or `GIGACHAT_API_B2B` (organizations)
+- Header: `Authorization: <key_from_cabinet>` (no Bearer)
+- Response: `{ "access_token": "<token>", "expires_at": <timestamp> }`
+- Token is valid for 30 minutes
 
-**SSL-сертификаты:**
-Для доменов Сбера/GigaChat (`api.giga.chat`, `ngw.devices.sberbank.ru`) проверка SSL отключена через `badCertificateCallback`. Для остальных провайдеров (OpenAI, Grok и т.д.) — строгая проверка сертификатов.
+**SSL Certificates:**
+For Sber/GigaChat domains (`api.giga.chat`, `ngw.devices.sberbank.ru`), SSL verification is disabled via `badCertificateCallback`. For other providers (OpenAI, Grok, etc.) — strict certificate verification is used.
 
 **Models endpoint:**
 ```
 GET https://api.giga.chat/v1/models
-Authorization: <ключ_из_кабинета>
+Authorization: <key_from_cabinet>
 ```
-Ответ: `{ "data": [{ "id": "GigaChat-2-Max", ... }, ...] }`
+Response: `{ "data": [{ "id": "GigaChat-2-Max", ... }, ...] }`
 POST $baseUrl/api/chat
 ```
 
-где `baseUrl` берётся из настроек выбранного провайдера:
+where `baseUrl` is taken from the selected provider settings:
 
-| Провайдер | baseUrl |
-|-----------|---------|
+| Provider | baseUrl |
+|----------|---------|
 | GigaChat | `https://gigachat.devices.sberbank.ru/api/v1` |
 | OpenAI | `https://api.openai.com/v1` |
 | DeepSeek | `https://api.deepseek.com/v1` |
 | Grok | `https://api.x.ai/v1` |
 | OpenRouter | `https://openrouter.ai/v1` |
 
-Тело запроса:
+Request body:
 ```json
 {
-  "message": "<текст пользователя>",
-  "domain": "<домен из настроек>",
-  "api_key": "<API Key из secure storage>",
-  "model": "<модель из настроек>"
+  "message": "<user text>",
+  "domain": "<domain from settings>",
+  "api_key": "<API Key from secure storage>",
+  "model": "<model from settings>"
 }
 ```
 
-Ответ ожидается:
+Response expected:
 ```json
 {
-  "answer": "<ответ LLM>",
-  "domain": "<домен>"
+  "answer": "<LLM response>",
+  "domain": "<domain>"
 }
 ```
 
-## Локализация
+## Localization
 
-### Подход
+### Approach
 
-Используется официальный Flutter `gen_l10n` с ARB-файлами. Генерация через `flutter gen-l10n` создаёт типобезопасный класс `AppLocalizations` с геттерами для каждого ключа.
+Official Flutter `gen_l10n` with ARB files is used. Generation via `flutter gen-l10n` creates a type-safe `AppLocalizations` class with getters for each key.
 
-### Структура
+### Structure
 
-| Файл | Назначение |
-|------|-----------|
-| `l10n.yaml` | Конфигурация gen_l10n (arb-dir, template-arb-file, output) |
-| `lib/l10n/app_en.arb` | Английские переводы (template) |
-| `lib/l10n/app_ru.arb` | Русские переводы |
-| `.dart_tool/flutter_gen/gen_l10n/app_localizations*.dart` | Сгенерированные файлы (не коммитятся) |
+| File | Purpose |
+|------|---------|
+| `l10n.yaml` | gen_l10n configuration (arb-dir, template-arb-file, output) |
+| `lib/l10n/app_en.arb` | English translations (template) |
+| `lib/l10n/app_ru.arb` | Russian translations |
+| `.dart_tool/flutter_gen/gen_l10n/app_localizations*.dart` | Generated files (not committed) |
 
-### Использование
+### Usage
 
-1. **В `MaterialApp.router`** добавить делегат:
+1. **In `MaterialApp.router`** add the delegate:
 ```dart
 localizationsDelegates: const [
   AppLocalizations.delegate,
@@ -201,72 +201,71 @@ supportedLocales: AppLocalizations.supportedLocales,
 locale: appLocale,
 ```
 
-2. **Получить переводы в виджете**:
+2. **Get translations in a widget**:
 ```dart
 final l10n = AppLocalizations.of(context);
-Text(l10n.settings)  // "Settings" или "Настройки"
+Text(l10n.settings)  // "Settings" or "Настройки"
 ```
 
-3. **Добавить новый перевод**:
-   - Добавить ключ в `app_en.arb` и `app_ru.arb`
-   - Запустить `flutter gen-l10n`
-   - Использовать `l10n.newKey` в коде
+3. **Add a new translation**:
+   - Add a key to `app_en.arb` and `app_ru.arb`
+   - Run `flutter gen-l10n`
+   - Use `l10n.newKey` in code
 
-### SSH-модуль: ошибки через enum-код
+### SSH module: errors via enum code
 
-SSH-модуль не использует английские строки в исключениях для UI. Вместо этого:
+The SSH module does not use English strings in exceptions for UI. Instead:
 
-- `SshErrorCode` — enum с кодами ошибок (`hostKeyNotTrusted`, `connectionFailed`, `authFailed`, `keyNotFound`, `external`)
-- Исключения (`SshConnectionException`, `SshKeyStorageException`, `HostKeyStoreException`) содержат `code` и опциональный `rawMessage`
-- UI-слой мапит `code` на `AppLocalizations`-ключ
-- Для `SshErrorCode.external` — `rawMessage` показывается как есть (без перевода)
+- `SshErrorCode` — enum with error codes (`hostKeyNotTrusted`, `connectionFailed`, `authFailed`, `keyNotFound`, `external`)
+- Exceptions (`SshConnectionException`, `SshKeyStorageException`, `HostKeyStoreException`) contain `code` and optional `rawMessage`
+- UI layer maps `code` to an `AppLocalizations` key
+- For `SshErrorCode.external` — `rawMessage` is shown as-is (without translation)
 
-### Переключение языка
+### Language Switching
 
-Язык хранится в `SharedPreferences` и управляется через `localeProvider`:
+Language is stored in `SharedPreferences` and managed via `localeProvider`:
 ```dart
 ref.read(localeProvider.notifier).setLocale(const Locale('ru'));
 ```
 
-При смене языка приложение не перезапускается — переводы загружаются динамически через `Localizations.of()`.
+When changing the language, the app does not restart — translations are loaded dynamically via `Localizations.of()`.
 
-## Установка Flutter
+## Installing Flutter
 
-Flutter SDK установлен в `/opt/flutter`.
+Flutter SDK is installed at `/opt/flutter`.
 
-### Настройка PATH
+### PATH Setup
 
-Добавь в `~/.bashrc`:
+Add to `~/.bashrc`:
 ```bash
 echo 'export PATH="/opt/flutter/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Проверь:
+Verify:
 ```bash
 flutter --version
 ```
 
 ### Linux Desktop toolchain
 
-Установлены: clang, cmake, ninja-build, pkg-config, libgtk-3-dev, liblzma-dev
+Installed: clang, cmake, ninja-build, pkg-config, libgtk-3-dev, liblzma-dev
 
 ### Windows Desktop toolchain
 
-> Полный пошаговый гайд (для человека и для ИИ-агента, с чек-листом и разбором типичных ошибок):
+> Full step-by-step guide (for humans and AI agents, with checklist and common errors):
 > [`docs/BUILD_WINDOWS.md`](BUILD_WINDOWS.md).
 
-На Windows-машине нужны:
+On a Windows machine you need:
 
-- **Visual Studio 2022** с workload **«Desktop development with C++»** (MSVC v143 + Windows 10/11 SDK);
-- **Режим разработчика** (Settings → System → For developers) — Flutter создаёт симлинки для плагинов
-  (`windows/flutter/ephemeral/.plugin_symlinks`); без него `flutter run/build windows` требует запуска от администратора;
-- `flutter doctor -v` должен показывать `Visual Studio - develop for Windows apps`.
+- **Visual Studio 2022** with workload **"Desktop development with C++"** (MSVC v143 + Windows 10/11 SDK);
+- **Developer Mode** (Settings → System → For developers) — Flutter creates symlinks for plugins
+  (`windows/flutter/ephemeral/.plugin_symlinks`); without it, `flutter run/build windows` requires running as administrator;
+- `flutter doctor -v` should show `Visual Studio - develop for Windows apps`.
 
-Сам каталог `windows/` генерируется и на Linux (`flutter create --platforms=windows .`), но **сборка
-возможна только на Windows** — CMake/MSVC-цепочка на Linux/macOS недоступна.
+The `windows/` directory is also generated on Linux (`flutter create --platforms=windows .`), but **building is only possible on Windows** — the CMake/MSVC toolchain is not available on Linux/macOS.
 
-## Запуск
+## Running
 
 ### Linux Desktop
 
@@ -275,8 +274,8 @@ cd PLACEHOLDER_DEV_PATH/Projects/sol_agent
 flutter run -d linux
 ```
 
-**Флаги запуска:**
-- `--dart-define=OPEN_SETTINGS=true` — сразу открыть экран настроек (для тестирования)
+**Launch flags:**
+- `--dart-define=OPEN_SETTINGS=true` — open settings screen immediately (for testing)
 
 ```bash
 flutter run -d linux --dart-define=OPEN_SETTINGS=true
@@ -289,38 +288,38 @@ flutter pub get
 flutter run -d windows
 ```
 
-Флаги те же, что и на Linux:
+Same flags as on Linux:
 
 ```bash
 flutter run -d windows --dart-define=OPEN_SETTINGS=true
 ```
 
-Платформенные особенности Windows:
+Windows platform specifics:
 
-- **SSH** — тот же `dartssh2`, внешние бинарники не нужны; локальные ключи берутся из
-  `%USERPROFILE%\.ssh\id_*` (`LocalSshKeysLoader`: на Windows приоритет у `USERPROFILE`, а не `HOME` —
-  в Git Bash `HOME` может быть в MSYS-виде `/c/Users/<user>`).
-- **ID устройства** — `DeviceInfoPlugin().windowsInfo.computerName` (ветка уже есть в `DeviceIdManager`).
-- **Секреты** (`flutter_secure_storage_windows 3.1.2`) — значения шифруются AES-GCM и лежат файлами
-  `*.secure` в `%APPDATA%\SolPlatform\SolAgent\`, AES-ключ хранится в Windows Credential Manager
-  (привязка к учётной записи Windows). Каталог строится из `CompanyName`/`ProductName` ресурса
-  `sol_agent.exe` (`windows/runner/Runner.rc`) — **менять их после релиза нельзя**, иначе пользователи
-  потеряют сохранённые ключи (SSH-ключи, `HostKeyStore`).
-- **Версия приложения** (`package_info_plus`) читается из ресурса `sol_agent.exe` — `FLUTTER_VERSION`
-  в `Runner.rc` подставляется CMake из `pubspec.yaml`, поэтому проверка обновлений сравнивает корректный SemVer.
-- **Файлы/ссылки** — `file_selector_windows` (выбор PDF) и `url_launcher_windows`.
+- **SSH** — same `dartssh2`, no external binaries needed; local keys are taken from
+  `%USERPROFILE%\.ssh\id_*` (`LocalSshKeysLoader`: on Windows, `USERPROFILE` takes priority over `HOME` —
+  in Git Bash, `HOME` may be in MSYS format `/c/Users/<user>`).
+- **Device ID** — `DeviceInfoPlugin().windowsInfo.computerName` (branch already exists in `DeviceIdManager`).
+- **Secrets** (`flutter_secure_storage_windows 3.1.2`) — values are encrypted with AES-GCM and stored as
+  `*.secure` files in `%APPDATA%\SolPlatform\SolAgent\`, the AES key is stored in Windows Credential Manager
+  (tied to the Windows account). The directory is built from the `CompanyName`/`ProductName` resource
+  of `sol_agent.exe` (`windows/runner/Runner.rc`) — **do not change these after release**, otherwise users
+  will lose saved keys (SSH keys, `HostKeyStore`).
+- **App version** (`package_info_plus`) is read from the `sol_agent.exe` resource — `FLUTTER_VERSION`
+  in `Runner.rc` is populated by CMake from `pubspec.yaml`, so update checking compares the correct SemVer.
+- **Files/links** — `file_selector_windows` (PDF selection) and `url_launcher_windows`.
 
-### Важные детали реализации
+### Important Implementation Details
 
-**Чтение `dart-define` в `main.dart`:**
-`String.fromEnvironment` требует `const` — иначе флаг не читается:
+**Reading `dart-define` in `main.dart`:**
+`String.fromEnvironment` requires `const` — otherwise the flag is not read:
 ```dart
 const rawDefine = String.fromEnvironment('OPEN_SETTINGS');
 const openSettings = rawDefine == 'true';
 ```
 
-**Навигация при запуске:**
-Роутер создаётся в `initState` `App` с `initialLocation` на основе флага:
+**Navigation at startup:**
+The router is created in `App`'s `initState` with `initialLocation` based on the flag:
 ```dart
 // app.dart — initState
 _router = AppRouter.create(openSettings: widget.openSettings);
@@ -334,8 +333,8 @@ static GoRouter create({bool openSettings = false}) {
 }
 ```
 
-**ref.listen в Riverpod 2.x:**
-`ref.listen` можно использовать только в `build` методе `ConsumerWidget`, не в `initState`. Переносить из `initState` в `build`:
+**ref.listen in Riverpod 2.x:**
+`ref.listen` can only be used in the `build` method of `ConsumerWidget`, not in `initState`. Move from `initState` to `build`:
 ```dart
 @override
 Widget build(BuildContext context) {
@@ -346,36 +345,36 @@ Widget build(BuildContext context) {
 }
 ```
 
-**Форма настроек — черновик до нажатия Save:**
-Поля API Key, модель, домен — это локальные `TextEditingController` в `SettingsScreen`. Они инициализируются в `initState` из `ref.read(settingsProvider)` и **никогда не синхронизируются обратно в state**.
+**Settings form — draft until Save is pressed:**
+API Key, model, domain fields are local `TextEditingController`s in `SettingsScreen`. They are initialized in `initState` from `ref.read(settingsProvider)` and **never synchronized back to state**.
 
-| Действие | Когда сохраняется |
+| Action | When saved |
 |----------|-------------------|
-| Ввод текста в поля | Никогда |
-| Смена провайдера | Никогда (только state) |
-| Нажатие **Сохранить** | Всё пишется в SharedPreferences + SecureStorage |
+| Text input in fields | Never |
+| Provider change | Never (state only) |
+| Pressing **Save** | Everything is written to SharedPreferences + SecureStorage |
 
-Кнопка Save активна только когда форма «грязная» (`_isDirty = true`).
+The Save button is active only when the form is "dirty" (`_isDirty = true`).
 
 **Secure Storage:**
-API Key хранится в `flutter_secure_storage` (криптографически защищённое хранилище ОС).
-- `SecureStorage` — продакшен-реализация через `FlutterSecureStorage`
-- `TestSecureStorage` — тестовая реализация через `Map` (переопределяется в тестах через `secureStorageProvider.overrideWith`)
-- В продакшене `secureStorageProvider` возвращает `SecureStorage`, в тестах — `TestSecureStorage`
-- Все методы обёрнуты в `try/catch` для устойчивости к сбоям ОС
+API Key is stored in `flutter_secure_storage` (cryptographically protected OS storage).
+- `SecureStorage` — production implementation via `FlutterSecureStorage`
+- `TestSecureStorage` — test implementation via `Map` (overridden in tests via `secureStorageProvider.overrideWith`)
+- In production, `secureStorageProvider` returns `SecureStorage`, in tests — `TestSecureStorage`
+- All methods are wrapped in `try/catch` for resilience to OS failures
 
-Горячие клавиши:
-- `r` — горячая перезагрузка
-- `R` — полный перезапуск
-- `q` — выход
+Hot keys:
+- `r` — hot reload
+- `R` — full restart
+- `q` — quit
 
-### Сборка релиза
+### Building Release
 
 ```bash
 flutter build linux --release
 ```
 
-Бинарник: `build/linux/x64/release/bundle/sol_agent`
+Binary: `build/linux/x64/release/bundle/sol_agent`
 
 #### Windows
 
@@ -383,9 +382,9 @@ flutter build linux --release
 flutter build windows --release
 ```
 
-Каталог для распространения: `build\windows\x64\runner\Release\` (`sol_agent.exe` + `data\` + DLL плагинов;
+Distribution directory: `build\windows\x64\runner\Release\` (`sol_agent.exe` + `data\` + plugin DLLs;
 `file_selector_windows_plugin.dll`, `flutter_secure_storage_windows_plugin.dll`, `url_launcher_windows_plugin.dll`).
-Для передачи пользователю каталог упаковывается в zip целиком — `sol_agent.exe` без соседних файлов не запустится.
+For distribution to users, the directory is packaged as a zip — `sol_agent.exe` without adjacent files will not run.
 
 ### Android
 
@@ -395,13 +394,13 @@ flutter run -d android
 
 ## Backend
 
-Серверная часть (Python/FastAPI + RAG) развёрнута на `PLACEHOLDER_PROD_SERVER`. Исходный код бэкенда находится в отдельном репозитории `PLACEHOLDER_DEV_PATH/Projects/sol-agent-server/`.
+The server part (Python/FastAPI + RAG) is deployed at `PLACEHOLDER_PROD_SERVER`. The backend source code is in a separate repository `PLACEHOLDER_DEV_PATH/Projects/sol-agent-server/`.
 
-### API для клиента
+### Client API
 
-**POST `/api/chat`** — retrieval-запрос
+**POST `/api/chat`** — retrieval request
 
-Тело:
+Body:
 ```json
 {
   "domain": "flexisip",
@@ -410,13 +409,13 @@ flutter run -d android
 }
 ```
 
-Ответ:
+Response:
 ```json
 {
   "domain": "flexisip",
   "chunks": [
     {
-      "text": "текст фрагмента документа",
+      "text": "document fragment text",
       "source": "filename.pdf",
       "score": 0.95
     }
@@ -426,317 +425,316 @@ flutter run -d android
 
 **GET `/api/health`** — health-check
 
-Ответ: `200 OK`
+Response: `200 OK`
 
-### Интеграция клиента с бэкендом
+### Client-Backend Integration
 
-Клиент вызывает бэкенд через `BackendService` (`lib/features/chat/backend_service.dart`):
+The client calls the backend via `BackendService` (`lib/features/chat/backend_service.dart`):
 - `POST $backendUrl/api/chat` → retrieval chunks
-- `GET $backendUrl/api/health` → проверка соединения (кнопка «Test Connection» в настройках)
+- `GET $backendUrl/api/health` → connection check ("Test Connection" button in settings)
 
-**URL определяется автоматически по режиму сборки (без кастомного ввода):**
+**URL is determined automatically by build mode (no custom input):**
 
-| Режим | URL | Когда использовать |
+| Mode | URL | When to use |
 |-------|-----|-------------------|
-| `kDebugMode` (debug) | `http://localhost:8000` | `flutter run` — локальная разработка |
-| `kReleaseMode` (release) | `https://api.solplatform.pro` | `flutter build linux --release` — продакшн |
+| `kDebugMode` (debug) | `http://localhost:8000` | `flutter run` — local development |
+| `kReleaseMode` (release) | `https://api.solplatform.pro` | `flutter build linux --release` — production |
 
-> **Для прода — собирайте release, URL будет prod. Для разработки — debug, URL будет localhost.**
+> **For production — build release, URL will be prod. For development — debug, URL will be localhost.**
 
-### Индексация документов
+### Document Indexing
 
-Документы загружаются на сервер через скрипты бэкенда:
+Documents are uploaded to the server via backend scripts:
 ```bash
-# Пример (см. sol_agent_backend/scripts/)
+# Example (see sol_agent_backend/scripts/)
 python scripts/index_domain.py --domain flexisip --path /path/to/docs
 ```
 
-> **Важно:** файлы, прикреплённые через фронт-енд, НЕ отправляются на бэкенд — они вставляются в промпт LLM напрямую. Для RAG-индексации используйте `scripts/index_domain.py`.
+> **Important:** files attached via the frontend are NOT sent to the backend — they are inserted directly into the LLM prompt. For RAG indexing, use `scripts/index_domain.py`.
 
-### Агент в чате с сервером (KB-first)
+### Agent in Chat with Server (KB-first)
 
-- `AgentChatScreen` → `AgentProvider` (режим `consultant`, лимит итераций 12).
-- На 1-й итерации `retrieve_knowledge` вызывается **принудительно** (не съедая итерацию), если
-  `isKnowledgeQuestion(question)` (`lib/tools/agent_provider.dart`) — how-to/установка/настройка
-  **или симптом/ошибка** («не могу», «не работает», «пароль», «логин», «401/403/404»,
-  «diagnos»/«troubleshoot»). Без этого модель перебирала команды наугад и упиралась
-  в «Превышен лимит итераций агента», так и не обратившись к RAG.
-- Вопросы про вход/пароль `admin` бэкенд отдаёт детерминированно: `00-diagnostics.md`
-  (проверка строки `accounts`/хеша, фикс, curl-проверка `/v1/admin/login`)
-  + `quickstart/06-3b-admin-user.md` (SQL-upsert пароля).
-- В промпте (`AgentPrompts.systemPrompt`) правило: при проблеме/ошибке СНАЧАЛА
-  `retrieve_knowledge` с формулировкой симптома, затем проверка фактов на сервере и
-  применение рецепта из базы знаний; плейсхолдеры (`<domain>`, `<admin-password>`)
-  спрашивать через `request_user_input`, не запускать как есть.
-- Подробнее: [RESEARCH_DIAGNOSTICS.md](RESEARCH_DIAGNOSTICS.md).
+- `AgentChatScreen` → `AgentProvider` (`consultant` mode, iteration limit 12).
+- On the 1st iteration, `retrieve_knowledge` is called **forcibly** (without consuming an iteration) if
+  `isKnowledgeQuestion(question)` (`lib/tools/agent_provider.dart`) — how-to/install/configure
+  **or symptom/error** ("can't", "not working", "password", "login", "401/403/404",
+  "diagnos"/"troubleshoot"). Without this, the model would randomly try commands and hit
+  "Agent iteration limit exceeded" without ever contacting RAG.
+- Questions about `admin` login/password are deterministically answered by the backend: `00-diagnostics.md`
+  (checking `accounts` line/hash, fix, curl check `/v1/admin/login`)
+  + `quickstart/06-3b-admin-user.md` (SQL-upsert of password).
+- In the prompt (`AgentPrompts.systemPrompt`), the rule: when a problem/error occurs, FIRST
+  call `retrieve_knowledge` with a symptom formulation, then verify facts on the server and
+  apply the recipe from the knowledge base; placeholders (`<domain>`, `<admin-password>`)
+  should be asked via `request_user_input`, not executed as-is.
+- More details: [RESEARCH_DIAGNOSTICS.md](RESEARCH_DIAGNOSTICS.md).
 
-## SSH-модуль
+## SSH Module
 
-### Генерация ключей
+### Key Generation
 
-Клиент генерирует пары Ed25519 локально через `pinenacl` (`lib/ssh/key_generator.dart`). Приватный ключ форматируется через `OpenSSHEd25519KeyPair.toPem()` из dartssh2 — гарантирует 100% совместимость с парсером.
+The client generates Ed25519 key pairs locally via `pinenacl` (`lib/ssh/key_generator.dart`). The private key is formatted via `OpenSSHEd25519KeyPair.toPem()` from dartssh2 — guarantees 100% parser compatibility.
 
-- **Приватный ключ** — хранится в `flutter_secure_storage` (криптографическое хранилище ОС). Никогда не логируется, не покидает устройство.
-- **Публичный ключ** — пользователь копирует его и добавляет вручную в `~/.ssh/authorized_keys` на целевом сервере.
-- **pinenacl** — осознанный выбор для Ed25519: нативная реализация Curve25519/Ed25519, не требует внешних зависимостей, работает на всех платформах.
+- **Private key** — stored in `flutter_secure_storage` (cryptographic OS storage). Never logged, never leaves the device.
+- **Public key** — the user copies it and adds it manually to `~/.ssh/authorized_keys` on the target server.
+- **pinenacl** — deliberate choice for Ed25519: native implementation of Curve25519/Ed25519, no external dependencies, works on all platforms.
 
-### Хранение
+### Storage
 
-`SshKeyStorage` (`lib/ssh/key_storage.dart`) обёртывает `flutter_secure_storage`:
-- `savePrivateKey(id, pem)` — шифрует и сохраняет приватный ключ
-- `readPrivateKey(id)` — читает расшифрованный ключ
-- `deletePrivateKey(id)` — удаляет ключ
-- `listKeyIds()` — список идентификаторов
+`SshKeyStorage` (`lib/ssh/key_storage.dart`) wraps `flutter_secure_storage`:
+- `savePrivateKey(id, pem)` — encrypts and saves the private key
+- `readPrivateKey(id)` — reads the decrypted key
+- `deletePrivateKey(id)` — deletes the key
+- `listKeyIds()` — list of identifiers
 
-### Хранение профилей серверов
+### Server Profile Storage
 
-`ServerProfileStore` (`lib/data/server_profile_store.dart`) хранит профили серверов в `shared_preferences`:
-- Один ключ `server_profiles` = JSON-массив
+`ServerProfileStore` (`lib/data/server_profile_store.dart`) stores server profiles in `shared_preferences`:
+- One key `server_profiles` = JSON array
 - `loadAll()` → `List<ServerProfile>`
-- `save(ServerProfile)` — добавляет или обновляет по id
-- `delete(String id)` — удаляет по id
-- `clear()` — удаляет все профили
+- `save(ServerProfile)` — adds or updates by id
+- `delete(String id)` — deletes by id
+- `clear()` — deletes all profiles
 
-**Важно:** приватные ключи НЕ хранятся в профилях — только `keyId` (ссылка на secure storage).
+**Important:** private keys are NOT stored in profiles — only `keyId` (reference to secure storage).
 
-### Подключение и терминал
+### Connection and Terminal
 
-`SshClientService` (`lib/ssh/ssh_client_service.dart`) использует `dartssh2`:
-- `connect(profile, privateKeyPem, onUnknownHostKey)` — подключение с верификацией хостового ключа
-- `disconnect()` — отключение
-- `runCommand(cmd)` → `SshCommandResult` — выполнение команды (заготовка для Фазы 4)
-- `shell(cols, rows)` → `SSHSession` — интерактивная shell-сессия для терминала
+`SshClientService` (`lib/ssh/ssh_client_service.dart`) uses `dartssh2`:
+- `connect(profile, privateKeyPem, onUnknownHostKey)` — connect with host key verification
+- `disconnect()` — disconnect
+- `runCommand(cmd)` → `SshCommandResult` — execute command (preparation for Phase 4)
+- `shell(cols, rows)` → `SSHSession` — interactive shell session for terminal
 
 **Host key verification:**
-1. При первом подключении запрашивает fingerprint у пользователя через `onUnknownHostKey` колбэк
-2. При доверии сохраняет fingerprint в `HostKeyStore` (secure storage, ключ `hostkey:host:port`)
-3. При повторном подключении сравнивает с сохранённым
-4. При несовпадении — выбрасывает `SshConnectionException(code: hostKeyMismatch)`
-5. Приватный ключ читается из secure storage в память только на время сессии и затирается best-effort при `dispose()`
+1. On first connection, requests fingerprint from the user via `onUnknownHostKey` callback
+2. On trust, saves fingerprint to `HostKeyStore` (secure storage, key `hostkey:host:port`)
+3. On reconnection, compares with the saved one
+4. On mismatch — throws `SshConnectionException(code: hostKeyMismatch)`
+5. Private key is read from secure storage into memory only for the session duration and best-effort cleared on `dispose()`
 
-### Экран терминала
+### Terminal Screen
 
 `ServerTerminalScreen` (`lib/screens/servers/server_terminal_screen.dart`) — StatefulWidget:
-- Принимает `ServerProfile`, `SshKeyStorage`, `HostKeyStore` через конструктор
-- В `initState` читает приватный ключ → подключается через `SshClientService`
-- При неизвестном хосте показывает `AlertDialog` с fingerprint (локализованный)
-- При успехе открывает `shell()` → рендерит `xterm` `Terminal` + `TerminalView`
+- Accepts `ServerProfile`, `SshKeyStorage`, `HostKeyStore` via constructor
+- In `initState`, reads private key → connects via `SshClientService`
+- On unknown host, shows `AlertDialog` with fingerprint (localized)
+- On success, opens `shell()` → renders `xterm` `Terminal` + `TerminalView`
 - `session.stdout` → `Terminal.write()`
 - `Terminal.onOutput` → `session.stdin.add()`
-- AppBar показывает статус (terminalConnecting/Connected/Disconnected/Error) + кнопки disconnect/retry
-- В `dispose` закрывает session и client, затирает строку ключа
+- AppBar shows status (terminalConnecting/Connected/Disconnected/Error) + disconnect/retry buttons
+- In `dispose`, closes session and client, clears the key string
 
-### Локализация ошибок
+### Error Localization
 
-SSH-модуль не использует английские строки в исключениях для UI:
+The SSH module does not use English strings in exceptions for UI:
 - `SshErrorCode` — enum (`hostKeyNotTrusted`, `hostKeyMismatch`, `connectionFailed`, `authFailed`, `keyNotFound`, `external`)
-- Исключения (`SshConnectionException`, `SshKeyStorageException`, `HostKeyStoreException`, `ServerProfileStoreException`) содержат `code` + опциональный `rawMessage`
-- UI-слой мапит `code` на `AppLocalizations`-ключ
-- `SshErrorCode.external` — `rawMessage` показывается как есть (без перевода)
+- Exceptions (`SshConnectionException`, `SshKeyStorageException`, `HostKeyStoreException`, `ServerProfileStoreException`) contain `code` + optional `rawMessage`
+- UI layer maps `code` to an `AppLocalizations` key
+- `SshErrorCode.external` — `rawMessage` is shown as-is (without translation)
 
-### Bootstrap SSH-ключа по паролю
+### SSH Key Bootstrap via Password
 
-Сервис `SshBootstrapService` (`lib/ssh/ssh_bootstrap_service.dart`) автоматизирует установку SSH-ключа на сервер, когда известен только пароль.
+The `SshBootstrapService` (`lib/ssh/ssh_bootstrap_service.dart`) automates SSH key installation on the server when only the password is known.
 
-**Алгоритм:**
+**Algorithm:**
 
-1. Приложение подключается к серверу по паролю через `SSHClient` dartssh2:
-   `onPasswordRequest: () => password` и `onUserInfoRequest: (r) => List.filled(r.prompts.length, password)`
-   (второй нужен для серверов, предлагающих только `keyboard-interactive`/PAM вместо `password`)
-   — **pure Dart, без внешних бинарников**, поэтому работает одинаково на Android/iOS/Linux/macOS.
-2. По этому соединению выполняется удалённая POSIX sh-команда
-   (`buildAuthorizedKeysCommand`), идемпотентно ставящая публичный ключ в `~/.ssh/authorized_keys`:
-   - `umask 077`, создаёт `~/.ssh` (700) и `authorized_keys` (600)
-   - Удаляет старые ключи с тем же comment (`solagent@<deviceId>`) — при переустановке ключа
-     старый публичный ключ этого устройства не накапливается
-   - Если ключа ещё нет (`grep -qxF`) — дописывает строку с корректным переводом строки,
-     даже если файл не заканчивался `\n`
-   - Остальные ключи (других устройств/пользователей) не трогаются
-   - Замена `authorized_keys` атомарная: temp-файл в `~/.ssh` + `mv`
-3. Парольный клиент закрывается; приложение подключается новым `SSHClient` (dartssh2)
-   с сгенерированным Ed25519-ключом и проверяет вход по ключу
-4. Если вход по ключу успешен — bootstrap завершён
-5. Если вход по ключу не удался — ошибка `bootstrapVerifyFailed`, профиль **не сохраняется**
+1. The app connects to the server via password using `SSHClient` from dartssh2:
+   `onPasswordRequest: () => password` and `onUserInfoRequest: (r) => List.filled(r.prompts.length, password)`
+   (the second is needed for servers that offer only `keyboard-interactive`/PAM instead of `password`)
+   — **pure Dart, no external binaries**, so it works the same on Android/iOS/Linux/macOS.
+2. Over this connection, a remote POSIX sh command is executed
+   (`buildAuthorizedKeysCommand`), idempotently placing the public key in `~/.ssh/authorized_keys`:
+   - `umask 077`, creates `~/.ssh` (700) and `authorized_keys` (600)
+   - Removes old keys with the same comment (`solagent@<deviceId>`) — when reinstalling the key,
+     the old public key of this device does not accumulate
+   - If the key is not yet present (`grep -qxF`) — appends the line with a correct line break,
+     even if the file did not end with `\n`
+   - Other keys (of other devices/users) are not touched
+   - `authorized_keys` replacement is atomic: temp file in `~/.ssh` + `mv`
+3. The password client is closed; the app connects with a new `SSHClient` (dartssh2)
+   with the generated Ed25519 key and verifies login by key
+4. If key login is successful — bootstrap is complete
+5. If key login fails — `bootstrapVerifyFailed` error, the profile is **not saved**
 
-> **Почему не `ssh-copy-id`:** `ssh-copy-id` не читает stdin и всегда устанавливает
-> локальный `~/.ssh/id*.pub` (или ключи из `ssh-agent`), игнорируя переданный ключ.
-> Поэтому ключ ставится только удалённой командой через `SSHClient.execute()`.
+> **Why not `ssh-copy-id`:** `ssh-copy-id` does not read stdin and always installs
+> the local `~/.ssh/id*.pub` (or keys from `ssh-agent`), ignoring the passed key.
+> Therefore, the key is placed only via a remote command through `SSHClient.execute()`.
 
-**Безопасность:**
+**Security:**
 
-- Пароль **не пишется на диск** и не сохраняется в хранилище; он живёт только в памяти
-  процесса на время сеанса: `SshSessionPasswordCache` (`lib/ssh/ssh_session_password_cache.dart`)
-  помнит пароль для повторных попыток (ошибка сети / сервер был выключен), а
-  `SshSessionAddServerDraft` — черновик последнего диалога «Добавить сервер» (включая пароль),
-  чтобы после ошибки не вводить всё заново. Перезапуск приложения всё очищает.
-- В `onPasswordRequest` dartssh2 пароль передаётся только на время подключения и не логируется
-- Публичный ключ и остальные аргументы удалённой команды экранируются (`quoteShellArg`)
-- Host key проверяется/сохраняется через `HostKeyStore` (при изменении — обновляется,
-  как в `SshClientService.connect`)
-- Приватный ключ сохраняется в `flutter_secure_storage` как обычно
+- The password is **not written to disk** and not saved to storage; it lives only in memory
+  of the process during the session: `SshSessionPasswordCache` (`lib/ssh/ssh_session_password_cache.dart`)
+  remembers the password for retry attempts (network error / server was off), and
+  `SshSessionAddServerDraft` — a draft of the last "Add server" dialog (including password),
+  so after an error, you don't have to enter everything again. Restarting the app clears everything.
+- In `onPasswordRequest`, dartssh2 passes the password only during connection and does not log it
+- The public key and other arguments of the remote command are escaped (`quoteShellArg`)
+- Host key is checked/saved via `HostKeyStore` (on change — updated,
+  as in `SshClientService.connect`)
+- Private key is saved to `flutter_secure_storage` as usual
 
-**Результат и обработка ошибок:**
+**Result and Error Handling:**
 
-`SshBootstrapService.installKey()` возвращает `SshBootstrapResult`, а не бросает исключения:
+`SshBootstrapService.installKey()` returns `SshBootstrapResult`, not throwing exceptions:
 
-| `SshErrorCode` | Когда | UI-сообщение |
+| `SshErrorCode` | When | UI message |
 |----------------|-------|--------------|
-| `bootstrapAuthFailed` | Неверный пароль, пароль заблокирован (`passwd -S` → `L`) или сервер не принимает пароль (`SSHAuthFailError`) | "Ошибка аутентификации. Проверьте пароль и попробуйте снова." |
-| `bootstrapVerifyFailed` | Вход по ключу не удался (`SSHAuthFailError`/`SSHError` на шаге проверки) | "Проверка входа по ключу не удалась. Ключ мог быть установлен некорректно." |
-| `bootstrapFailed` | Сеть/DNS/таймаут/ошибка записи `authorized_keys` (`exitCode != 0`) | "Не удалось установить ключ" + rawMessage |
+| `bootstrapAuthFailed` | Wrong password, password locked (`passwd -S` → `L`) or server does not accept password (`SSHAuthFailError`) | "Authentication error. Check the password and try again." |
+| `bootstrapVerifyFailed` | Key login failed (`SSHAuthFailError`/`SSHError` at verification step) | "Key login verification failed. The key may have been installed incorrectly." |
+| `bootstrapFailed` | Network/DNS/timeout/write error to `authorized_keys` (`exitCode != 0`) | "Failed to install key" + rawMessage |
 
-Важно: dartssh2 бросает объекты `SSHError` (например `SSHAuthFailError`), которые не являются
-`Exception` — поэтому в сервисе используется явный `on SSHAuthFailError` / `on SSHError` и общий `catch`.
+Important: dartssh2 throws `SSHError` objects (e.g., `SSHAuthFailError`), which are not
+`Exception` — therefore, the service uses explicit `on SSHAuthFailError` / `on SSHError` and a general `catch`.
 
-При ошибке приватный ключ удаляется из secure storage чтобы не мусорить. Профиль **не сохраняется** — пользователь может попробовать снова с другим паролем.
+On error, the private key is deleted from secure storage to avoid clutter. The profile is **not saved** — the user can try again with a different password.
 
-**Требования к окружению:**
+**Environment Requirements:**
 
-- Внешние бинарники (`sshpass`, `ssh`) **не требуются** — всё на dartssh2 (pure Dart).
-- Работает на Android, iOS, Linux/macOS desktop.
+- External binaries (`sshpass`, `ssh`) are **not required** — everything is on dartssh2 (pure Dart).
+- Works on Android, iOS, Linux/macOS desktop.
 
-**Грабли и уроки (на будущее):**
+**Pitfalls and Lessons (for the future):**
 
-1. **`ssh-copy-id` НЕ читает stdin.** Скрипт сам выбирает ключ:
-   `DEFAULT_PUB_ID_FILE=$(ls -t "$HOME"/.ssh/id*.pub | head -n 1)` (или `ssh-add -L`, если есть
-   `SSH_AUTH_SOCK`), а с `-f` просто делает `cat "$PUB_ID_FILE"`. Поэтому
-   `echo '<pubkey>' | sshpass -p ... ssh-copy-id -f user@host` завершается с `exitCode=0` и
-   `Number of key(s) added: 1`, но устанавливает **чужой локальный ключ** (`~/.ssh/id_*.pub`).
-   Симптом в логе: `stderr: INFO: Source of key(s) to be installed: "/home/<user>/.ssh/id_*.pub"`.
-   Вывод: никогда не использовать `ssh-copy-id` для передачи ключа через pipe — только `ssh` +
-   удалённая команда (см. `buildAuthorizedKeysCommand`).
-2. **dartssh2 бросает `SSHError`-объекты, а не `Exception`.** `SSHAuthFailError`, `SSHHostkeyError`
-   и др. реализуют `SSHError` (`abstract class SSHError {}`), но НЕ `Exception`. Поэтому
-   `on Exception catch (e)` их не ловит — ошибка вылетает наружу и в `ServerKeyService` попадает
-   в общий `catch (e)` → `SshErrorCode.external`. Нужны явные `on SSHAuthFailError` /
-   `on SSHError` и общий `catch (e)`; иначе Step verify всегда даёт `external` вместо
+1. **`ssh-copy-id` does NOT read stdin.** The script chooses the key itself:
+   `DEFAULT_PUB_ID_FILE=$(ls -t "$HOME"/.ssh/id*.pub | head -n 1)` (or `ssh-add -L`, if
+   `SSH_AUTH_SOCK` is present), and with `-f` it just does `cat "$PUB_ID_FILE"`. Therefore,
+   `echo '<pubkey>' | sshpass -p ... ssh-copy-id -f user@host` completes with `exitCode=0` and
+   `Number of key(s) added: 1`, but installs **the wrong local key** (`~/.ssh/id_*.pub`).
+   Log symptom: `stderr: INFO: Source of key(s) to be installed: "/home/<user>/.ssh/id_*.pub"`.
+   Conclusion: never use `ssh-copy-id` to pass a key via pipe — only `ssh` +
+   remote command (see `buildAuthorizedKeysCommand`).
+2. **dartssh2 throws `SSHError` objects, not `Exception`.** `SSHAuthFailError`, `SSHHostkeyError`
+   and others implement `SSHError` (`abstract class SSHError {}`), but NOT `Exception`. Therefore,
+   `on Exception catch (e)` does not catch them — the error escapes and in `ServerKeyService` ends up
+   in the general `catch (e)` → `SshErrorCode.external`. Explicit `on SSHAuthFailError` /
+   `on SSHError` and a general `catch (e)` are needed; otherwise, Step verify always gives `external` instead of
    `bootstrapVerifyFailed`.
-3. **`$HOME` в одинарных кавычках не раскрывается.** `ssh-keygen -f '$HOME/.ssh/known_hosts'`
-   в bash ищет буквальный файл `$HOME/.ssh/known_hosts` и молча падает (особенно с
-   `2>/dev/null || true`). Если чистить `known_hosts` — только `"$HOME/..."`; в bootstrap это
-   не нужно, т.к. `ssh` идёт с `UserKnownHostsFile=/dev/null`, а проверка ключа — через `HostKeyStore`.
-4. **Не использовать `sshpass`/`Process.run` для bootstrap.** Была попытка (коммит 6bce7da)
-   гонять `sshpass -e ssh`: на desktop это работало, но на Android нет `sshpass`, `ssh` и `sh`,
-   а `Process.run` недоступен на web — на телефоне установка ключа падала с «sshpass не установлен».
-   Поэтому bootstrap снова на dartssh2 (`onPasswordRequest`) + удалённая sh-команда.
-   Если когда-нибудь понадобится sshpass на desktop — только как fallback с проверкой
-   `Platform.isLinux`/наличия бинарника, и с `-e` (`SSHPASS`), а не `-p` (пароль виден в `ps`).
-5. **dartssh2 2.11: сервер может не поддерживать метод `password`.** Например OpenSSH 10.2
-   (Ubuntu) с `PasswordAuthentication no` предлагает `publickey,keyboard-interactive`
-   (PAM-запрос пароля). С одним `onPasswordRequest` dartssh2 пробует `password`, получает отказ
-   и падает с `SSHAuthFailError(All authentication methods failed)`. Нужно передавать оба
-   колбэка: `onPasswordRequest` И `onUserInfoRequest` (отвечает паролем на промпты
-   keyboard-interactive). Проверить методы сервера без пароля:
+3. **`$HOME` in single quotes is not expanded.** `ssh-keygen -f '$HOME/.ssh/known_hosts'`
+   in bash looks for the literal file `$HOME/.ssh/known_hosts` and fails silently (especially with
+   `2>/dev/null || true`). If cleaning `known_hosts` — only use `"$HOME/..."`; in bootstrap this
+   is not needed, since `ssh` goes with `UserKnownHostsFile=/dev/null`, and key verification is via `HostKeyStore`.
+4. **Do not use `sshpass`/`Process.run` for bootstrap.** There was an attempt (commit 6bce7da)
+   running `sshpass -e ssh`: this worked on desktop, but on Android there is no `sshpass`, `ssh`, or `sh`,
+   and `Process.run` is not available on web — on the phone, key installation failed with "sshpass not installed".
+   Therefore, bootstrap is back on dartssh2 (`onPasswordRequest`) + remote sh command.
+   If sshpass is ever needed on desktop — only as a fallback with a check for
+   `Platform.isLinux`/binary presence, and with `-e` (`SSHPASS`), not `-p` (password visible in `ps`).
+5. **dartssh2 2.11: the server may not support the `password` method.** For example, OpenSSH 10.2
+   (Ubuntu) with `PasswordAuthentication no` offers `publickey,keyboard-interactive`
+   (PAM password prompt). With only `onPasswordRequest`, dartssh2 tries `password`, gets rejected
+   and fails with `SSHAuthFailError(All authentication methods failed)`. Both
+   callbacks must be provided: `onPasswordRequest` AND `onUserInfoRequest` (answers passwords to
+   keyboard-interactive prompts). Check server methods without password:
    `ssh -v -o BatchMode=yes -o PreferredAuthentications=none user@host true 2>&1 | grep 'that can continue'`.
-   Также dartssh2 игнорирует список разрешённых методов из `SSH_Message_Userauth_Failure`
-   и при неудаче всегда отдаёт `SSHAuthFailError('All authentication methods failed')`,
-   поэтому неверный пароль и запрет парольной аутентификации не отличить — оба дают
-   `bootstrapAuthFailed`; `bootstrapServerNoPasswordAuth` на практике не выставляется.
-   В `SshClientService.connectWithPassword` (нужен для NOPASSWD) оба колбэка тоже заданы.
-6. **Кнопка «Повторить» в диалоге ошибки bootstrap реально повторяет попытку** —
-   пароль берётся из in-memory кэша сеанса `SshSessionPasswordCache` (для add-flow —
-   из результата диалога/кэша), для reinstall — повторный вызов `_runReinstall`.
-7. **`SocketException` печатает локальный (эфемерный) порт, а не целевой.** В Dart VM
-   (`sdk/lib/_internal/vm/bin/socket_patch.dart`, `reportError` → `localPort`) при таймауте
-   подключения в сообщении появляется что-то вроде `port = 45462` при реальном целевом порте 22.
-   Не пугаться: `classifyBootstrapError` показывает в сообщении явный `host:port` профиля и
-   вырезает `, port = N` из текста `SocketException` (`_sanitizeSocketError`).
-8. **Как диагностировать:** искать в `debug.log` строки `[Bootstrap] _installKeyViaPassword`,
+   Also, dartssh2 ignores the list of allowed methods from `SSH_Message_Userauth_Failure`
+   and on failure always returns `SSHAuthFailError('All authentication methods failed')`,
+   so a wrong password and password authentication disabled cannot be distinguished — both give
+   `bootstrapAuthFailed`; `bootstrapServerNoPasswordAuth` is never set in practice.
+   In `SshClientService.connectWithPassword` (needed for NOPASSWD), both callbacks are also set.
+6. **The "Retry" button in the bootstrap error dialog really retries the attempt** —
+   the password is taken from the in-memory session cache `SshSessionPasswordCache` (for add-flow —
+   from the dialog result/cache), for reinstall — a repeated call to `_runReinstall`.
+7. **`SocketException` prints the local (ephemeral) port, not the target.** In Dart VM
+   (`sdk/lib/_internal/vm/bin/socket_patch.dart`, `reportError` → `localPort`) on connection timeout,
+   the message shows something like `port = 45462` with a real target port of 22.
+   Don't be alarmed: `classifyBootstrapError` shows an explicit `host:port` of the profile in the message and
+   strips `, port = N` from the `SocketException` text (`_sanitizeSocketError`).
+8. **How to diagnose:** look in `debug.log` for lines `[Bootstrap] _installKeyViaPassword`,
    `password auth OK`, `remote install exitCode=... stdout=... stderr=...`,
-   `key install FAILED: code=...` и `[ServersScreen] _showBootstrapError START errorCode=...`;
-   ключ, реально попавший на сервер, проверять по комментарию `solagent@<deviceId>`
-   в `~/.ssh/authorized_keys`.
-9. **Yandex Cloud:** VM может быть остановлена (дешёвый тариф/авто-стоп) → порт 22 таймаутится
-   и с ноутбука, и с телефона (а в `SocketException` светится локальный порт телефона);
-   на свежей Ubuntu OpenSSH 10.2 предлагает `publickey,keyboard-interactive` вместо `password`;
-   IP может смениться после stop/start, если не зарезервирован; нужна Security Group с ingress TCP 22.
-   Подробный чеклист и команды проверки — в [YANDEX_CLOUD.md](YANDEX_CLOUD.md).
-10. **Заблокированный пароль = `SSHAuthFailError`, и desktop это маскирует fallback'ом.**
-    На свежих VM (Yandex Cloud / cloud-init `lock_passwd: true`) в `/etc/shadow` хэш с
-    префиксом `!`, `passwd -S <user>` → `L`, и PAM отклоняет любой пароль
-    (`pam_unix(sshd:auth): authentication failure` в `auth.log`, ни одного
-    `Accepted keyboard-interactive/pam`). Разблокировка: `sudo passwd -u <user>`
-    (пароль остаётся прежним) или `sudo passwd <user>`.
-    На Linux/macOS desktop после `bootstrapAuthFailed` срабатывает шаг 1b — установка
-    локальным ключом `~/.ssh/id_*`, поэтому «в приложении на Linux работает, а на
-    телефоне нет» — это не про приложение, а про заблокированный пароль (на Android/iOS
-    локальных `~/.ssh` нет). Симптом в логе: `[Bootstrap] Step 1b: install public key via
+   `key install FAILED: code=...` and `[ServersScreen] _showBootstrapError START errorCode=...`;
+   verify the key that actually reached the server by the comment `solagent@<deviceId>`
+   in `~/.ssh/authorized_keys`.
+9. **Yandex Cloud:** VM may be stopped (cheap tier/auto-stop) → port 22 times out
+   from both laptop and phone (and the phone's local port shows in `SocketException`);
+   on fresh Ubuntu, OpenSSH 10.2 offers `publickey,keyboard-interactive` instead of `password`;
+   IP may change after stop/start if not reserved; Security Group with ingress TCP 22 is needed.
+   Detailed checklist and verification commands — in [YANDEX_CLOUD.md](YANDEX_CLOUD.md).
+10. **Locked password = `SSHAuthFailError`, and desktop masks it with a fallback.**
+    On fresh VMs (Yandex Cloud / cloud-init `lock_passwd: true`), `/etc/shadow` has a hash with
+    prefix `!`, `passwd -S <user>` → `L`, and PAM rejects any password
+    (`pam_unix(sshd:auth): authentication failure` in `auth.log`, no
+    `Accepted keyboard-interactive/pam`). Unlock: `sudo passwd -u <user>`
+    (password remains the same) or `sudo passwd <user>`.
+    On Linux/macOS desktop, after `bootstrapAuthFailed`, step 1b is triggered — installation
+    with local key `~/.ssh/id_*`, so "works on Linux app but not on phone" — this is not about the app, but about the locked password (on Android/iOS
+    there are no local `~/.ssh`). Log symptom: `[Bootstrap] Step 1b: install public key via
     local SSH keys`, `[Bootstrap] key install (local key) SUCCESS`.
-    Сообщение `bootstrapAuthFailed` и справка (ⓘ) теперь прямо подсказывают
+    The `bootstrapAuthFailed` message and help (ⓘ) now directly suggest
     `passwd -S` / `sudo passwd -u`.
 
 **UI (ServersScreen):**
 
-- При добавлении сервера есть поле "Пароль сервера" и чекбокс "Сгенерировать ключ и установить на сервер"
-- Если чекбокс выключен — работает старый ручной путь (генерация ключа, копирование публичного ключа, пользователь вручную добавляет в authorized_keys)
-- Если чекбокс включён — вызывается `SshBootstrapService.installKey()`, и только при успехе профиль сохраняется
-- В popup menu профиля есть пункт "Переустановить ключ" — генерирует новый ключ, вызывает bootstrap, обновляет `keyId` в профиле
+- When adding a server, there is a "Server Password" field and a checkbox "Generate key and install on server"
+- If the checkbox is off — the old manual path works (key generation, copying public key, user manually adds to authorized_keys)
+- If the checkbox is on — `SshBootstrapService.installKey()` is called, and only on success is the profile saved
+- The profile's popup menu has a "Reinstall key" item — generates a new key, calls bootstrap, updates `keyId` in the profile
 
-**Когда bootstrap невозможен:**
+**When bootstrap is impossible:**
 
-- Сервер, где отключены и `PasswordAuthentication`, и `keyboard-interactive`/PAM (частый случай — `AuthenticationMethods publickey`) — используйте ручной путь
-- Сервер с аутентификацией по ключу без пароля root — используйте ручной путь
-- Сервер за NAT/firewall без проброса порта — проверьте сеть
+- Server where both `PasswordAuthentication` and `keyboard-interactive`/PAM are disabled (common case — `AuthenticationMethods publickey`) — use the manual path
+- Server with key authentication without root password — use the manual path
+- Server behind NAT/firewall without port forwarding — check the network
 
-**Ручной путь (альтернатива):**
+**Manual path (alternative):**
 
-1. Нажать "Сгенерировать SSH-ключ" → скопировать публичный ключ
-2. Добавить ключ в `~/.ssh/authorized_keys` на сервере вручную:
+1. Click "Generate SSH key" → copy public key
+2. Add the key to `~/.ssh/authorized_keys` on the server manually:
    ```bash
    echo "ssh-ed25519 AAAA... solagent@..." >> ~/.ssh/authorized_keys
    chmod 600 ~/.ssh/authorized_keys
    ```
-3. Сохранить профиль в приложении — терминал подключится по ключу
+3. Save the profile in the app — the terminal will connect by key
 
 ---
 
-### Как проверить UI (happy-path)
+### How to Check UI (happy-path)
 
-Запуск: `flutter run -d linux`
+Launch: `flutter run -d linux`
 
-1. **Переход на экран «Серверы»:**
-   - На главном экране чата нажать иконку `Icons.terminal` в AppBar (первая кнопка справа)
-   - Откроется экран «Серверы» с пустым списком и FAB «+ Add server»
+1. **Navigate to the "Servers" screen:**
+   - On the main chat screen, press the `Icons.terminal` icon in the AppBar (first button on the right)
+   - The "Servers" screen will open with an empty list and FAB "+ Add server"
 
-2. **Добавление сервера:**
-   - Нажать FAB (ключ) → появится диалог с полями Label / Host / Port / Username
-   - Заполнить: host=`localhost`, port=`2222`, username=`<ваш_логин>`, label=`Test`
-   - Нажать «Done» → профиль сохранён в `shared_preferences`, появился в списке
+2. **Adding a server:**
+   - Press FAB (key) → a dialog with Label / Host / Port / Username fields will appear
+   - Fill in: host=`localhost`, port=`2222`, username=`<your_login>`, label=`Test`
+   - Press "Done" → profile saved in `shared_preferences`, appears in the list
 
-3. **Открытие терминала:**
-   - В строке сервера нажать иконку `Icons.terminal` → откроется `ServerTerminalScreen`
-   - Статус: `Connecting...` → при недоступном хосте: `Terminal error` + кнопка Retry
-   - При доступном sshd: `Connected` → xterm-терминал, ввод команд
-   - Кнопка `←` (back) в AppBar возвращает к списку серверов
+3. **Opening the terminal:**
+   - In the server row, press the `Icons.terminal` icon → `ServerTerminalScreen` will open
+   - Status: `Connecting...` → if host is unavailable: `Terminal error` + Retry button
+   - If sshd is available: `Connected` → xterm-terminal, command input
+   - The `←` (back) button in AppBar returns to the server list
 
-4. **Отключение:**
-   - При статусе `Connected` — кнопка `exit_to_app` в AppBar → disconnect → статус `Disconnected`
+4. **Disconnecting:**
+   - At status `Connected` — the `exit_to_app` button in AppBar → disconnect → status `Disconnected`
 
-5. **Удаление сервера:**
-   - В строке сервера нажать `delete_outline` → диалог подтверждения → удаление из списка и хранилища
+5. **Deleting a server:**
+   - In the server row, press `delete_outline` → confirmation dialog → deletion from list and storage
 
-> **Для реального подключения** нужен sshd на целевом хосте с публичным ключом в `~/.ssh/authorized_keys`.
-> Локальный тест: см. секцию «Локальный sshd для тестирования» ниже.
+> **For a real connection**, you need sshd on the target host with the public key in `~/.ssh/authorized_keys`.
+> Local test: see the "Local sshd for testing" section below.
 
 ### iOS: NSLocalNetworkUsageDescription
 
-На iOS требуется разрешение на использование локальной сети для SSH-подключений:
-- `ios/Runner/Info.plist` — ключ `NSLocalNetworkUsageDescription`
-- `ios/Runner/en.lproj/InfoPlist.strings` — английский перевод
-- `ios/Runner/ru.lproj/InfoPlist.strings` — русский перевод
+On iOS, permission to use the local network for SSH connections is required:
+- `ios/Runner/Info.plist` — key `NSLocalNetworkUsageDescription`
+- `ios/Runner/en.lproj/InfoPlist.strings` — English translation
+- `ios/Runner/ru.lproj/InfoPlist.strings` — Russian translation
 
-### Локальный sshd для тестирования
+### Local sshd for Testing
 
-Для тестирования SSH-подключения на Linux:
+To test SSH connection on Linux:
 
-1. **Установка openssh-server:**
+1. **Install openssh-server:**
 ```bash
 sudo apt install openssh-server
 ```
 
-2. **Запуск отдельного экземпляра на порту 2222** (без трогания системного sshd):
+2. **Run a separate instance on port 2222** (without touching the system sshd):
 ```bash
-# Создаём временный конфиг
+# Create a temporary config
 cat > /tmp/sshd_test.conf << 'EOF'
 Port 2222
 PermitRootLogin yes
@@ -745,33 +743,33 @@ PubkeyAuthentication yes
 AuthorizedKeysFile .ssh/authorized_keys
 EOF
 
-# Запускаем
+# Start it
 sudo /usr/sbin/sshd -f /tmp/sshd_test.conf
 ```
 
-3. **Генерация ключа через приложение:**
-- Открываем SolAgent → Серверы → + → Сгенерировать SSH-ключ
-- Копируем публичный ключ
+3. **Generate a key via the app:**
+- Open SolAgent → Servers → + → Generate SSH key
+- Copy the public key
 
-4. **Добавление ключа в authorized_keys:**
+4. **Add the key to authorized_keys:**
 ```bash
 echo "ssh-ed25519 AAAA..." >> ~/.ssh/authorized_keys
 ```
 
-5. **Подключение к localhost:2222:**
-- В приложении: host = `localhost`, port = `2222`, username = ваш логин
-- Нажмите "Открыть терминал"
+5. **Connect to localhost:2222:**
+- In the app: host = `localhost`, port = `2222`, username = your login
+- Click "Open Terminal"
 
-6. **Проверка fingerprint:**
+6. **Check fingerprint:**
 ```bash
 ssh-keyscan -p 2222 localhost
 ```
-Сравните fingerprint с тем, что показывает приложение при первом подключении.
+Compare the fingerprint with what the app shows on first connection.
 
-7. **При несовпадении fingerprint:**
-- Это означает, что сервер был переустановлен или ключ подменён (MITM)
-- Не доверяйте ключ без проверки
-- Удалите старый ключ: `ssh-keygen -R localhost -p 2222`
+7. **On fingerprint mismatch:**
+- This means the server was reinstalled or the key was swapped (MITM)
+- Do not trust the key without verification
+- Delete the old key: `ssh-keygen -R localhost -p 2222`
 
 ## Зависимости
 
@@ -794,36 +792,36 @@ dependencies:
   path_provider: ^2.1.5
 ```
 
-## Документация
+## Documentation
 
-- [TESTING.md](TESTING.md) — система тестирования, mock-стратегия, запуск
-- [YANDEX_CLOUD.md](YANDEX_CLOUD.md) — SSH-сервер в Yandex Cloud: грабли, диагностика, bootstrap по паролю
+- [TESTING.md](TESTING.md) — testing system, mock strategy, running
+- [YANDEX_CLOUD.md](YANDEX_CLOUD.md) — SSH server in Yandex Cloud: pitfalls, diagnostics, bootstrap via password
 
-## Статус
+## Status
 
-- [x] Flutter SDK установлен (3.29.2)
-- [x] Linux Desktop toolchain настроен
-- [x] Структура проекта создана
-- [x] SettingsScreen реализован
-- [x] ChatScreen реализован
-- [x] Локализация en/ru (gen_l10n + ARB)
-- [x] Тема System/Light/Dark
-- [x] go_router маршруты
-- [x] Перенос на Linux-диск завершён
-- [x] Unit-тесты (45 тестов, все проходят)
-- [x] Mock-стратегия (ISecureStorage + Dio interceptors)
-- [x] Интеграция с Backend (POST /api/chat, retrieval, fallback)
-- [x] Backend URL автоопределение (debug → localhost, release → prod)
-- [x] Переключатель RAG / Direct mode
-- [x] SSH-модуль: генерация Ed25519 (pinenacl)
-- [x] SSH-модуль: secure storage (flutter_secure_storage)
-- [x] SSH-модуль: host key verification + сохранение fingerprint
-- [x] SSH-модуль: SSH-подключение (dartssh2)
-- [x] SSH-модуль: интерактивный терминал (xterm)
-- [x] SSH-модуль: персистентность профилей (shared_preferences)
-- [x] SSH-модуль: локализация ошибок (SshErrorCode enum)
+- [x] Flutter SDK installed (3.29.2)
+- [x] Linux Desktop toolchain configured
+- [x] Project structure created
+- [x] SettingsScreen implemented
+- [x] ChatScreen implemented
+- [x] Localization en/ru (gen_l10n + ARB)
+- [x] Theme System/Light/Dark
+- [x] go_router routes
+- [x] Migration to Linux disk completed
+- [x] Unit tests (45 tests, all passing)
+- [x] Mock strategy (ISecureStorage + Dio interceptors)
+- [x] Backend integration (POST /api/chat, retrieval, fallback)
+- [x] Backend URL auto-detection (debug → localhost, release → prod)
+- [x] RAG / Direct mode toggle
+- [x] SSH module: Ed25519 generation (pinenacl)
+- [x] SSH module: secure storage (flutter_secure_storage)
+- [x] SSH module: host key verification + fingerprint saving
+- [x] SSH module: SSH connection (dartssh2)
+- [x] SSH module: interactive terminal (xterm)
+- [x] SSH module: profile persistence (shared_preferences)
+- [x] SSH module: error localization (SshErrorCode enum)
 - [x] iOS: NSLocalNetworkUsageDescription
-- [x] SSH-модуль: bootstrap ключа по паролю (dartssh2, password + keyboard-interactive, без sshpass)
-- [x] SSH-модуль: in-memory кэш пароля на сеанс + рабочая кнопка «Повторить»
-- [x] Android-сборка (APK собран и проверен на moto g 9 play, API 30)
-- [ ] Отображение ответов от LLM
+- [x] SSH module: key bootstrap via password (dartssh2, password + keyboard-interactive, no sshpass)
+- [x] SSH module: in-memory password cache per session + working "Retry" button
+- [x] Android build (APK built and tested on moto g 9 play, API 30)
+- [ ] Displaying responses from LLM

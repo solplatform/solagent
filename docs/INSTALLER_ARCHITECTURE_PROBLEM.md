@@ -1,77 +1,77 @@
-# Архитектурная проблема установщика SolAgent
+# SolAgent Installer Architecture Problem
 
-Проблема не в шагах и не в LLM. Архитектурная ошибка в том, что установщик смешал **проверку состояния**, **изменение состояния** и **LLM-восстановление** в один поток и не ввёл единую модель привилегий и результатов проверки.
+The problem is not in the steps or the LLM. The architectural error is that the installer mixed **state checking**, **state changing**, and **LLM recovery** into one flow and did not introduce a unified privilege model and check result model.
 
-## Что произошло по логу
+## What happened in the logs
 
-1. `[Installer] isRoot=false` — SSH-пользователь `serj`, не root и не в группе `docker`.
-2. Шаг установки выполняет команды с `sudo`:
+1. `[Installer] isRoot=false` — SSH user `serj`, not root and not in the `docker` group.
+2. The installation step executes commands with `sudo`:
    `sudo docker run -d --name xmobile-flexisip ...`
-3. А `checkCommand` выполняет **без** `sudo`:
+3. But `checkCommand` is executed **without** `sudo`:
    `docker ps | grep xmobile-flexisip`
-4. В итоге:
-   - precheck падает с `permission denied` → установщик считает, что Flexisip не установлен;
-   - установка падает с `Conflict`, потому что контейнер с таким именем уже есть;
-   - LLM чинит `docker run` → контейнер поднимается;
-   - финальная проверка снова запускает `docker ps` без `sudo` → снова `permission denied`;
-   - LLM получает как «упавшую команду» уже сам `checkCommand` и начинает «чинить» проверку;
-   - 3 попытки исчерпываются, шаг 4 помечается failed, шаги 5–8 не выполняются.
+4. As a result:
+   - precheck fails with `permission denied` → the installer thinks Flexisip is not installed;
+   - installation fails with `Conflict`, because a container with that name already exists;
+   - LLM fixes `docker run` → the container comes up;
+   - the final check again runs `docker ps` without `sudo` → again `permission denied`;
+   - LLM receives the `checkCommand` itself as a "failed command" and starts "fixing" the check;
+   - 3 attempts are exhausted, step 4 is marked failed, steps 5–8 are not executed.
 
-## Архитектурные причины
+## Architectural Causes
 
-### 1. Нет единой модели привилегий
+### 1. No unified privilege model
 
-Установка и проверка выполняются в разных привилегированных контекстах:
+Installation and verification are performed in different privileged contexts:
 
-- команды шага проходят через `CommandPreparer.withSudoIfNeeded`;
-- `_runPrecheck` и `_verifyGoal` вызывают `runner.run(checkCommand)` напрямую, без подготовки;
-- в списке команд, требующих `sudo`, нет `docker`.
+- step commands go through `CommandPreparer.withSudoIfNeeded`;
+- `_runPrecheck` and `_verifyGoal` call `runner.run(checkCommand)` directly, without preparation;
+- `docker` is not in the list of commands requiring `sudo`.
 
-При этом проверка должна отвечать на вопрос «цель достигнута?», а не зависеть от того, что автор документации забыл дописать `sudo`. Если установка идёт через `sudo docker`, то и проверка должна идти в том же контексте.
+Meanwhile, the check should answer the question "has the goal been achieved?", not depend on the fact that the documentation author forgot to add `sudo`. If installation goes via `sudo docker`, then the check should also go in the same context.
 
-### 2. `exitCode != 0` проверки трактуется одинаково для всех причин
+### 2. `exitCode != 0` of the check is treated the same for all reasons
 
-Установщик не различает:
+The installer does not distinguish between:
 
-- **предикат ложен** — контейнера/порта/файла действительно нет, надо устанавливать;
-- **проверку невозможно выполнить** — `permission denied`, `command not found`, `sudo` требует пароль, сбой SSH.
+- **predicate is false** — the container/port/file really does not exist, need to install;
+- **check cannot be performed** — `permission denied`, `command not found`, `sudo` requires password, SSH failure.
 
-`permission denied` от `docker ps` — это не «Flexisip не установлен», это «установщик не может проверить состояние». Но код трактует любой ненулевой exit code как «цель не достигнута»: сначала запускает установку, потом зовёт LLM.
+`permission denied` from `docker ps` is not "Flexisip is not installed", it is "the installer cannot check the state". But the code treats any non-zero exit code as "goal not achieved": first it starts installation, then calls LLM.
 
-### 3. LLM-fix вызывается на проверку как на упавшую команду
+### 3. LLM-fix is called on the check as a failed command
 
-`_verifyGoal` при неуспехе вызывает:
+`_verifyGoal` on failure calls:
 
 ```dart
 _handleFailure(command: checkCommand, ...)
 ```
 
-То есть LLM получает задачу «исправь команду `docker ps | grep xmobile-flexisip`», хотя проблема не в этой команде, а в том, что установщик сам запустил её без `sudo`. В логе это видно буквально:
+That is, LLM receives the task "fix the command `docker ps | grep xmobile-flexisip`", although the problem is not in this command, but in the fact that the installer ran it without `sudo`. This is literally visible in the logs:
 
-- LLM сначала исправляет `docker run` (`Conflict`);
-- затем «исправляет» `docker ps`, предлагая `sudo -E docker run ...` и `if docker ps` снова без `sudo`;
-- проверка опять падает.
+- LLM first fixes `docker run` (`Conflict`);
+- then "fixes" `docker ps`, suggesting `sudo -E docker run ...` and `if docker ps` again without `sudo`;
+- the check fails again.
 
-LLM здесь используется как замена детерминированной модели прав доступа и идемпотентности. Это и есть архитектурная глупость: **LLM не должен получать false-предикаты и ошибки прав, созданные самим установщиком**.
+LLM is used here as a replacement for a deterministic access rights and idempotence model. This is the architectural stupidity: **LLM should not receive false predicates and permission errors created by the installer itself**.
 
-### 4. Нет модели идемпотентности и состояния цели
+### 4. No model of idempotence and goal state
 
-- Шаг выполняет слепой скрипт из документации: `docker run --name xmobile-flexisip` падает с `Conflict`, если контейнер уже существует.
-- `docker rm -f` появился только как импровизация LLM.
-- `checkCommand` вида `docker ps | grep xmobile-flexisip` слишком слаб: не отличает running/stopped, не проверяет права, health, порты и реальную готовность.
-- После успешного исправления команды финальная проверка снова может упасть по той же причине, и шаг не становится `completed`.
+- The step executes a blind script from documentation: `docker run --name xmobile-flexisip` fails with `Conflict` if the container already exists.
+- `docker rm -f` appeared only as an LLM improvisation.
+- `checkCommand` of the form `docker ps | grep xmobile-flexisip` is too weak: it does not distinguish running/stopped, does not check permissions, health, ports, and actual readiness.
+- After successful command fix, the final check may again fail for the same reason, and the step does not become `completed`.
 
-### 5. Смешанная квота retry
+### 5. Mixed retry quota
 
-Одна квота в 3 попытки тратится на цепочку «команда упала → LLM исправил → проверка упала → LLM снова», причём первая ошибка была детерминированной и не требовала LLM вообще.
+One quota of 3 attempts is spent on the chain "command failed → LLM fixed → check failed → LLM again", and the first error was deterministic and did not require LLM at all.
 
-## Суть одной фразой
+## In One Phrase
 
-Установщик не имеет **единого контекста привилегий** и **трёхзначного результата проверки** (`достигнуто` / `не достигнуто` / `ошибка проверки`), поэтому:
+The installer does not have a **unified privilege context** and a **three-way check result** (`achieved` / `not achieved` / `check error`), therefore:
 
-- проверка запускается без `sudo` там, где установка идёт с `sudo`;
-- ошибка прав принимается за отсутствие компонента;
-- проверка отдаётся LLM как упавшая команда;
-- LLM зацикливается на лечении симптома проверки вместо исправления модели исполнения.
+- the check is run without `sudo` where installation goes with `sudo`;
+- a permission error is taken as a missing component;
+- the check is passed to LLM as a failed command;
+- LLM gets stuck treating the check symptom instead of fixing the execution model.
 
-Исправлять нужно не шаг 4 и не промпт LLM, а архитектуру исполнения: единый privilege-контекст для install/check/verify, отдельный тип результата проверки, запрет запускать установку и LLM-fix при `check_error`, и идемпотентные операции приведения состояния в шагах.
+What needs to be fixed is not step 4 and not the LLM prompt, but the execution architecture: a unified privilege context for install/check/verify, a separate check result type, a ban on starting installation and LLM-fix on `check_error`, and idempotent state convergence operations in steps.

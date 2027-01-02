@@ -11,7 +11,7 @@ void main() {
     });
 
     test('symptom / error questions trigger knowledge lookup', () {
-      // Кейс: не удаётся войти под admin — RAG должен вызваться до перебора команд.
+      // Case: cannot log in as admin — RAG should be called before trying commands.
       expect(
         isKnowledgeQuestion(
           'Не могу зайти под admin, пишет логин или пароль неверные',
